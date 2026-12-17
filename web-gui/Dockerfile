@@ -5,6 +5,7 @@ WORKDIR /app
 
 COPY app.py .
 COPY templates/ templates/
+COPY static/ static/
 COPY VERSION .
 
 RUN pip install --no-cache-dir flask

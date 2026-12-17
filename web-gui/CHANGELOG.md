@@ -1,5 +1,10 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.1.6
+
+- Favicon: unser Connector-Icon als favicon.png
+- Dockerfile: static/ Ordner wird jetzt mit kopiert
+
 ## v0.1.5
 
 - Fahrzeug-Header zeigt jetzt make + model unter dem Namen
