@@ -1,5 +1,11 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.2.8
+
+- Kennzeichen: Custom CSS mit EU-Ratio (520x110mm ~ 4.7:1)
+  - Hoere 2.4rem, schmalere EU-Leiste
+  - Nicht mehr kennzeichencss Library (Proportionen passten nicht)
+
 ## v0.2.7
 
 - Profilbild groesser (110px statt 76px)
