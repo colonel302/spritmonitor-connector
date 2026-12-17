@@ -84,8 +84,8 @@
             background: linear-gradient(135deg, rgba(67, 56, 202, .9) 0%, rgba(30, 64, 175, .88) 100%);
         }
         .vehicle-img {
-            width: 76px; height: 76px; object-fit: contain;
-            border-radius: .9rem; background: rgba(255,255,255,.15); padding: .4rem;
+            width: 110px; height: 110px; object-fit: contain;
+            border-radius: .9rem; background: rgba(255,255,255,.15); padding: .5rem;
         }
         /* Kennzeichen-Style wie bei Spritmonitor */
         .license-plate {
@@ -106,7 +106,7 @@
         .theme-toggle:hover { transform: scale(1.15) rotate(15deg); }
         .empty-state { opacity: .55; }
         footer { opacity: .5; font-size: .8rem; }
-        .chart-container { position: relative; height: 260px; }
+        .chart-container { position: relative; height: 300px; }
         /* Reduced transparency / Kontrast */
         @media (prefers-contrast: more) {
             .glass { background: var(--bs-body-bg); backdrop-filter: none; }
@@ -215,17 +215,17 @@
 
         <!-- Charts (nur wenn Sessions vorhanden) -->
         {% if sessions %}
-        <div class="row g-3 mb-4">
-            <div class="col-lg-7">
-                <div class="panel p-3">
+        <div class="row g-3 mb-4 align-items-stretch">
+            <div class="col-lg-7 d-flex">
+                <div class="panel p-3 w-100 d-flex flex-column">
                     <h6 class="mb-2"><i class="bi bi-bar-chart"></i> kWh pro Ladevorgang (letzte 14)</h6>
-                    <div class="chart-container"><canvas id="kwhChart"></canvas></div>
+                    <div class="chart-container flex-grow-1"><canvas id="kwhChart"></canvas></div>
                 </div>
             </div>
-            <div class="col-lg-5">
-                <div class="panel p-3">
+            <div class="col-lg-5 d-flex">
+                <div class="panel p-3 w-100 d-flex flex-column">
                     <h6 class="mb-2"><i class="bi bi-pie-chart"></i> Status-Verteilung</h6>
-                    <div class="chart-container"><canvas id="statusChart"></canvas></div>
+                    <div class="chart-container flex-grow-1"><canvas id="statusChart"></canvas></div>
                 </div>
             </div>
         </div>

@@ -1,5 +1,10 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.2.7
+
+- Profilbild groesser (110px statt 76px)
+- Charts gleiche Hoehe (align-items-stretch + flex-grow)
+
 ## v0.2.6
 
 - Kennzeichen: Groesse auf 'md' (standard) geaendert — passt besser zum Header
