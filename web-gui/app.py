@@ -4,7 +4,7 @@
 Zeigt erkannte Ladesessions, laesst den Gesamtbetrag nachtragen,
 Sessions loeschen und einen historischen Sync starten.
 
-Lauf: python app.py  (Port 8090, oder env PORT)
+Lauf: python app.py  (Port 8091, oder env PORT)
 """
 
 from __future__ import annotations
@@ -25,7 +25,11 @@ CONNECTOR_TOKEN = os.environ.get("CONNECTOR_TOKEN", "")
 
 
 def api_request(path: str, method: str = "GET", payload: dict | None = None) -> dict:
-    """Sendet eine Anfrage an die Connector-API."""
+    """Sendet eine Anfrage an die Connector-API.
+
+    Der Connector (HA Add-on) lauscht auf Port 8091 und erwartet POST-Kommandos
+    unter /command (nicht /api/command).
+    """
     url = f"{CONNECTOR_URL}{path}"
     headers = {"Content-Type": "application/json"}
     if CONNECTOR_TOKEN:

@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.1.10
+
+- Web-GUI: Port-Doku korrigiert (8091 statt 8090), API-Kommentar praezisiert
+
 ## v0.1.9
 
 - run.sh: Shebang zurueck auf #!/bin/sh (python:alpine hat kein bashio/with-contenv)
