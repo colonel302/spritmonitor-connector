@@ -300,15 +300,29 @@ class SpritmonitorClient:
         veh = vehicles[0] if not vehicle_id else next((v for v in vehicles if v.get("id") == vehicle_id), None)
         if veh is None:
             raise RuntimeError(f"Fahrzeug {vehicle_id} nicht gefunden")
-        tanks = veh.get("tanks", [])
+        # Tanks ueber separaten Endpoint holen (vehicles.json liefert sie nicht immer)
+        vid = int(veh["id"])
+        try:
+            tanks_data = self._request(f"{SM_API}/vehicle/{vid}/tanks.json")
+            if isinstance(tanks_data, list):
+                tanks = tanks_data
+            elif isinstance(tanks_data, dict):
+                tanks = tanks_data.get("tanks", [])
+            else:
+                tanks = []
+        except (urllib.error.URLError, OSError) as err:
+            log(f"WARNING: Tanks fuer Fahrzeug {vid} nicht abrufbar: {err}")
+            tanks = []
         if not tanks:
-            raise RuntimeError(f"Fahrzeug {veh.get('id')} hat keine Tanks — bitte sm_tank_id manuell setzen")
+            raise RuntimeError(
+                f"Fahrzeug {vid} hat keine Tanks — bitte auf spritmonitor.de einen Tank "
+                f"hinzufuegen und sm_tank_id in den App-Optionen setzen")
         tank = tanks[0] if not tank_id else next((t for t in tanks if t.get("id") == tank_id), None)
         if tank is None:
-            raise RuntimeError(f"Tank {tank_id} fuer Fahrzeug {veh.get('id')} nicht gefunden")
+            raise RuntimeError(f"Tank {tank_id} fuer Fahrzeug {vid} nicht gefunden")
         log(f"Spritmonitor: nutze Fahrzeug '{veh.get('name', veh.get('id'))}' "
-            f"(id={veh.get('id')}), Tank id={tank.get('id')}")
-        return int(veh["id"]), int(tank["id"])
+            f"(id={vid}), Tank id={tank.get('id')}")
+        return vid, int(tank["id"])
 
     def add_charging(self, vehicle_id: int, tank_id: int, session: dict, price_per_kwh: float,
                      tz: ZoneInfo) -> int:

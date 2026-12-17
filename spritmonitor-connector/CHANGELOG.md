@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.1.4
+
+- Bugfix: Tanks werden jetzt ueber /vehicle/{id}/tanks.json geholt
+  (vehicles.json liefert sie nicht immer — IndexError behoben)
+
 ## v0.1.3
 
 - Bugfix: IndexError wenn Fahrzeug keine Tanks hat — jetzt klare Fehlermeldung
