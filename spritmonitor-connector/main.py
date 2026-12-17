@@ -771,6 +771,38 @@ class ConnectorAPI(BaseHTTPRequestHandler):
             self._send_json(200, vehicle_info)
         elif self.path == "/health":
             self._send_json(200, {"status": "ok"})
+        elif self.path.startswith("/diagnose"):
+            # Diagnose: Was gibt die Recorder-Historien-Abfrage zurueck?
+            # ?start=JJJJ-MM-TT&end=JJJJ-MM-TT (ohne Parameter: letzte 60 Tage)
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            opts = getattr(self.server, "opts", {})
+            tz = get_tz(str(opts.get("timezone", "UTC")))
+            end = parse_user_dt(qs.get("end", [""])[0], tz) if qs.get("end") else None
+            start = parse_user_dt(qs.get("start", [""])[0], tz) if qs.get("start") else None
+            if not end:
+                end = datetime.now(tz)
+            if not start:
+                start = end - timedelta(days=60)
+            eids = [opts.get("charging_power_entity"), opts.get("soc_entity"),
+                    opts.get("odometer_entity")]
+            series = ha_history([e for e in eids if e], start, end)
+            report: dict = {
+                "range": {"start": start.isoformat(), "end": end.isoformat()},
+                "entities": {},
+            }
+            for eid in eids:
+                if not eid:
+                    continue
+                samples = series.get(eid, [])
+                vals = [v for _, v in samples if v is not None]
+                report["entities"][eid] = {
+                    "samples": len(samples),
+                    "first": samples[0][0].isoformat() if samples else None,
+                    "last": samples[-1][0].isoformat() if samples else None,
+                    "max": max(vals) if vals else None,
+                    "min": min(vals) if vals else None,
+                }
+            self._send_json(200, report)
         else:
             self._send_json(404, {"error": "not found"})
 
@@ -799,6 +831,7 @@ def start_api_server(opts: dict) -> HTTPServer:
     token = str(opts.get("api_token") or "")
     server = HTTPServer(("0.0.0.0", port), ConnectorAPI)
     server.api_token = token  # noqa: S108
+    server.opts = opts  # noqa: S108  (fuer /diagnose-Endpoint)
     # Fahrzeugdaten fuer /vehicle-Endpoint (werden in main() gesetzt)
     server.vehicle_id = opts.get("_sm_vehicle", 0)
     server.vehicle_name = opts.get("_sm_vehicle_name", "")

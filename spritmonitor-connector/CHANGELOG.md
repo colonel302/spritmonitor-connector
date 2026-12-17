@@ -1,5 +1,10 @@
 # Changelog — HA App (spritmonitor-connector)
 
+## v0.1.21
+
+- Diagnose-Endpoint /diagnose: meldet genau, was die Recorder-Historie
+  fuer einen Zeitraum zurueckgibt (Samples, Zeitspanne, Max/Wert)
+
 ## v0.1.20
 
 - AC/DC-Schwelle von 15 auf 30 kW erhoeht:
