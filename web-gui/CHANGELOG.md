@@ -1,5 +1,10 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.1.19
+
+- Profilbild: min-height 100% (fillt Header-Hoehe)
+- Tacho + Strecke zu Basisdaten hinzugefuegt
+
 ## v0.1.18
 
 - Kennzeichen: width auto (weisse Pixel hinter 33E behoben)
