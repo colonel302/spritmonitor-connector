@@ -1,5 +1,11 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.2.5
+
+- Kennzeichen: Wechsel auf 'kennzeichencss' Library (wie bei Spritmonitor)
+  - EU-Streifen mit Landeskuerzel + Pruefplakette
+  - Korrekte Typografie und Abstaende
+
 ## v0.2.4
 
 - Kennzeichen im Spritmonitor-Look: EU-Streifen mit 'D' + gelben Sternen
