@@ -4,7 +4,7 @@ FROM ${BUILD_FROM}
 # Keine externen Python-Abhaengigkeiten: main.py nutzt nur die Standardbibliothek.
 COPY main.py /app/main.py
 COPY run.sh /run.sh
-RUN chmod a+x /run.sh
+RUN chmod a+x /run.sh && sed -i 's/\r$//' /run.sh
 
 # .config-Ordner + Vorlage fuer secrets.json anlegen (beim Image-Build).
 # Der Nutzer kopiert secrets.example.json zu secrets.json und traegt

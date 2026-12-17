@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.1.7
+
+- Dockerfile: run.sh mit LF-Zeilenenden (sed 's/\r\$//') — behebt 'exec /run.sh: no such file or directory'
+
 ## v0.1.6
 
 - run.sh: mit-contenv bashio — SUPERVISOR_TOKEN wird jetzt korrekt geerbt
