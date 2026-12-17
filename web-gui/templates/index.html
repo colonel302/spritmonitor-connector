@@ -94,6 +94,7 @@
         }
         .vehicle-info {
             flex: 0 0 auto; display: flex; flex-direction: column; gap: .5rem;
+            align-items: flex-start;
         }
         .vehicle-specs-right {
             flex: 1; display: flex; flex-direction: column; gap: .35rem; font-size: .9rem;
@@ -107,16 +108,16 @@
             font-size: 1.8rem; letter-spacing: .04em; color: #111;
             overflow: hidden; line-height: 1;
             /* EU-Platte: 520x110mm -> Ratio ~4.7:1, Hoehe = Bild-Hoehe */
-            height: 140px; width: fit-content;
+            height: 140px; width: auto; max-width: 100%;
         }
         .license-plate .eu-strip {
             background: #003399; color: #fff; display: flex; flex-direction: column;
             align-items: center; justify-content: center; padding: .6rem .5rem; font-size: .7rem;
-            width: 1.8rem;
+            width: 1.8rem; flex-shrink: 0;
         }
         .license-plate .eu-strip .stars { color: #ffcc00; font-size: .6rem; letter-spacing: 0; }
         .license-plate .eu-strip .country { font-weight: 700; font-size: .75rem; margin-top: .2rem; }
-        .license-plate .plate-text { padding: .8rem 1.2rem; display: flex; align-items: center; white-space: nowrap; }
+        .license-plate .plate-text { padding: .8rem 1.2rem; display: flex; align-items: center; white-space: nowrap; flex-shrink: 0; }
         .theme-toggle { cursor: pointer; transition: transform .2s ease; }
         .theme-toggle:hover { transform: scale(1.15) rotate(15deg); }
         .empty-state { opacity: .55; }

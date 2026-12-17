@@ -1,5 +1,10 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.3.3
+
+- Kennzeichen: width auto + flex-shrink 0 (nicht mehr gestreckt)
+- vehicle-info: align-items flex-start
+
 ## v0.3.2
 
 - Kennzeichen: width fit-content (nicht mehr gestreckt)
