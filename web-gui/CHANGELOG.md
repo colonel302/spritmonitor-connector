@@ -1,5 +1,10 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.3.9
+
+- Kennzeichen: 26px Hoehe, 113px Breite (wie spritmonitor.de)
+- Profilbild: height 100% + object-fit cover (fillt Header-Hoehe)
+
 ## v0.3.8
 
 - Kennzeichen: Exakter SVG-Quelltext von spritmonitor.de (mit trans.png Trennbildern)
