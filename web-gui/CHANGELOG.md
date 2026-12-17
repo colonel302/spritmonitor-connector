@@ -1,5 +1,10 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.3.6
+
+- Kennzeichen: 26px Hoehe, 14.4px Schrift — exakt wie auf spritmonitor.de
+- Arial Font statt Arial Narrow
+
 ## v0.3.5
 
 - Kennzeichen: 52px Hoehe, 1.3rem Schrift — gleiche Groesse wie auf spritmonitor.de

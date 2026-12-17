@@ -100,23 +100,23 @@
             flex: 1; display: flex; flex-direction: column; gap: .35rem; font-size: .9rem;
             opacity: .9; text-align: left; padding-left: 1.5rem; justify-content: center;
         }
-        /* Kennzeichen-Style wie bei Spritmonitor (520x110mm -> Ratio ~4.7:1) */
+        /* Kennzeichen-Style wie bei Spritmonitor (26px Hoehe, 14.4px Schrift) */
         .license-plate {
             display: inline-flex; align-items: stretch;
-            background: #fff; border: 2px solid #1a1a1a; border-radius: .3rem;
-            font-family: 'Arial Narrow', Arial, sans-serif; font-weight: 700;
-            font-size: 1.3rem; letter-spacing: .04em; color: #111;
+            background: #fff; border: 1px solid #1a1a1a; border-radius: .2rem;
+            font-family: Arial, Helvetica, sans-serif; font-weight: 700;
+            font-size: 14.4px; letter-spacing: .03em; color: #111;
             overflow: hidden; line-height: 1;
-            height: 52px; width: auto; max-width: 100%;
+            height: 26px; width: auto; max-width: 100%;
         }
         .license-plate .eu-strip {
             background: #003399; color: #fff; display: flex; flex-direction: column;
-            align-items: center; justify-content: center; padding: .3rem .3rem; font-size: .55rem;
-            width: 1.3rem; flex-shrink: 0;
+            align-items: center; justify-content: center; padding: .15rem .2rem; font-size: 7px;
+            width: .9rem; flex-shrink: 0;
         }
-        .license-plate .eu-strip .stars { color: #ffcc00; font-size: .45rem; letter-spacing: 0; }
-        .license-plate .eu-strip .country { font-weight: 700; font-size: .6rem; margin-top: .1rem; }
-        .license-plate .plate-text { padding: .4rem .8rem; display: flex; align-items: center; white-space: nowrap; flex-shrink: 0; }
+        .license-plate .eu-strip .stars { color: #ffcc00; font-size: 6px; letter-spacing: 0; }
+        .license-plate .eu-strip .country { font-weight: 700; font-size: 8px; margin-top: .05rem; }
+        .license-plate .plate-text { padding: .2rem .5rem; display: flex; align-items: center; white-space: nowrap; flex-shrink: 0; }
         .theme-toggle { cursor: pointer; transition: transform .2s ease; }
         .theme-toggle:hover { transform: scale(1.15) rotate(15deg); }
         .empty-state { opacity: .55; }
