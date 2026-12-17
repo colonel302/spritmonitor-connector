@@ -1,5 +1,25 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.1.10
+
+Zusammenfassung aller Layout-Aenderungen seit v0.1.0:
+
+- **Kennzeichen:** Exakter SVG-Quelltext von spritmonitor.de (26px Hoehe, 113px Breite,
+  mit trans.png Trennbildern und SVG-Pfaden fuer die Buchstaben)
+- **Profilbild:** Füllt die volle Header-Höhe (height 100%, object-fit cover)
+- **KPI-Reihe:** Alle Karten gleiche Hoehe (Flexbox mit min-height, unabhaengig vom Dropdown)
+- **Charts:** Beide Panels exakt gleich hoch (fixe 340px)
+- **Getriebe/Leistung:** Rechts im blauen Header-Feld
+- **Dark Mode:** Toggle mit localStorage, Chart-Anpassung
+- **Datumsfelder:** datetime-local mit Kalenderauswahl + "Heute"-Button
+- **Kosten-Filter:** Dropdown Gesamt/Jahr
+
+## Aeltere Versionen (0.2.x — 0.3.x)
+
+Die frueheren Versionsnummern (0.2.0 bis 0.3.9) waren inkonsistente Zwischenstaende
+der Layout-Iteration. Ab jetzt gilt: **nur die letzte Ziffer erhoehen** (0.1.x),
+bis ein echtes Release (nicht Pre-Release) erstellt wird.
+
 ## v0.3.9
 
 - Kennzeichen: 26px Hoehe, 113px Breite (wie spritmonitor.de)
