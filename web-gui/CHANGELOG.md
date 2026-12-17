@@ -1,5 +1,9 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.3.5
+
+- Kennzeichen: 52px Hoehe, 1.3rem Schrift — gleiche Groesse wie auf spritmonitor.de
+
 ## v0.3.4
 
 - Profilbild: füllt die volle Header-Höhe (align-self stretch, object-fit cover)
