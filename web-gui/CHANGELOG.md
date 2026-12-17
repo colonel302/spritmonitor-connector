@@ -1,5 +1,9 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.1.24
+
+- Kennzeichen: inline height 26px Fix (war 4px due to flex-stretch)
+
 ## v0.1.23
 
 - Kennzeichen: eigene Spalte unter dem Profilbild (vehicle-image-column)
