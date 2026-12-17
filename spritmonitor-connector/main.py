@@ -1,0 +1,538 @@
+#!/usr/bin/env python3
+"""Spritmonitor Connector — Home Assistant Add-on.
+
+Erkennt Ladesessions aus den mbapi2020-Sensoren (Ladeleistung, SOC,
+Odometer, optionale Steckverbindung) und traegt jede abgeschlossene
+Session als Ladevorgang zu Spritmonitor ein (Menge in kWh, km-Stand,
+SOC nach dem Laden, Durchschnittsleistung, Dauer).
+
+Zusaetzlich: historischer Abgleich. Mit history_start/history_end
+(Format: JJJJ-MM-TT HH:MM) werden beim Start alle Ladesessions aus
+diesem Zeitraum aus der HA-History rekonstruiert und hochgeladen.
+Duplikate werden verhindert durch
+  1. eine lokale Upload-Liste in /data/state.json und
+  2. einen deterministischen clientid pro Session (Spritmonitor
+     speichert eine ID nur einmal).
+
+Nur Standardbibliothek. Laeuft als Add-on mit SUPERVISOR_TOKEN.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+OPTIONS_PATH = "/data/options.json"
+STATE_PATH = "/data/state.json"
+SUPERVISOR_URL = os.environ.get("SUPERVISOR_URL", "http://supervisor")
+SUPERVISOR_TOKEN = os.environ.get("SUPERVISOR_TOKEN", "")
+HA_API = f"{SUPERVISOR_URL}/core/api"
+
+SM_API = "https://api.spritmonitor.de/v1"
+
+# Deterministische clientid: gleiche Session -> gleiche ID -> kein Duplikat,
+# auch wenn der Backfill mehrmals ueber denselben Zeitraum laeuft.
+CLIENTID_NAMESPACE = uuid.uuid5(uuid.NAMESPACE_URL, "mercedes-connector.spritmonitor")
+
+DEFAULTS = {
+    "charging_power_entity": "sensor.en_bw_33_e_charging_power",
+    "soc_entity": "sensor.en_bw_33_e_state_of_charge",
+    "odometer_entity": "sensor.en_bw_33_e_odometer",
+    "coupler_entity": "",
+    "battery_capacity_kwh": 85.0,
+    "poll_interval": 60,
+    "start_power_kw": 1.0,
+    "end_power_kw": 0.5,
+    "end_grace_minutes": 10,
+    "min_session_kwh": 0.5,
+    "timezone": "Europe/Berlin",
+    "sm_bearer_token": "",
+    "sm_app_token": "",
+    "sm_vehicle_id": 0,
+    "sm_tank_id": 0,
+    "price_per_kwh": 0.0,
+    "history_start": "",
+    "history_end": "",
+    "history_only": False,
+}
+
+PLUGGED_OUT_STATES = {"vehicle not plugged", "unplugged", "not plugged", "disconnected", "open"}
+
+
+def log(msg: str) -> None:
+    print(f"[{datetime.now(timezone.utc).astimezone().isoformat(timespec='seconds')}] {msg}", flush=True)
+
+
+def to_float(value):
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def load_options() -> dict:
+    opts = dict(DEFAULTS)
+    try:
+        with open(OPTIONS_PATH, encoding="utf-8") as fh:
+            opts.update(json.load(fh))
+    except FileNotFoundError:
+        log("WARNING: keine options.json gefunden, starte mit Defaults")
+    except (json.JSONDecodeError, OSError) as err:
+        log(f"WARNING: options.json unlesbar ({err}), starte mit Defaults")
+    return opts
+
+
+def load_state() -> dict:
+    try:
+        with open(STATE_PATH, encoding="utf-8") as fh:
+            return json.load(fh)
+    except (FileNotFoundError, json.JSONDecodeError, OSError):
+        return {"uploaded": [], "session": None}
+
+
+def save_state(state: dict) -> None:
+    state["uploaded"] = state.get("uploaded", [])[-500:]
+    tmp = STATE_PATH + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(state, fh)
+    os.replace(tmp, STATE_PATH)
+
+
+def get_tz(name: str) -> ZoneInfo:
+    try:
+        return ZoneInfo(name)
+    except Exception:  # noqa: BLE001
+        log(f"WARNING: Zeitzone '{name}' unbekannt, nutze UTC")
+        return ZoneInfo("UTC")
+
+
+def parse_user_dt(value: str, tz: ZoneInfo) -> datetime | None:
+    """Akzeptiert 'JJJJ-MM-TT HH:MM', 'JJJJ-MM-TTTHH:MM' oder ISO mit Zone."""
+    value = value.strip().replace("T", " ")
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d"):
+        try:
+            return datetime.strptime(value, fmt).replace(tzinfo=tz)
+        except ValueError:
+            continue
+    try:
+        dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return dt if dt.tzinfo else dt.replace(tzinfo=tz)
+    except ValueError:
+        return None
+
+
+# --------------------------------------------------------------------------
+# Home-Assistant-Zugriff (Supervisor-API)
+# --------------------------------------------------------------------------
+
+def ha_request(path: str) -> dict | list | None:
+    req = urllib.request.Request(f"{HA_API}{path}",
+                                 headers={"Authorization": f"Bearer {SUPERVISOR_TOKEN}"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            return json.loads(resp.read().decode())
+    except urllib.error.HTTPError as err:
+        log(f"WARNING: HA-API {path} -> HTTP {err.code}")
+        return None
+    except (urllib.error.URLError, OSError, json.JSONDecodeError) as err:
+        log(f"WARNING: HA-API {path} nicht erreichbar: {err}")
+        return None
+
+
+def ha_get_state(entity_id: str):
+    if not entity_id:
+        return None
+    data = ha_request(f"/states/{urllib.parse.quote(entity_id, safe='')}")
+    if isinstance(data, dict):
+        return data.get("state")
+    return None
+
+
+def ha_history(entity_ids: list[str], start: datetime, end: datetime) -> dict[str, list[tuple[datetime, float | None]]]:
+    """Holt die Recorder-History fuer mehrere Entitaeten als Zeitreihen."""
+    params = urllib.parse.urlencode({
+        "filter_entity_id": ",".join(e for e in entity_ids if e),
+        "end_time": end.astimezone(timezone.utc).isoformat(),
+        "significant_changes_only": 0,
+    })
+    start_iso = start.astimezone(timezone.utc).isoformat()
+    data = ha_request(f"/history/period/{start_iso}?{params}")
+    series: dict[str, list[tuple[datetime, float | None]]] = {}
+    if not isinstance(data, list):
+        return series
+    for block in data:
+        if not isinstance(block, list):
+            continue
+        for st in block:
+            eid = st.get("entity_id")
+            if not eid:
+                continue
+            try:
+                ts = datetime.fromisoformat(st.get("last_updated", "")).astimezone(timezone.utc)
+            except ValueError:
+                continue
+            series.setdefault(eid, []).append((ts, to_float(st.get("state"))))
+    for values in series.values():
+        values.sort(key=lambda item: item[0])
+    return series
+
+
+# --------------------------------------------------------------------------
+# Spritmonitor-Client
+# --------------------------------------------------------------------------
+
+class SpritmonitorClient:
+    def __init__(self, bearer: str, app_token: str):
+        self.bearer = bearer
+        self.app_token = app_token
+
+    def _request(self, url: str, params: dict | None = None) -> dict:
+        # Wie im offiziellen Spritmonitor-Sample: GET mit Query-Parametern,
+        # auch fuer das Anlegen eines Eintrags.
+        query = "?" + urllib.parse.urlencode(params) if params else ""
+        req = urllib.request.Request(url + query)
+        req.add_header("Authorization", f"Bearer {self.bearer}")
+        req.add_header("Application-ID", self.app_token)
+        req.add_header("User-Agent", "Spritmonitor-Connector HA Add-on")
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            return json.loads(resp.read().decode())
+
+    @staticmethod
+    def _check(result):
+        # Spritmonitor antwortet bei Ablehnung mit HTTP 200 — Body pruefen!
+        if isinstance(result, dict) and result.get("errors"):
+            raise RuntimeError(f"Spritmonitor lehnte ab: {json.dumps(result.get('errormessages', {}))}")
+        return result
+
+    def resolve_vehicle_tank(self, vehicle_id: int, tank_id: int) -> tuple[int, int]:
+        if vehicle_id and tank_id:
+            return vehicle_id, tank_id
+        data = self._request(f"{SM_API}/vehicles.json")
+        vehicles = data.get("vehicles", data if isinstance(data, list) else [])
+        if not vehicles:
+            raise RuntimeError("keine Fahrzeuge im Spritmonitor-Konto gefunden")
+        veh = vehicles[0] if not vehicle_id else next((v for v in vehicles if v.get("id") == vehicle_id), None)
+        if veh is None:
+            raise RuntimeError(f"Fahrzeug {vehicle_id} nicht gefunden")
+        tanks = veh.get("tanks", [])
+        tank = tanks[0] if not tank_id else next((t for t in tanks if t.get("id") == tank_id), None)
+        if tank is None:
+            raise RuntimeError(f"Tank {tank_id} fuer Fahrzeug {veh.get('id')} nicht gefunden")
+        log(f"Spritmonitor: nutze Fahrzeug '{veh.get('name', veh.get('id'))}' "
+            f"(id={veh.get('id')}), Tank id={tank.get('id')}")
+        return int(veh["id"]), int(tank["id"])
+
+    def add_charging(self, vehicle_id: int, tank_id: int, session: dict, price_per_kwh: float,
+                     tz: ZoneInfo) -> int:
+        end_dt = datetime.fromisoformat(session["end_time"]).astimezone(tz)
+        params = {
+            "date": end_dt.strftime("%d.%m.%Y"),
+            "type": "notfull",
+            "odometer": round(session["end_odometer"], 1),
+            "trip": round(max(0.0, session["end_odometer"] - session["start_odometer"]), 1),
+            "quantity": round(session["kwh"], 2),
+            "quantityunitid": 5,       # kWh
+            "fuelsortid": 19,          # Strom
+            "price": round(session["kwh"] * price_per_kwh, 2),
+            "currencyid": 0,           # EUR
+            "percent": round(session["end_soc"]),
+            "charging_power": round(session["avg_power_kw"], 1),
+            "charging_duration": round(session["duration_minutes"]),
+            "charge_info": "ac,source_vehicle",
+            "stationname": "Home",
+            "clientid": session["clientid"],
+        }
+        result = self._check(self._request(
+            f"{SM_API}/vehicle/{vehicle_id}/tank/{tank_id}/fueling.json", params))
+        return int(result["id"])
+
+
+def session_clientid(key: str) -> str:
+    """Deterministisch: dieselbe Session erhaelt immer dieselbe clientid."""
+    return uuid.uuid5(CLIENTID_NAMESPACE, key).hex
+
+
+def session_key(start_time: str, start_soc) -> str:
+    return f"{start_time}|{start_soc}"
+
+
+# --------------------------------------------------------------------------
+# Session-Abschluss bauen (gemeinsam fuer Live und History)
+# --------------------------------------------------------------------------
+
+def build_session(start_time: datetime, end_time: datetime, start_soc, end_soc,
+                  start_odo, end_odo, max_power: float, avg_power: float,
+                  duration_minutes: float, opts: dict) -> dict | None:
+    if start_soc is None or end_soc is None:
+        log(f"WARNING: Session {start_time} ohne SOC-Daten — uebersprungen")
+        return None
+    kwh = max(0.0, (end_soc - start_soc) / 100.0 * opts["battery_capacity_kwh"])
+    if kwh < opts["min_session_kwh"]:
+        return None
+    return {
+        "start_time": start_time.isoformat(timespec="seconds"),
+        "end_time": end_time.isoformat(timespec="seconds"),
+        "start_soc": start_soc,
+        "end_soc": end_soc,
+        "start_odometer": start_odo if start_odo is not None else 0.0,
+        "end_odometer": end_odo if end_odo is not None else 0.0,
+        "max_power_kw": max_power,
+        "avg_power_kw": avg_power,
+        "duration_minutes": duration_minutes,
+        "kwh": kwh,
+    }
+
+
+def nearest(samples: list[tuple[datetime, float | None]], ts: datetime,
+            direction: str = "before", max_age_minutes: int = 240):
+    """Naeherster Samples-Wert vor (oder nach) ts, innerhalb max_age."""
+    best = None
+    best_age = None
+    for sample_ts, value in samples:
+        if value is None:
+            continue
+        delta = (ts - sample_ts).total_seconds()
+        if direction == "before" and delta < 0:
+            continue
+        if direction == "after" and delta > 0:
+            continue
+        age = abs(delta)
+        if age > max_age_minutes * 60:
+            continue
+        if best_age is None or age < best_age:
+            best, best_age = value, age
+    return best
+
+
+# --------------------------------------------------------------------------
+# Historischer Abgleich
+# --------------------------------------------------------------------------
+
+def run_history_backfill(opts: dict, state: dict, sm: SpritmonitorClient, tz: ZoneInfo) -> None:
+    start = parse_user_dt(opts["history_start"], tz)
+    end = parse_user_dt(opts["history_end"], tz)
+    if not start or not end:
+        log("WARNING: history_start/history_end ungueltig — Backfill uebersprungen")
+        return
+    if end <= start:
+        log("WARNING: history_end liegt nicht nach history_start — Backfill uebersprungen")
+        return
+
+    log(f"Backfill: analysiere History von {start} bis {end} ...")
+    power_eid, soc_eid, odo_eid = opts["charging_power_entity"], opts["soc_entity"], opts["odometer_entity"]
+    series = ha_history([power_eid, soc_eid, odo_eid], start, end)
+    power = series.get(power_eid, [])
+    soc_samples = series.get(soc_eid, [])
+    odo_samples = series.get(odo_eid, [])
+    if not power:
+        log("WARNING: keine Ladeleistungs-Daten im gewuenschten Zeitraum")
+        return
+
+    # Sessions aus zusammenhaengenden Hochleistungs-Fenstern rekonstruieren.
+    # Luecken bis zum 3-fold der Gracezeit gelten als Pausen derselben Session.
+    gap_limit = timedelta(minutes=max(opts["end_grace_minutes"] * 3, 30))
+    sessions: list[dict] = []
+    cur = None
+    for ts, p in power:
+        if p is None or p < opts["start_power_kw"]:
+            continue
+        if cur is None:
+            cur = {"start_ts": ts, "last_high_ts": ts, "max_p": p, "sum_ws": 0.0}
+        elif ts - cur["last_high_ts"] > gap_limit:
+            sessions.append(cur)
+            cur = {"start_ts": ts, "last_high_ts": ts, "max_p": p, "sum_ws": 0.0}
+        else:
+            dt = (ts - cur["last_high_ts"]).total_seconds()
+            cur["sum_ws"] += p * dt
+            cur["last_high_ts"] = ts
+            cur["max_p"] = max(cur["max_p"], p)
+    if cur:
+        sessions.append(cur)
+
+    uploaded = set(state.get("uploaded", []))
+    uploaded_count = 0
+    for raw in sessions:
+        start_ts, end_ts = raw["start_ts"], raw["last_high_ts"]
+        duration_min = max(1.0, (end_ts - start_ts).total_seconds() / 60.0)
+        avg_power = raw["sum_ws"] / max(1.0, (end_ts - start_ts).total_seconds()) if (end_ts - start_ts).total_seconds() > 0 else raw["max_p"]
+        start_soc = nearest(soc_samples, start_ts, "before")
+        end_soc = nearest(soc_samples, end_ts, "after")
+        start_odo = nearest(odo_samples, start_ts, "before")
+        end_odo = nearest(odo_samples, end_ts, "after")
+
+        session = build_session(start_ts, end_ts, start_soc, end_soc, start_odo, end_odo,
+                                raw["max_p"], avg_power, duration_min, opts)
+        if session is None:
+            continue
+        key = session_key(session["start_time"], session["start_soc"])
+        session["clientid"] = session_clientid(key)
+        if key in uploaded:
+            log(f"Backfill: {key} bereits uploads uebersprungen "
+                f"({session['kwh']:.2f} kWh)")
+            continue
+        try:
+            fid = sm.add_charging(opts["_sm_vehicle"], opts["_sm_tank"], session,
+                                  opts["price_per_kwh"], tz)
+            uploaded.add(key)
+            state["uploaded"] = list(uploaded)
+            save_state(state)
+            uploaded_count += 1
+            log(f"Backfill: Ladevorgang gespeichert (id={fid}, {session['kwh']:.2f} kWh, "
+                f"{start_ts.astimezone(tz).strftime('%d.%m.%Y %H:%M')}–"
+                f"{end_ts.astimezone(tz).strftime('%H:%M')})")
+        except (RuntimeError, urllib.error.URLError, OSError, json.JSONDecodeError,
+                KeyError, ValueError) as err:
+            log(f"WARNING: Backfill-Upload fehlgeschlagen fuer {key}: {err}")
+
+    log(f"Backfill abgeschlossen: {uploaded_count} neue(r) Ladevorgang/ves hochgeladen, "
+        f"{len(sessions)} Session(s) gefunden.")
+
+
+# --------------------------------------------------------------------------
+# Live-Session-Erkennung
+# --------------------------------------------------------------------------
+
+def process_live(opts: dict, state: dict) -> dict | None:
+    now = datetime.now(timezone.utc)
+    power = to_float(ha_get_state(opts["charging_power_entity"]))
+    soc = to_float(ha_get_state(opts["soc_entity"]))
+    odometer = to_float(ha_get_state(opts["odometer_entity"]))
+    coupler = ha_get_state(opts["coupler_entity"])
+
+    session = state.get("session")
+    grace_seconds = opts["end_grace_minutes"] * 60
+
+    if session is None:
+        if power is not None and power >= opts["start_power_kw"]:
+            session = {
+                "start_time": now.isoformat(timespec="seconds"),
+                "start_soc": soc,
+                "start_odometer": odometer,
+                "max_power_kw": power,
+                "power_sum_kw_s": power * opts["poll_interval"],
+                "elapsed_s": opts["poll_interval"],
+                "low_power_since": None,
+            }
+            log(f"Ladesession gestartet: {power:.1f} kW, SOC {soc}%")
+        state["session"] = session
+        return None
+
+    if power is not None and power >= opts["start_power_kw"]:
+        session["low_power_since"] = None
+        session["max_power_kw"] = max(session["max_power_kw"], power)
+    session["power_sum_kw_s"] += (power or 0.0) * opts["poll_interval"]
+    session["elapsed_s"] += opts["poll_interval"]
+
+    ended = False
+    if power is not None and power < opts["end_power_kw"]:
+        if session["low_power_since"] is None:
+            session["low_power_since"] = now.timestamp()
+        elif now.timestamp() - session["low_power_since"] >= grace_seconds:
+            ended = True
+    else:
+        session["low_power_since"] = None
+
+    if coupler is not None and str(coupler).strip().lower() in PLUGGED_OUT_STATES:
+        ended = True
+
+    if not ended:
+        state["session"] = session
+        return None
+
+    state["session"] = None
+    end_soc = soc if soc is not None else session["start_soc"]
+    end_odometer = odometer if odometer is not None else session["start_odometer"]
+    elapsed = max(1, session["elapsed_s"])
+    avg_power = session["power_sum_kw_s"] / elapsed
+
+    session_dict = build_session(
+        datetime.fromisoformat(session["start_time"]), now,
+        session["start_soc"], end_soc,
+        session["start_odometer"], end_odometer,
+        session["max_power_kw"], avg_power, elapsed / 60.0, opts)
+    if session_dict is None:
+        log("Live-Session unter Mindestmenge oder ohne SOC — verworfen")
+        return None
+    session_dict["clientid"] = session_clientid(
+        session_key(session_dict["start_time"], session_dict["start_soc"]))
+    log(f"Ladesession beendet: {session_dict['kwh']:.2f} kWh "
+        f"(SOC {session['start_soc']}->{end_soc}%), {elapsed / 60.0:.0f} min, "
+        f"Ø {avg_power:.1f} kW")
+    return session_dict
+
+
+def upload_session(opts: dict, state: dict, sm: SpritmonitorClient, tz: ZoneInfo,
+                   session: dict) -> None:
+    key = session_key(session["start_time"], session["start_soc"])
+    if key in state.get("uploaded", []):
+        return
+    try:
+        fid = sm.add_charging(opts["_sm_vehicle"], opts["_sm_tank"], session,
+                              opts["price_per_kwh"], tz)
+        state.setdefault("uploaded", []).append(key)
+        save_state(state)
+        log(f"Spritmonitor: Ladevorgang gespeichert (id={fid}, {session['kwh']:.2f} kWh)")
+    except (RuntimeError, urllib.error.URLError, OSError, json.JSONDecodeError,
+            KeyError, ValueError) as err:
+        log(f"WARNING: Spritmonitor-Upload fehlgeschlagen: {err} "
+            f"(clientid={session['clientid']}, Retry im naechsten Lauf)")
+
+
+# --------------------------------------------------------------------------
+# Hauptprogramm
+# --------------------------------------------------------------------------
+
+def main() -> None:
+    opts = load_options()
+    state = load_state()
+    tz = get_tz(opts["timezone"])
+
+    if not SUPERVISOR_TOKEN:
+        log("FEHLER: SUPERVISOR_TOKEN fehlt — Add-on muss ueber den Supervisor laufen.")
+        sys.exit(1)
+
+    sm = None
+    if opts["sm_bearer_token"] and opts["sm_app_token"]:
+        sm = SpritmonitorClient(opts["sm_bearer_token"], opts["sm_app_token"])
+        try:
+            vid, tid = sm.resolve_vehicle_tank(opts["sm_vehicle_id"], opts["sm_tank_id"])
+            opts["_sm_vehicle"], opts["_sm_tank"] = vid, tid
+        except (RuntimeError, urllib.error.URLError, OSError, json.JSONDecodeError,
+                KeyError, ValueError) as err:
+            log(f"FEHLER: Spritmonitor-Zugang nicht moeglich: {err}")
+            sys.exit(1)
+    else:
+        log("FEHLER: sm_bearer_token und sm_app_token sind erforderlich.")
+        sys.exit(1)
+
+    # Historischer Abgleich (falls Zeitraum gesetzt)
+    if opts["history_start"] and opts["history_end"]:
+        run_history_backfill(opts, state, sm, tz)
+        if opts["history_only"]:
+            log("history_only=true — Add-on wird beendet (kein Live-Modus).")
+            return
+
+    log(f"Spritmonitor Connector laeuft. Poll={opts['poll_interval']}s, "
+        f"Batterie={opts['battery_capacity_kwh']} kWh, Fahrzeug={opts['_sm_vehicle']}")
+
+    while True:
+        try:
+            completed = process_live(opts, state)
+            save_state(state)
+            if completed:
+                upload_session(opts, state, sm, tz, completed)
+        except Exception as err:  # noqa: BLE001 — Loop darf nie sterben
+            log(f"ERROR: Unerwarteter Fehler im Zyklus: {err}")
+        time.sleep(max(10, opts["poll_interval"]))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,60 @@
+# Spritmonitor Connector (Home Assistant Add-on)
+
+Erkennt Ladesessions des Mercedes aus den mbapi2020-Sensoren (Ladeleistung, SOC,
+Odometer, optionale Steckverbindung) und trägt jede abgeschlossene Session als
+Ladevorgang zu [Spritmonitor](https://www.spritmonitor.de) ein:
+Menge in kWh, km-Stand, SOC nach dem Laden, Durchschnittsleistung, Dauer und
+optional Preis.
+
+**Rhythmus:** event-getrieben — ein Eintrag pro Ladesession (kein Zeitupload).
+
+## Voraussetzungen
+
+- Home Assistant mit Supervisor
+- mbapi2020-Integration („MercedesME 2020") mit Ladesensoren
+  (Standard-Entitäten: `sensor.en_bw_33_e_*`)
+- Für den historischen Abgleich: Recorder-History muss den Zeitraum umfassen
+
+## Token besorgen
+
+1. **App-Token** anfordern: <https://www.spritmonitor.de/de/request_apptoken.html>
+2. **Bearer-Token** erstellen: <https://www.spritmonitor.de/de/my_account/change_password.html>
+3. Eintragen als `sm_app_token` / `sm_bearer_token`.
+   `sm_vehicle_id`/`sm_tank_id` auf `0` lassen → Auto-Erkennung (Log zeigt die Wahl).
+
+## Installation
+
+**Local Add-on:** Ordner `spritmonitor-connector/` nach `/config/addons/` kopieren →
+Add-on Store → Drei-Punkte-Menü → „Check for updates" → Abschnitt „Local add-ons".
+
+**Repo:** Dieses Repository als Add-on-Repository einbinden
+(Add-on Store → Repositories → URL).
+
+## Konfiguration (Defaults passen für Mercedes CLA)
+
+- `charging_power_entity`, `soc_entity`, `odometer_entity`, `coupler_entity` (optional)
+- `battery_capacity_kwh: 85` — Grundlage der kWh-Schätzung (ΔSOC × Kapazität, ±2–4 %)
+- `start_power_kw: 1.0` / `end_power_kw: 0.5` / `end_grace_minutes: 10` — Session-Erkennung
+- `min_session_kwh: 0.5` — kleinere Sessions werden verworfen
+- `price_per_kwh: 0.0` — wenn > 0 wird `Menge × Preis` als Kosten übergeben
+
+## Historische Daten nachladen
+
+1. `history_start` / `history_end` setzen (Format `JJJJ-MM-TT HH:MM`)
+2. Optional `history_only: true` → nur Backfill, dann Stop
+3. Add-on starten, Logs beobachten
+
+**Duplikatschutz:** pro Session eine deterministische `clientid` (aus Startzeit +
+Start-SOC) — Spritmonitor speichert eine ID nur einmal (offizielles Idempotenz-Feature
+der API). Zusätzlich lokale Upload-Liste in `/data/state.json`.
+
+## Quellen
+
+- <https://api.spritmonitor.de/> / <https://api.spritmonitor.de/doc>
+- <https://github.com/FundF/Spritmonitor-API-sample-code>
+- <https://www.spritmonitor.de/de/elektrofahrzeuge.html>
+
+## Versionierung
+
+`x.y.z` in `config.yaml`. Releases starting at `0.1.0`, jede Änderung erhöht die
+letzte Ziffer und wird als **Pre-Release** auf GitHub veröffentlicht.

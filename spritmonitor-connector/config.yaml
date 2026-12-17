@@ -1,0 +1,58 @@
+name: "Spritmonitor Connector"
+description: >-
+  Erkennt Ladesessions des Mercedes aus den mbapi2020-Sensoren und traegt
+  jede abgeschlossene Session als Ladevorgang (kWh, km-Stand, SOC, Leistung,
+  Dauer) zu Spritmonitor ein. Unterstuetzt das nachlaedige Hochladen
+  historischer Sessions fuer einen frei waehlbaren Zeitraum.
+url: "https://github.com/colonel302/spritmonitor-connector"
+slug: spritmonitor-connector
+version: "0.1.0"
+docker: python:3.12-alpine
+arch:
+  - aarch64
+  - armv7
+  - amd64
+init: false
+startup: services
+boot: auto
+homeassistant: "2024.1.0"
+options:
+  charging_power_entity: sensor.en_bw_33_e_charging_power
+  soc_entity: sensor.en_bw_33_e_state_of_charge
+  odometer_entity: sensor.en_bw_33_e_odometer
+  coupler_entity: sensor.en_bw_33_e_charge_inlet_coupler
+  battery_capacity_kwh: 85
+  poll_interval: 60
+  start_power_kw: 1.0
+  end_power_kw: 0.5
+  end_grace_minutes: 10
+  min_session_kwh: 0.5
+  timezone: Europe/Berlin
+  sm_bearer_token: ""
+  sm_app_token: ""
+  sm_vehicle_id: 0
+  sm_tank_id: 0
+  price_per_kwh: 0.0
+  history_start: ""
+  history_end: ""
+  history_only: false
+schema:
+  charging_power_entity: str
+  soc_entity: str
+  odometer_entity: str
+  coupler_entity: str?
+  battery_capacity_kwh: float
+  poll_interval: int(30,600)
+  start_power_kw: float(0.5,10)
+  end_power_kw: float(0.1,5)
+  end_grace_minutes: int(2,60)
+  min_session_kwh: float(0.1,10)
+  timezone: str
+  sm_bearer_token: password
+  sm_app_token: password
+  sm_vehicle_id: int
+  sm_tank_id: int
+  price_per_kwh: float(0,5)
+  history_start: str?
+  history_end: str?
+  history_only: bool
