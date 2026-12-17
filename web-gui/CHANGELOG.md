@@ -1,5 +1,10 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.3.2
+
+- Kennzeichen: width fit-content (nicht mehr gestreckt)
+- Schrift 1.8rem, padding erhoeht
+
 ## v0.3.1
 
 - Kennzeichen: 140px Hoehe, groessere Schrift (1.8rem)

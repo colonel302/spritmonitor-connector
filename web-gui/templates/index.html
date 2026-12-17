@@ -107,7 +107,7 @@
             font-size: 1.8rem; letter-spacing: .04em; color: #111;
             overflow: hidden; line-height: 1;
             /* EU-Platte: 520x110mm -> Ratio ~4.7:1, Hoehe = Bild-Hoehe */
-            height: 140px;
+            height: 140px; width: fit-content;
         }
         .license-plate .eu-strip {
             background: #003399; color: #fff; display: flex; flex-direction: column;
@@ -116,7 +116,7 @@
         }
         .license-plate .eu-strip .stars { color: #ffcc00; font-size: .6rem; letter-spacing: 0; }
         .license-plate .eu-strip .country { font-weight: 700; font-size: .75rem; margin-top: .2rem; }
-        .license-plate .plate-text { padding: .8rem 1.2rem; display: flex; align-items: center; }
+        .license-plate .plate-text { padding: .8rem 1.2rem; display: flex; align-items: center; white-space: nowrap; }
         .theme-toggle { cursor: pointer; transition: transform .2s ease; }
         .theme-toggle:hover { transform: scale(1.15) rotate(15deg); }
         .empty-state { opacity: .55; }
