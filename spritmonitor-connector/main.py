@@ -154,8 +154,8 @@ def load_secrets(opts: dict) -> dict:
             log(f"WARNING: secrets-Datei {path} unlesbar ({err})")
             continue
 
-    log("KEINE secrets-Datei gefunden. Gesucht unter: " + ", ".join(candidates)
-        + " (Vorlage: secrets.example.json)")
+    log("Keine secrets-Datei gefunden — verwende Token aus App-Optionen "
+        "(falls gesetzt). Vorlage: secrets.example.json")
     return {}
 
 
@@ -288,7 +288,13 @@ class SpritmonitorClient:
         if vehicle_id and tank_id:
             return vehicle_id, tank_id
         data = self._request(f"{SM_API}/vehicles.json")
-        vehicles = data.get("vehicles", data if isinstance(data, list) else [])
+        # API kann Dict {"vehicles": [...]} oder direkte Liste [...] zurueckgeben
+        if isinstance(data, list):
+            vehicles = data
+        elif isinstance(data, dict):
+            vehicles = data.get("vehicles", [])
+        else:
+            vehicles = []
         if not vehicles:
             raise RuntimeError("keine Fahrzeuge im Spritmonitor-Konto gefunden")
         veh = vehicles[0] if not vehicle_id else next((v for v in vehicles if v.get("id") == vehicle_id), None)
@@ -766,68 +772,74 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
 # --------------------------------------------------------------------------
 
 def main() -> None:
-    opts = load_options()
-    # Lokale Konfiguration ueberschreibt die Add-on-Options (Entities, Schwellen etc.)
-    opts.update(load_local_config(opts))
-    state = load_state()
-    tz = get_tz(opts["timezone"])
+    try:
+        opts = load_options()
+        # Lokale Konfiguration ueberschreibt die Add-on-Options (Entities, Schwellen etc.)
+        opts.update(load_local_config(opts))
+        state = load_state()
+        tz = get_tz(opts["timezone"])
 
-    # Token: erst secrets-Datei, dann Options-Fallback (UI)
-    secrets = load_secrets(opts)
-    bearer = str(secrets.get("sm_bearer_token") or opts.get("sm_bearer_token") or "")
-    app_token = str(secrets.get("sm_app_token") or opts.get("sm_app_token") or "")
+        # Token: erst secrets-Datei, dann Options-Fallback (UI)
+        secrets = load_secrets(opts)
+        bearer = str(secrets.get("sm_bearer_token") or opts.get("sm_bearer_token") or "")
+        app_token = str(secrets.get("sm_app_token") or opts.get("sm_app_token") or "")
 
-    if not SUPERVISOR_TOKEN:
-        log("FEHLER: SUPERVISOR_TOKEN fehlt — Add-on muss ueber den Supervisor laufen.")
-        sys.exit(1)
-
-    sm = None
-    if bearer and app_token:
-        sm = SpritmonitorClient(bearer, app_token)
-        try:
-            vid, tid = sm.resolve_vehicle_tank(opts["sm_vehicle_id"], opts["sm_tank_id"])
-            opts["_sm_vehicle"], opts["_sm_tank"] = vid, tid
-        except (RuntimeError, urllib.error.URLError, OSError, json.JSONDecodeError,
-                KeyError, ValueError) as err:
-            log(f"FEHLER: Spritmonitor-Zugang nicht moeglich: {err}")
+        if not SUPERVISOR_TOKEN:
+            log("FEHLER: SUPERVISOR_TOKEN fehlt — Add-on muss ueber den Supervisor laufen.")
             sys.exit(1)
-    else:
-        log("FEHLER: sm_bearer_token und sm_app_token fehlen. "
-            "Bitte secrets-Datei anlegen (siehe .config/secrets.example.json).")
-        sys.exit(1)
 
-    # Manuelle Kosteneintraege (Versicherung, Steuer, ...) hochladen
-    upload_costs(opts, state, sm)
+        sm = None
+        if bearer and app_token:
+            sm = SpritmonitorClient(bearer, app_token)
+            try:
+                vid, tid = sm.resolve_vehicle_tank(opts["sm_vehicle_id"], opts["sm_tank_id"])
+                opts["_sm_vehicle"], opts["_sm_tank"] = vid, tid
+            except (RuntimeError, urllib.error.URLError, OSError, json.JSONDecodeError,
+                    KeyError, ValueError) as err:
+                log(f"FEHLER: Spritmonitor-Zugang nicht moeglich: {err}")
+                sys.exit(1)
+        else:
+            log("FEHLER: sm_bearer_token fehlt. Bitte in den App-Optionen "
+                "(sm_bearer_token) oder in der secrets-Datei eintragen.")
+            sys.exit(1)
 
-    # HTTP-API fuer die Web-GUI starten
-    start_api_server(opts)
+        # Manuelle Kosteneintraege (Versicherung, Steuer, ...) hochladen
+        upload_costs(opts, state, sm)
 
-    # Historischer Abgleich (falls Zeitraum gesetzt)
-    if opts["history_start"] and opts["history_end"]:
-        run_history_backfill(opts, state, sm, tz)
-        if opts["history_only"]:
-            log("history_only=true — Add-on wird beendet (kein Live-Modus).")
-            return
+        # HTTP-API fuer die Web-GUI starten
+        start_api_server(opts)
 
-    log(f"Spritmonitor Connector laeuft. Poll={opts['poll_interval']}s, "
-        f"Batterie={opts['battery_capacity_kwh']} kWh, Fahrzeug={opts['_sm_vehicle']}")
+        # Historischer Abgleich (falls Zeitraum gesetzt)
+        if opts["history_start"] and opts["history_end"]:
+            run_history_backfill(opts, state, sm, tz)
+            if opts["history_only"]:
+                log("history_only=true — Add-on wird beendet (kein Live-Modus).")
+                return
 
-    while True:
-        try:
-            completed = process_live(opts, state)
-            save_state(state)
-            if completed:
-                # Session in die Sessions-Liste aufnehmen (fuer GUI)
-                state.setdefault("sessions", []).append(completed)
+        log(f"Spritmonitor Connector laeuft. Poll={opts['poll_interval']}s, "
+            f"Batterie={opts['battery_capacity_kwh']} kWh, Fahrzeug={opts['_sm_vehicle']}")
+
+        while True:
+            try:
+                completed = process_live(opts, state)
                 save_state(state)
-                upload_session(opts, state, sm, tz, completed)
-            # Neue Kosteneintraege in der costs-Datei nachwiegen pruefen
-            upload_costs(opts, state, sm)
-            # API-Kommandos verarbeiten (set_cost, delete_session, sync)
-            process_api_commands(state, sm, opts, tz)
-        except Exception as err:  # noqa: BLE001 — Loop darf nie sterben
-            log(f"ERROR: Unerwarteter Fehler im Zyklus: {err}")
-        time.sleep(max(10, opts["poll_interval"]))
+                if completed:
+                    # Session in die Sessions-Liste aufnehmen (fuer GUI)
+                    state.setdefault("sessions", []).append(completed)
+                    save_state(state)
+                    upload_session(opts, state, sm, tz, completed)
+                # Neue Kosteneintraege in der costs-Datei nachwiegen pruefen
+                upload_costs(opts, state, sm)
+                # API-Kommandos verarbeiten (set_cost, delete_session, sync)
+                process_api_commands(state, sm, opts, tz)
+            except Exception as err:  # noqa: BLE001 — Loop darf nie sterben
+                log(f"ERROR: Unerwarteter Fehler im Zyklus: {err}")
+            time.sleep(max(10, opts["poll_interval"]))
+    except Exception as err:  # noqa: BLE001 — Top-Level-Fang, damit der Fehler im Log erscheint
+        import traceback
+        log(f"FEHLER beim Start: {err}")
+        log(traceback.format_exc())
+        sys.exit(1)
 
 
 if __name__ == "__main__":

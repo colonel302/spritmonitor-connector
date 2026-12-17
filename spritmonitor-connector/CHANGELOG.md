@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.1.1
+
+- ANLEITUNG.md: vollstaendige Konfigurationsreferenz (alle Optionen mit Pflicht/Standard/Beschreibung)
+- App-Terminologie (Apps statt Add-ons)
+- history_start/history_end: Schema-Korrektur (str? statt date? — Supervisor akzeptiert date nicht)
+
 ## v0.1.0
 
 Erstes Release:

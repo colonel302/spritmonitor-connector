@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- Hintergrund: abgerundetes Quadrat, dunkelblau -->
+  <rect width="256" height="256" rx="48" fill="#1e3a5f"/>
+  <!-- Blitz/Symbol für Ladung -->
+  <path d="M128 40 L96 128 L120 128 L104 216 L176 112 L144 112 L168 40 Z" fill="#fbbf24" stroke="#f59e0b" stroke-width="4"/>
+  <!-- Untertitel-Platzhalter (optional, wird von HA nicht gerendert) -->
+</svg>

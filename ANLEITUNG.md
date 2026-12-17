@@ -60,86 +60,109 @@ Verwende diesen Token (bestätigt durch Spritmonitor-Mitarbeiter im
 
 **Wichtig:** Bewahre beide Token sicher auf — sie werden gleich in die secrets-Datei eingetragen.
 
-## 4. Add-on installieren
+## 4. App installieren
 
 ### Variante A: Über GitHub (empfohlen)
 
-1. **HA → Einstellungen → Add-ons → Add-on Store**
-2. Oben rechts: **Repository hinzufügen**
-3. URL eintragen: `https://github.com/colonel302/spritmonitor-connector`
-4. „Spritmonitor Connector" installieren
+1. **HA → Einstellungen → Apps → App installieren**
+2. Menü (⋮) → **Repositories** → URL eintragen: `https://github.com/colonel302/spritmonitor-connector`
+3. „Spritmonitor Connector" installieren
 
-### Variante B: Local Add-on
+### Variante B: Local App
 
 1. Repository klonen oder ZIP herunterladen
-2. Ordner `spritmonitor-connector/` nach `/config/addons/` kopieren
-3. **HA → Add-ons → Add-on Store → ⋮ (Drei-Punkte) → „Check for updates"**
-4. Unter „Local add-ons" erscheint „Spritmonitor Connector" → installieren
+2. Ordner `spritmonitor-connector/` nach `/config/local/apps/` kopieren
+3. **HA → Apps → App installieren → ⋮ → „Check for updates"**
+4. Unter „Local apps" erscheint „Spritmonitor Connector" → installieren
 
-## 5. Konfiguration: secrets-Datei anlegen
+## 5. Konfiguration
 
-**Wichtig:** Die secrets-Datei wird **niemals** ins Git-Repo gepusht (steckt in `.gitignore`).
+Die Einstellungen machst du unter **Apps → Spritmonitor Connector → Konfiguration**.
+Pflichtfelder sind mit **✓** markiert, der Rest hat sinnvolle Defaults.
 
-### 5.1 Via SSH/Filebrowser (HAOS)
+### 5.1 Fahrzeug-Sensoren (MB2020)
 
-1. **HA → Einstellungen → Add-ons → „Terminal & SSH" aktivieren** (falls nicht vorhanden)
-2. Per SSH verbinden: `ssh root@<deine-ha-ip>`
-3. Oder: **File editor** Add-on installieren und nutzen
+| Option | Pflicht | Standard | Bedeutung |
+|---|---|---|---|
+| `charging_power_entity` | ✓ | `sensor.mein_auto_ladeleistung` | Ladeleistung in kW — Grundlage der Session-Erkennung |
+| `soc_entity` | ✓ | `sensor.mein_auto_soc` | Batteriestand in % — daraus wird die geladene Menge (kWh) berechnet |
+| `odometer_entity` | ✓ | `sensor.mein_auto_odometer` | km-Stand — wird pro Session als km-Stand + Strecke übertragen |
+| `coupler_entity` | — | leer | Steckverbindung-Status. Wenn gesetzt, endet eine Session sofort beim Ausstecken |
 
-### 5.2 secrets-Datei erstellen
+### 5.2 Batterie & Session-Erkennung
 
-```bash
-# Pfad zum Add-on-Datenverzeichnis (im Container: /data, auf Host: /config/addons/<slug>/)
-mkdir -p /config/addons/spritmonitor-connector/.config
-cd /config/addons/spritmonitor-connector
+| Option | Pflicht | Standard | Bedeutung |
+|---|---|---|---|
+| `battery_capacity_kwh` | — | `85` | Nutzbare Batteriekapazität in kWh. Grundlage: geladene kWh = ΔSOC % × Kapazität / 100. Bei deinem CLA: 85 kWh |
+| `poll_interval` | — | `60` | Sekunden zwischen den Sensor-Abfragen (30–600) |
+| `start_power_kw` | — | `1.0` | Ab welcher Ladeleistung eine Session startet (kW) |
+| `end_power_kw` | — | `0.5` | Unter welche Leistung die Session als „beendet" gilt (kW) |
+| `end_grace_minutes` | — | `10` | Wie lange Unterpegel andauern darf, bevor die Session endet (Minuten) |
+| `min_session_kwh` | — | `0.5` | Sessions mit weniger kWh werden verworfen |
 
-# Vorlage kopieren
-cp .config/secrets.example.json .config/secrets.json
+### 5.3 Spritmonitor-Zugang
 
-# Datei bearbeiten (mit nano oder vim)
-nano .config/secrets.json
-```
+| Option | Pflicht | Standard | Bedeutung |
+|---|---|---|---|
+| `sm_bearer_token` | ✓ | leer | **Dein** Bearer-Token (Schritt 3.2). Ohne ihn startet das Add-on nicht |
+| `sm_app_token` | — | vorkonfiguriert | Offizieller Community-App-Token — musst du **nicht** ändern |
+| `sm_vehicle_id` | — | `0` | `0` = erstes Fahrzeug im Konto (Auto-Erkennung). Echte ID nur bei mehreren Fahrzeugen nötig |
+| `sm_tank_id` | — | `0` | `0` = erster Tank des Fahrzeugs. Echte ID nur bei mehreren Tanks nötig |
+| `price_per_kwh` | — | `0.0` | Stromanbieter-Preis in €/kWh. Wenn > 0 wird `Menge × Preis` als Kosten übertragen. Bei Laternenparken besser `0` lassen und den Gesamtbetrag über die Web-GUI nachtragen |
 
-Inhalt eintragen:
+### 5.4 Historischer Abgleich (optional)
+
+| Option | Pflicht | Standard | Bedeutung |
+|---|---|---|---|
+| `history_start` | — | leer | Startzeitpunkt für Backfill, Format `JJJJ-MM-TT HH:MM` (z. B. `2024-01-01 00:00`) |
+| `history_end` | — | leer | Endzeitpunkt für Backfill, Format `JJJJ-MM-TT HH:MM` (z. B. `2024-06-30 23:59`) |
+| `history_only` | — | `false` | `true` = nur Backfill, dann Stop (kein Live-Modus) |
+
+**Hinweis:** Das Format muss manuell als Text eingegeben werden (`JJJJ-MM-TT HH:MM`).
+Ein Datumsauswahlfeld ist in der HA-Oberfläche leider nicht verfügbar — der
+Supervisor akzeptiert für App-Optionen kein `date`-Schema.
+
+### 5.5 Web-GUI / API
+
+| Option | Pflicht | Standard | Bedeutung |
+|---|---|---|---|
+| `api_port` | — | `8091` | Port der HTTP-API für die Web-GUI |
+| `api_token` | — | leer | Optional: schützt die API. Wenn gesetzt, muss die Web-GUI denselben Token in `CONNECTOR_TOKEN` haben |
+
+### 5.6 Erweitert (Pfade)
+
+| Option | Pflicht | Standard | Bedeutung |
+|---|---|---|---|
+| `secrets_file` | — | `/data/.config/secrets.json` | Pfad zur secrets-Datei (Alternative zur UI-Eingabe; hat Vorrang) |
+| `timezone` | — | `Europe/Berlin` | Zeitzone für Datumsangaben und Backfill |
+
+### Token: zwei Wege
+
+**a) Über die UI (empfohlen):** `sm_bearer_token` in den App-Optionen eintragen.
+Der App-Token ist bereits vorkonfiguriert.
+
+**b) Über eine secrets-Datei:** `/data/.config/secrets.json` anlegen
+(Vorlage: `secrets.example.json`). Die Datei hat Vorrang vor den UI-Werten
+und wird durch `.gitignore` geschützt. Inhalt:
 ```json
 {
-  "sm_bearer_token": "DEIN_BEARER_TOKEN_VON_SCHRITT_3.2",
-  "sm_app_token": "DEINE_APP_ID_VON_SCHRITT_3.1"
+  "sm_bearer_token": "DEIN_BEARER_TOKEN",
+  "sm_app_token": "190e3b1080a39777f369a4e9875df3d7"
 }
 ```
 
-Speichern (`Ctrl+O`, `Enter`, `Ctrl+X` bei nano).
+### Individuelle Werte über config.json (optional)
 
-### 5.3 Alternative: config.json für individuelle Einstellungen
+Falls du viele Parameter auf einmal setzen willst, kannst du auch
+`/data/.config/config.json` anlegen (Vorlage: `config.example.json`).
+Diese Datei **überschreibt** die App-Optionen. Für den Normalfall reichen
+die UI-Optionen aber völlig.
 
-Falls du die Entity-IDs oder andere Parameter ändern möchtest:
+## 6. App starten und testen
 
-```bash
-cp .config/config.example.json .config/config.json
-nano .config/config.json
-```
-
-Beispiel:
-```json
-{
-  "charging_power_entity": "sensor.en_bw_33_e_charging_power",
-  "soc_entity": "sensor.en_bw_33_e_state_of_charge",
-  "odometer_entity": "sensor.en_bw_33_e_odometer",
-  "coupler_entity": "sensor.en_bw_33_e_charge_inlet_coupler",
-  "battery_capacity_kwh": 85.0,
-  "timezone": "Europe/Berlin"
-}
-```
-
-**Achtung:** Diese Datei überschreibt die Add-on-Optionen aus der UI.
-
-## 6. Add-on starten und testen
-
-1. **HA → Add-ons → Spritmonitor Connector**
-2. **Konfiguration prüfen:**
-   - `secrets_file`: `/data/.config/secrets.json` (Standard, muss existieren)
-   - Entity-IDs korrekt? (falls nicht in config.json gesetzt, dann hier)
-3. **Add-on starten**
+1. **HA → Apps → Spritmonitor Connector**
+2. **Konfiguration prüfen:** Token + Entity-IDs gesetzt? (siehe Abschnitt 5)
+3. **App starten**
 4. **Logs beobachten:** Sollte melden:
    ```
    Lokale Konfiguration geladen: /data/.config/config.json
@@ -160,11 +183,11 @@ Beispiel:
 
 Falls du Ladesessions aus der Vergangenheit haben möchtest, die noch nicht in Spritmonitor sind:
 
-1. **Add-on konfigurieren:**
+1. **App konfigurieren:**
    - `history_start`: z. B. `2024-01-01 00:00`
    - `history_end`: z. B. `2024-06-30 23:59`
    - `history_only`: `true` (nur Backfill, dann Stop)
-2. **Add-on starten**
+2. **App starten**
 3. Logs beobachten:
    ```
    Backfill: analysiere History von 2024-01-01 00:00:00+01:00 bis 2024-06-30 23:59:00+01:00 ...
@@ -175,9 +198,10 @@ Falls du Ladesessions aus der Vergangenheit haben möchtest, die noch nicht in S
 
 ## 8. Troubleshooting
 
-### „KEINE secrets-Datei unter /data/.config/secrets.json gefunden"
+### „KEINE secrets-Datei gefunden" / Token-Fehler beim Start
 
-→ Secrets-Datei fehlt oder falscher Pfad. Siehe Schritt 5.
+→ Bearer-Token in den App-Optionen (`sm_bearer_token`) eintragen oder
+secrets-Datei anlegen (siehe Abschnitt 5).
 
 ### „Spritmonitor lehnte ab: {...}"
 
@@ -196,7 +220,17 @@ recorder:
   purge_keep_days: 365  # mindestens so lang wie history_start zurückliegt
 ```
 
-## 9. Quellen
+## 9. Web-GUI (optional)
+
+Zusaetzlich zur App-Konfiguration kann auf einem Server eine **Web-GUI** laufen,
+mit der du erkannte Sessions anzeigst, den **Gesamtbetrag** pro Session
+nachtraegst (fuer Laternenparker ohne fixen Tarif), Sessions loeschst und
+einen historischen Sync startest.
+
+Details: siehe [`web-gui/README.md`](web-gui/README.md). Die App stellt dafuer
+eine HTTP-API auf Port **8091** bereit (`api_port` / `api_token`).
+
+## 10. Quellen
 
 - [Spritmonitor API-Dokumentation](https://api.spritmonitor.de/)
 - [MercedesME 2020 Integration](https://www.home-assistant.io/integrations/mbapi2020/)
