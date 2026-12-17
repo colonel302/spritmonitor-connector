@@ -1,5 +1,10 @@
 # Changelog — HA App (spritmonitor-connector)
 
+## v0.1.12
+
+- /vehicle-Endpoint: Fahrzeugdaten (Name/Kennzeichen/Bild) fuer Web-GUI
+- resolve_vehicle_tank merkt sich Name + Bild des Fahrzeugs
+
 ## v0.1.11
 
 - ports: 8091/tcp exponiert — API von aussen erreichbar (fuer Web-GUI auf anderem Server)
