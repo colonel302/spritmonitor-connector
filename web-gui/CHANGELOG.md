@@ -1,5 +1,11 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.1.13
+
+- Kennzeichen: SVG height 100% (weisse Pixel behoben)
+- Dropdown UBER dem € Symbol (nicht darunter)
+- KPI-Karten: justify-content center + gap (Werte in einer Linie)
+
 ## v0.1.12
 
 - Kennzeichen: SVG display block fix (weisse Pixel ueber blauem Teil behoben)
