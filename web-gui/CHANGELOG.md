@@ -1,5 +1,9 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.1.23
+
+- Kennzeichen: eigene Spalte unter dem Profilbild (vehicle-image-column)
+
 ## v0.1.22
 
 - Kennzeichen unter das Profilbild verschoben
