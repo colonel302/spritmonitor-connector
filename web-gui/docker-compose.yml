@@ -5,9 +5,8 @@ services:
     ports:
       - "8091:8091"
     environment:
-      # WICHTIG: IP des Home-Assistant-Hosts eintragen, auf dem das
-      # Add-on "Spritmonitor Connector" laeuft (z. B. http://192.168.1.50:8091).
-      # Nur aendern, wenn der Connector auf einem anderen Rechner laeuft.
+      # Adresse des HA-Hosts, auf dem das Add-on "Spritmonitor Connector" laeuft.
+      # Interne IP oder DNS-Name (z. B. http://homeassistant.lan:8091).
       - CONNECTOR_URL=${CONNECTOR_URL:-http://host.docker.internal:8091}
       # Optional: nur noetig, wenn im Add-on ein api_token gesetzt wurde
       - CONNECTOR_TOKEN=${CONNECTOR_TOKEN:-}

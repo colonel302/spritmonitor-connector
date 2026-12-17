@@ -1,5 +1,9 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.1.1
+
+- docker-compose.yml: Kommentar praezisiert (CONNECTOR_URL Beispiel)
+
 ## v0.1.0
 
 Erstes Release:
