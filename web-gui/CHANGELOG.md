@@ -1,5 +1,10 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.3.8
+
+- Kennzeichen: Exakter SVG-Quelltext von spritmonitor.de (mit trans.png Trennbildern)
+- Profilbild: width auto + max-width 200px (dynamische Hoehe via align-self stretch)
+
 ## v0.3.7
 
 - Kennzeichen: SVG-basiert wie spritmonitor.de (22px Hoehe, 105px Breite)
