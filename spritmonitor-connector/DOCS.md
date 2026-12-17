@@ -6,18 +6,13 @@ Dauer, optional Preis).
 
 ## Token
 
-1. App-Token: seit Feb 2025 offizieller Community-Token (keine Anfrage nötig):
-   `190e3b1080a39777f369a4e9875df3d7`
-2. Bearer-Token erstellen: auf spritmonitor.de einloggen → Passwort-Seite
-   (`my_account/change_password.html`) → neuen Access-Bearer-Token erzeugen
-3. **Lokale Datei** `/data/.config/secrets.json` anlegen (Vorlage: `.config/secrets.example.json`):
-   ```json
-   {
-     "sm_bearer_token": "DEIN_TOKEN",
-     "sm_app_token": "DEINE_APP_ID"
-   }
-   ```
-   Pfad per Option `secrets_file` änderbar. **Niemals committen!**
+1. **App-Token:** ist bereits vorkonfiguriert (offizieller Community-Token
+   seit Feb 2025, keine Anfrage nötig) — musst du nichts tun.
+2. **Bearer-Token** erstellen: auf spritmonitor.de einloggen → Passwort-Seite
+   (`my_account/change_password.html`) → neuen Access-Bearer-Token erzeugen.
+3. **Bearer-Token eintragen:** in den App-Optionen (`sm_bearer_token`) oder
+   in der secrets-Datei `/data/.config/secrets.json` (Vorlage:
+   `.config/secrets.example.json`). Die secrets-Datei hat Vorrang.
 
 ## Historischer Abgleich
 

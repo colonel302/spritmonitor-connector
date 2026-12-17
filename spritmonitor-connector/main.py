@@ -59,6 +59,9 @@ DEFAULTS = {
     "min_session_kwh": 0.5,
     "timezone": "Europe/Berlin",
     "secrets_file": "/data/.config/secrets.json",
+    # Offizieller Spritmonitor-Community-App-Token (seit Feb 2025 fest,
+    # keine individuelle Anfrage mehr noetig). Quelle: HA-Community-Forum.
+    "sm_app_token": "190e3b1080a39777f369a4e9875df3d7",
     "sm_vehicle_id": 0,
     "sm_tank_id": 0,
     "price_per_kwh": 0.0,
