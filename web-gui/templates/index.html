@@ -127,8 +127,9 @@
         <!-- Fahrzeug-Header -->
         {% if vehicle and vehicle.get('name') %}
         <div class="vehicle-header p-4 mb-4 d-flex align-items-center gap-3">
-            {% if vehicle.get('image_url') %}
-              <img src="{{ vehicle.image_url }}" alt="Fahrzeug" class="vehicle-img"
+            {% set img_url = vehicle.get('image_url') or ('https://www.spritmonitor.de/pics/vehicle/' ~ vehicle.id ~ '.jpg' if vehicle.get('id') else '') %}
+            {% if img_url %}
+              <img src="{{ img_url }}" alt="Fahrzeug" class="vehicle-img"
                    onerror="this.onerror=null; this.src='{{ url_for('static', filename='favicon.png') }}';">
             {% else %}
               <div class="vehicle-img d-flex align-items-center justify-content-center">

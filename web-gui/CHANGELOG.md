@@ -1,5 +1,10 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.2.3
+
+- Auto-Bild: Template leitet URL direkt aus vehicle.id ab
+  (Fallback wenn Connector image_url nicht liefert)
+
 ## v0.2.2
 
 - Kosten-KPI: Dropdown 'Gesamt' oder nach Jahr filtern
