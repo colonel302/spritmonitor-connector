@@ -1,5 +1,9 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.2.6
+
+- Kennzeichen: Groesse auf 'md' (standard) geaendert — passt besser zum Header
+
 ## v0.2.5
 
 - Kennzeichen: Wechsel auf 'kennzeichencss' Library (wie bei Spritmonitor)
