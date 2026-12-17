@@ -1,5 +1,9 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.1.12
+
+- Kennzeichen: SVG display block fix (weisse Pixel ueber blauem Teil behoben)
+
 ## v0.1.11
 
 - Dropdown unter dem € Symbol (nicht mehr daneben)
