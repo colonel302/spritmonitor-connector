@@ -6,12 +6,8 @@ description: >-
   historischer Sessions fuer einen frei waehlbaren Zeitraum.
 url: "https://github.com/colonel302/spritmonitor-connector"
 slug: spritmonitor-connector
-version: "0.1.10"
+version: "0.1.0"
 stage: experimental
-changelog: >-
-  v0.1.9: Token koennen jetzt direkt in den App-Optionen eingetragen werden
-  (sm_bearer_token / sm_app_token) — keine secrets-Datei noetig.
-  Secrets-Datei hat weiterhin Vorrang, falls vorhanden.
 docker: python:3.12-alpine
 arch:
   - aarch64
