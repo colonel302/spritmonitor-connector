@@ -1,5 +1,9 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.1.16
+
+- Kennzeichen: SVG flex-shrink 0 (weisse Pixel Fix)
+
 ## v0.1.15
 
 - Kennzeichen: SVG-Hoehe fest 22px (nicht mehr 100% — border-box Fix)
