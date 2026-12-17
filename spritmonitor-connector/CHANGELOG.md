@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.1.9
+
+- run.sh: Shebang zurueck auf #!/bin/sh (python:alpine hat kein bashio/with-contenv)
+  (behebt 'exec /run.sh: no such file or directory')
+
 ## v0.1.8
 
 - run.sh: LF-Zeilenenden erzwungen (.gitattributes + normalisiert)
