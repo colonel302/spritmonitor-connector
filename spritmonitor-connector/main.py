@@ -321,9 +321,10 @@ class SpritmonitorClient:
         if tank is None:
             raise RuntimeError(f"Tank {tank_id} fuer Fahrzeug {vid} nicht gefunden")
         # Fahrzeugdetails fuer die Web-GUI merken (Name/Kennzeichen/Bild)
-        self.vehicle_name = str(veh.get("name", "") or veh.get("sign", "") or vid)
-        self.vehicle_image = str(veh.get("image_url", "") or veh.get("image", "") or "")
-        log(f"Spritmonitor: nutze Fahrzeug '{veh.get('name', veh.get('id'))}' "
+        # vehicles.json liefert: id, make, model, sign, consumption, tripsum
+        self.vehicle_name = str(veh.get("sign", "") or f"{veh.get('make', '')} {veh.get('model', '')}".strip() or vid)
+        self.vehicle_image = str(veh.get("image_url", "") or veh.get("image", "") or veh.get("picture", "") or "")
+        log(f"Spritmonitor: nutze Fahrzeug '{self.vehicle_name}' "
             f"(id={vid}), Tank id={tank.get('id')}")
         return vid, int(tank["id"])
 

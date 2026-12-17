@@ -1,5 +1,10 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.1.4
+
+- Fahrzeug-Header: onerror-Fallback wenn Bild nicht laedt
+- Besseres Platzhalter-Icon wenn kein Bild vorhanden
+
 ## v0.1.3
 
 - Modernes UI-Redesign (Bootstrap 5.3, Karten, Icons)

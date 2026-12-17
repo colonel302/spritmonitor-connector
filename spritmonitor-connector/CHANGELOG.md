@@ -1,5 +1,10 @@
 # Changelog — HA App (spritmonitor-connector)
 
+## v0.1.14
+
+- Fahrzeugname: nutzt jetzt 'sign' (Kennzeichen) statt 'name' — vehicles.json liefert make/model/sign
+- Bild: prueft image_url, image, picture
+
 ## v0.1.13
 
 - Bugfix: NameError 'opts is not defined' in resolve_vehicle_tank
