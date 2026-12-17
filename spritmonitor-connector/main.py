@@ -341,6 +341,9 @@ class SpritmonitorClient:
         except (urllib.error.URLError, OSError) as err:
             log(f"WARNING: Fahrzeug-Config fuer {vid} nicht abrufbar: {err}")
             self.vehicle_config = {}
+        # Tacho + Strecke aus vehicles.json holen (tripsum ist dort)
+        self.vehicle_tachometer = veh.get("tripsum", 0)
+        self.vehicle_trip = veh.get("tripsum", 0)
         log(f"Spritmonitor: nutze Fahrzeug '{self.vehicle_name}' "
             f"(id={vid}), Tank id={tank.get('id')}")
         return vid, int(tank["id"])
@@ -722,6 +725,8 @@ class ConnectorAPI(BaseHTTPRequestHandler):
                 "model": getattr(self.server, "vehicle_model", ""),
                 "image_url": self.server.vehicle_image,
                 "config": getattr(self.server, "vehicle_config", {}),
+                "tachometer": getattr(self.server, "vehicle_tachometer", 0),
+                "trip": getattr(self.server, "vehicle_trip", 0),
             }
             self._send_json(200, vehicle_info)
         elif self.path == "/health":

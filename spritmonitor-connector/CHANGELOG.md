@@ -1,5 +1,9 @@
 # Changelog — HA App (spritmonitor-connector)
 
+## v0.1.17
+
+- /vehicle-Endpoint: tachometer + trip aus vehicles.json (tripsum)
+
 ## v0.1.16
 
 - /vehicle-Endpoint liefert jetzt auch 'config' (getconfig.json:

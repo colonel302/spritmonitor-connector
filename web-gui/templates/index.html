@@ -200,7 +200,7 @@
                 </div>
             </div>
             <!-- Weitere Basisdaten unter dem Header -->
-            {% if cfg %}
+            {% if cfg or vehicle.get('tachometer') %}
             <div class="row g-2 small mt-2">
                 {% if cfg.get('vehicle_type') %}<div class="col-auto"><span class="opacity-75">Fahrzeugart:</span> {{ cfg.vehicle_type }}</div>{% endif %}
                 {% if cfg.get('fuel_type') %}<div class="col-auto"><span class="opacity-75">Kraftstoff:</span> {{ cfg.fuel_type }}</div>{% endif %}
@@ -208,8 +208,8 @@
                 {% if cfg.get('year') %}<div class="col-auto"><span class="opacity-75">Baujahr:</span> {{ cfg.year }}</div>{% endif %}
                 {% if cfg.get('battery_capacity') %}<div class="col-auto"><span class="opacity-75">Batterie:</span> {{ cfg.battery_capacity }} kWh</div>{% endif %}
                 {% if cfg.get('consumption') %}<div class="col-auto"><span class="opacity-75">Verbrauch:</span> {{ cfg.consumption }} kWh/100km</div>{% endif %}
-                {% if cfg.get('tachometer') %}<div class="col-auto"><span class="opacity-75">Tacho:</span> {{ cfg.tachometer }} km</div>{% endif %}
-                {% if cfg.get('trip') %}<div class="col-auto"><span class="opacity-75">Strecke:</span> {{ '%.0f' | format(cfg.trip) }} km</div>{% endif %}
+                {% if vehicle.get('tachometer') %}<div class="col-auto"><span class="opacity-75">Tacho:</span> {{ '%.0f' | format(vehicle.tachometer) }} km</div>{% endif %}
+                {% if vehicle.get('trip') %}<div class="col-auto"><span class="opacity-75">Strecke:</span> {{ '%.0f' | format(vehicle.trip) }} km</div>{% endif %}
             </div>
             {% endif %}
         </div>
