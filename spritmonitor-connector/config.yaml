@@ -6,7 +6,7 @@ description: >-
   historischer Sessions fuer einen frei waehlbaren Zeitraum.
 url: "https://github.com/colonel302/spritmonitor-connector"
 slug: spritmonitor-connector
-version: "0.1.17"
+version: "0.1.18"
 stage: experimental
 docker: python:3.12-alpine
 arch:
@@ -43,6 +43,9 @@ options:
   history_only: false
   api_port: 8091
   api_token: ""
+  tire_type: auto
+  driving_style: normal
+  climate_on: true
 schema:
   charging_power_entity: str
   soc_entity: str
@@ -66,3 +69,6 @@ schema:
   history_only: bool
   api_port: int(1024,65535)
   api_token: password?
+  tire_type: str
+  driving_style: str
+  climate_on: bool

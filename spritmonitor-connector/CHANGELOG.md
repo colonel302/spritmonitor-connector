@@ -1,5 +1,10 @@
 # Changelog — HA App (spritmonitor-connector)
 
+## v0.1.18
+
+- attributes-Feld: Reifenart (auto: Okt-Mrz=Winter, Apr-Sep=Sommer; manuell: tire_type),
+  Fahrstil (Standard normal; manuell: driving_style), Klima (Standard an; manuell: climate_on)
+
 ## v0.1.17
 
 - /vehicle-Endpoint: tachometer + trip aus vehicles.json (tripsum)
