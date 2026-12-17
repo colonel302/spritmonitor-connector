@@ -1,5 +1,10 @@
 # Changelog — HA App (spritmonitor-connector)
 
+## v0.1.13
+
+- Bugfix: NameError 'opts is not defined' in resolve_vehicle_tank
+  (Fahrzeugdaten werden jetzt ueber self.vehicle_name/image gespeichert)
+
 ## v0.1.12
 
 - /vehicle-Endpoint: Fahrzeugdaten (Name/Kennzeichen/Bild) fuer Web-GUI

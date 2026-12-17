@@ -321,8 +321,8 @@ class SpritmonitorClient:
         if tank is None:
             raise RuntimeError(f"Tank {tank_id} fuer Fahrzeug {vid} nicht gefunden")
         # Fahrzeugdetails fuer die Web-GUI merken (Name/Kennzeichen/Bild)
-        opts["_sm_vehicle_name"] = str(veh.get("name", "") or veh.get("sign", "") or vid)
-        opts["_sm_vehicle_image"] = str(veh.get("image_url", "") or veh.get("image", "") or "")
+        self.vehicle_name = str(veh.get("name", "") or veh.get("sign", "") or vid)
+        self.vehicle_image = str(veh.get("image_url", "") or veh.get("image", "") or "")
         log(f"Spritmonitor: nutze Fahrzeug '{veh.get('name', veh.get('id'))}' "
             f"(id={vid}), Tank id={tank.get('id')}")
         return vid, int(tank["id"])
@@ -825,6 +825,9 @@ def main() -> None:
             try:
                 vid, tid = sm.resolve_vehicle_tank(opts["sm_vehicle_id"], opts["sm_tank_id"])
                 opts["_sm_vehicle"], opts["_sm_tank"] = vid, tid
+                # Fahrzeugdaten vom Client uebernehmen (fuer /vehicle-Endpoint)
+                opts["_sm_vehicle_name"] = getattr(sm, "vehicle_name", "")
+                opts["_sm_vehicle_image"] = getattr(sm, "vehicle_image", "")
             except (RuntimeError, urllib.error.URLError, OSError, json.JSONDecodeError,
                     KeyError, ValueError) as err:
                 log(f"FEHLER: Spritmonitor-Zugang nicht moeglich: {err}")
