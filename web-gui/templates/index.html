@@ -50,11 +50,18 @@
             box-shadow: 0 2px 12px rgba(0,0,0,.06);
         }
         [data-bs-theme="dark"] .panel { box-shadow: 0 2px 12px rgba(0,0,0,.3); }
-        /* KPI-Karten */
-        .kpi-card { text-align: center; padding: 1.25rem .75rem; display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 140px; gap: .25rem; }
-        .kpi-value { font-size: 1.9rem; font-weight: 800; line-height: 1.1; }
-        .kpi-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; opacity: .6; }
-        .kpi-icon { font-size: 1.4rem; opacity: .85; }
+        /* KPI-Karten: 4 feste Zeilen — Dropdown, Symbol, Wert, Untertitel
+           auf identischer Hoehe ueber alle Karten (Grid) */
+        .kpi-card {
+            text-align: center; padding: 1rem .75rem;
+            display: grid;
+            grid-template-rows: 34px 28px 44px 20px;
+            row-gap: .25rem; align-items: center; justify-items: center;
+        }
+        .kpi-slot-top { width: 100%; display: flex; justify-content: center; }
+        .kpi-slot-icon { font-size: 1.4rem; opacity: .85; line-height: 1; }
+        .kpi-slot-value { font-size: 1.7rem; font-weight: 800; line-height: 1.1; }
+        .kpi-slot-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; opacity: .6; }
         /* Session-Cards */
         .session-card {
             border-radius: var(--card-radius);
@@ -208,35 +215,40 @@
         {% set total_sessions = sessions | length %}
         <div class="kpi-row">
             <div class="panel kpi-card">
-                <div class="kpi-icon text-primary"><i class="bi bi-battery-charging"></i></div>
-                <div class="kpi-value">{{ '%.1f' | format(total_kwh) }}</div>
-                <div class="kpi-label">kWh gesamt</div>
+                <div class="kpi-slot kpi-slot-top">&nbsp;</div>
+                <div class="kpi-slot kpi-slot-icon"><i class="bi bi-battery-charging text-primary"></i></div>
+                <div class="kpi-slot kpi-slot-value">{{ '%.1f' | format(total_kwh) }}</div>
+                <div class="kpi-slot kpi-slot-label">kWh gesamt</div>
             </div>
             <div class="panel kpi-card">
-                <div class="kpi-icon text-success"><i class="bi bi-currency-euro"></i></div>
-                <select id="costYearFilter" class="form-select form-select-sm mb-1" onchange="updateCostKPI()">
-                    <option value="all">Gesamt</option>
-                    {% for year in years %}
-                    <option value="{{ year }}">{{ year }}</option>
-                    {% endfor %}
-                </select>
-                <div class="kpi-value" id="costKPIValue">{{ '%.2f' | format(total_cost) }} €</div>
-                <div class="kpi-label">Kosten</div>
+                <div class="kpi-slot kpi-slot-top">
+                    <select id="costYearFilter" class="form-select form-select-sm" onchange="updateCostKPI()">
+                        <option value="all">Gesamt</option>
+                        {% for year in years %}
+                        <option value="{{ year }}">{{ year }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="kpi-slot kpi-slot-icon"><i class="bi bi-currency-euro text-success"></i></div>
+                <div class="kpi-slot kpi-slot-value" id="costKPIValue">{{ '%.2f' | format(total_cost) }} €</div>
+                <div class="kpi-slot kpi-slot-label">Kosten</div>
             </div>
             <div class="panel kpi-card">
-                <div class="kpi-icon text-info"><i class="bi bi-plug"></i></div>
-                <div class="kpi-value">{{ total_sessions }}</div>
-                <div class="kpi-label">Ladevorgänge</div>
+                <div class="kpi-slot kpi-slot-top">&nbsp;</div>
+                <div class="kpi-slot kpi-slot-icon"><i class="bi bi-plug text-info"></i></div>
+                <div class="kpi-slot kpi-slot-value">{{ total_sessions }}</div>
+                <div class="kpi-slot kpi-slot-label">Ladevorgänge</div>
             </div>
             <div class="panel kpi-card">
-                <div class="kpi-icon text-warning"><i class="bi bi-speedometer"></i></div>
+                <div class="kpi-slot kpi-slot-top">&nbsp;</div>
+                <div class="kpi-slot kpi-slot-icon"><i class="bi bi-speedometer text-warning"></i></div>
                 {% if total_sessions > 0 %}
                   {% set avg_kwh = total_kwh / total_sessions %}
-                  <div class="kpi-value">{{ '%.1f' | format(avg_kwh) }}</div>
+                  <div class="kpi-slot kpi-slot-value">{{ '%.1f' | format(avg_kwh) }}</div>
                 {% else %}
-                  <div class="kpi-value">—</div>
+                  <div class="kpi-slot kpi-slot-value">—</div>
                 {% endif %}
-                <div class="kpi-label">Ø kWh / Session</div>
+                <div class="kpi-slot kpi-slot-label">Ø kWh / Session</div>
             </div>
         </div>
 
