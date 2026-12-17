@@ -1,5 +1,9 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.1.5
+
+- Fahrzeug-Header zeigt jetzt make + model unter dem Namen
+
 ## v0.1.4
 
 - Fahrzeug-Header: onerror-Fallback wenn Bild nicht laedt

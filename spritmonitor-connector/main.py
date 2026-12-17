@@ -322,8 +322,15 @@ class SpritmonitorClient:
             raise RuntimeError(f"Tank {tank_id} fuer Fahrzeug {vid} nicht gefunden")
         # Fahrzeugdetails fuer die Web-GUI merken (Name/Kennzeichen/Bild)
         # vehicles.json liefert: id, make, model, sign, consumption, tripsum
+        # Bild-URL folgt dem Muster: https://www.spritmonitor.de/pics/vehicle/{id}.jpg
         self.vehicle_name = str(veh.get("sign", "") or f"{veh.get('make', '')} {veh.get('model', '')}".strip() or vid)
-        self.vehicle_image = str(veh.get("image_url", "") or veh.get("image", "") or veh.get("picture", "") or "")
+        self.vehicle_make = str(veh.get("make", ""))
+        self.vehicle_model = str(veh.get("model", ""))
+        # Explizites Bild-Feld der API pruefen, sonst Standard-URL aus Fahrzeug-ID ableiten
+        self.vehicle_image = str(
+            veh.get("image_url", "") or veh.get("image", "") or veh.get("picture", "")
+            or f"https://www.spritmonitor.de/pics/vehicle/{vid}.jpg"
+        )
         log(f"Spritmonitor: nutze Fahrzeug '{self.vehicle_name}' "
             f"(id={vid}), Tank id={tank.get('id')}")
         return vid, int(tank["id"])
@@ -697,10 +704,12 @@ class ConnectorAPI(BaseHTTPRequestHandler):
             sessions = state.get("sessions", [])
             self._send_json(200, {"sessions": sessions})
         elif self.path == "/vehicle":
-            # Fahrzeugdaten fuer die Web-GUI (Name/Kennzeichen/Bild)
+            # Fahrzeugdaten fuer die Web-GUI (Name/Kennzeichen/Bild/Modell)
             vehicle_info = {
                 "id": self.server.vehicle_id,
                 "name": self.server.vehicle_name,
+                "make": getattr(self.server, "vehicle_make", ""),
+                "model": getattr(self.server, "vehicle_model", ""),
                 "image_url": self.server.vehicle_image,
             }
             self._send_json(200, vehicle_info)
@@ -737,6 +746,8 @@ def start_api_server(opts: dict) -> HTTPServer:
     # Fahrzeugdaten fuer /vehicle-Endpoint (werden in main() gesetzt)
     server.vehicle_id = opts.get("_sm_vehicle", 0)
     server.vehicle_name = opts.get("_sm_vehicle_name", "")
+    server.vehicle_make = opts.get("_sm_vehicle_make", "")
+    server.vehicle_model = opts.get("_sm_vehicle_model", "")
     server.vehicle_image = opts.get("_sm_vehicle_image", "")
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -828,6 +839,8 @@ def main() -> None:
                 opts["_sm_vehicle"], opts["_sm_tank"] = vid, tid
                 # Fahrzeugdaten vom Client uebernehmen (fuer /vehicle-Endpoint)
                 opts["_sm_vehicle_name"] = getattr(sm, "vehicle_name", "")
+                opts["_sm_vehicle_make"] = getattr(sm, "vehicle_make", "")
+                opts["_sm_vehicle_model"] = getattr(sm, "vehicle_model", "")
                 opts["_sm_vehicle_image"] = getattr(sm, "vehicle_image", "")
             except (RuntimeError, urllib.error.URLError, OSError, json.JSONDecodeError,
                     KeyError, ValueError) as err:

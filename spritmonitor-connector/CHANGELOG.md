@@ -1,5 +1,10 @@
 # Changelog — HA App (spritmonitor-connector)
 
+## v0.1.15
+
+- Bild-URL: Fallback auf https://www.spritmonitor.de/pics/vehicle/{id}.jpg
+- /vehicle-Endpoint liefert jetzt auch make + model
+
 ## v0.1.14
 
 - Fahrzeugname: nutzt jetzt 'sign' (Kennzeichen) statt 'name' — vehicles.json liefert make/model/sign

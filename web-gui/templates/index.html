@@ -91,7 +91,10 @@
             {% endif %}
             <div>
                 <div class="fs-4 fw-bold">{{ vehicle.name }}</div>
-                <div class="opacity-75 small">Spritmonitor-Fahrzeug #{{ vehicle.id }}</div>
+                {% if vehicle.get('make') or vehicle.get('model') %}
+                  <div class="opacity-75">{{ vehicle.make }} {{ vehicle.model }}</div>
+                {% endif %}
+                <div class="opacity-50 small">Spritmonitor-Fahrzeug #{{ vehicle.id }}</div>
             </div>
         </div>
         {% endif %}
