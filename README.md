@@ -28,17 +28,17 @@ optional Preis.
 2. **Bearer-Token** erstellen: In Spritmonitor einloggen → Konto/seitenwechselseitig
    zur Passwort-Seite (`my_account/change_password.html`) → dort einen neuen
    Access-Bearer-Token erzeugen.
-3. **Lokale secrets-Datei anlegen** (nie ins Git-Repo!):
-   ```bash
-   mkdir -p /config/.config
-   cp .config/secrets.example.json /config/.config/secrets.json
-   # dann echte Token eintragen
-   ```
-   Standard-Pfad: `/data/.config/secrets.json` (im Container). Alternativ kann der Pfad
-   per `secrets_file`-Option geändert werden.
+3. **Token eintragen** — zwei Möglichkeiten:
 
-   **Wichtig:** Die Datei `.gitignore` stellt sicher, dass `secrets.json` nie
-   versehentlich committet wird.
+   **a) Über die UI (empfohlen):** In den App-Optionen (`sm_bearer_token`,
+   `sm_app_token`) direkt eintragen. Keine Datei nötig, überlebt Updates.
+
+   **b) Über eine secrets-Datei:** `/data/.config/secrets.json` anlegen
+   (Vorlage: `secrets.example.json`). Pfad per `secrets_file`-Option änderbar.
+   Die Datei wird durch `.gitignore` geschützt und nie committet.
+
+   **Reihenfolge:** secrets-Datei hat Vorrang; wenn nicht vorhanden, werden
+   die Token aus den App-Optionen verwendet.
 
 ## Installation
 

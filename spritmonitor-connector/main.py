@@ -769,10 +769,10 @@ def main() -> None:
     state = load_state()
     tz = get_tz(opts["timezone"])
 
-    # Token aus der lokalen secrets-Datei laden (nie im Repo!)
+    # Token: erst secrets-Datei, dann Options-Fallback (UI)
     secrets = load_secrets(opts)
-    bearer = str(secrets.get("sm_bearer_token") or "")
-    app_token = str(secrets.get("sm_app_token") or "")
+    bearer = str(secrets.get("sm_bearer_token") or opts.get("sm_bearer_token") or "")
+    app_token = str(secrets.get("sm_app_token") or opts.get("sm_app_token") or "")
 
     if not SUPERVISOR_TOKEN:
         log("FEHLER: SUPERVISOR_TOKEN fehlt — Add-on muss ueber den Supervisor laufen.")

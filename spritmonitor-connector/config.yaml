@@ -6,11 +6,12 @@ description: >-
   historischer Sessions fuer einen frei waehlbaren Zeitraum.
 url: "https://github.com/colonel302/spritmonitor-connector"
 slug: spritmonitor-connector
-version: "0.1.8"
+version: "0.1.9"
 stage: experimental
 changelog: >-
-  v0.1.7: Secrets-Pfad-Fix (sucht jetzt auch /data/secrets.json als Fallback),
-  .config-Ordner + secrets.example.json werden beim Image-Build angelegt.
+  v0.1.9: Token koennen jetzt direkt in den App-Optionen eingetragen werden
+  (sm_bearer_token / sm_app_token) — keine secrets-Datei noetig.
+  Secrets-Datei hat weiterhin Vorrang, falls vorhanden.
 docker: python:3.12-alpine
 arch:
   - aarch64
@@ -32,6 +33,8 @@ options:
   end_grace_minutes: 10
   min_session_kwh: 0.5
   timezone: Europe/Berlin
+  sm_bearer_token: ""
+  sm_app_token: ""
   secrets_file: /data/.config/secrets.json
   sm_vehicle_id: 0
   sm_tank_id: 0
@@ -53,6 +56,8 @@ schema:
   end_grace_minutes: int(2,60)
   min_session_kwh: float(0.1,10)
   timezone: str
+  sm_bearer_token: password?
+  sm_app_token: password?
   secrets_file: str?
   sm_vehicle_id: int
   sm_tank_id: int
