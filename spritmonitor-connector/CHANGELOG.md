@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.1.2
+
+- Bugfix: resolve_vehicle_tank behandelt jetzt List- und Dict-Antworten der API
+- Top-Level-Fehlerfänger mit Traceback-Ausgabe im Log
+- Token-Fehlermeldung praezisiert (nur sm_bearer_token fehlt)
+
 ## v0.1.1
 
 - ANLEITUNG.md: vollstaendige Konfigurationsreferenz (alle Optionen mit Pflicht/Standard/Beschreibung)
