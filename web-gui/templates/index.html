@@ -61,7 +61,7 @@
                 <div class="card session-card">
                     <div class="card-body">
                         <h6 class="card-title">
-                            {{ session.start_time[:16] }}
+                            {{ to_local(session.start_time) }}
                             <span class="badge badge-{{ session.status }}">
                                 {{ session.status }}
                             </span>

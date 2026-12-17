@@ -11,6 +11,8 @@ services:
       # Optional: nur noetig, wenn im Add-on ein api_token gesetzt wurde
       - CONNECTOR_TOKEN=${CONNECTOR_TOKEN:-}
       - PORT=8091
+      # Zeitzone fuer die Zeitanzeige in der GUI (Standard: Europe/Berlin)
+      - TIMEZONE=${TIMEZONE:-Europe/Berlin}
     restart: unless-stopped
     extra_hosts:
       - "host.docker.internal:host-gateway"

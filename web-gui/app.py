@@ -13,11 +13,32 @@ import json
 import os
 import urllib.request
 import urllib.error
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
+from zoneinfo import ZoneInfo
 from flask import Flask, render_template, request, redirect, url_for, flash
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "change-me-in-production")
+
+# Zeitzone fuer die Anzeige (Standard: Europe/Berlin)
+TIMEZONE = os.environ.get("TIMEZONE", "Europe/Berlin")
+try:
+    TZ = ZoneInfo(TIMEZONE)
+except Exception:  # noqa: BLE001
+    TZ = ZoneInfo("UTC")
+
+
+def to_local(iso_str: str) -> str:
+    """Konvertiert eine ISO-Zeit (UTC oder mit Offset) in die lokale Zeitzone."""
+    if not iso_str:
+        return ""
+    try:
+        dt = datetime.fromisoformat(iso_str.replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(TZ).strftime("%d.%m.%Y %H:%M")
+    except (ValueError, TypeError):
+        return iso_str
 
 # Connector-API-Konfiguration (aus Umgebung oder Secrets-Datei)
 CONNECTOR_URL = os.environ.get("CONNECTOR_URL", "http://host.docker.internal:8091")
@@ -59,7 +80,7 @@ def index():
 
     # Neueste zuerst
     sessions.sort(key=lambda s: s.get("start_time", ""), reverse=True)
-    return render_template("index.html", sessions=sessions, now=datetime.now())
+    return render_template("index.html", sessions=sessions, now=datetime.now(TZ), to_local=to_local)
 
 
 @app.route("/session/<session_id>/cost", methods=["POST"])
