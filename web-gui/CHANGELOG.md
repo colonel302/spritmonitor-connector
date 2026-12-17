@@ -1,5 +1,10 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.1.15
+
+- Kennzeichen: SVG-Hoehe fest 22px (nicht mehr 100% — border-box Fix)
+  behebt weisse Pixel ueber/unter dem blauen Streifen
+
 ## v0.1.14
 
 - KPI-Reihe: Grid-Layout mit festen Zeilenhoehe — Dropdown, Symbol, Wert und

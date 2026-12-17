@@ -107,14 +107,16 @@
             flex: 1; display: flex; flex-direction: column; gap: .35rem; font-size: .9rem;
             opacity: .9; text-align: left; padding-left: 1.5rem; justify-content: center;
         }
-        /* Kennzeichen-Style: exakt wie spritmonitor.de (SVG-basiert, 26px Hoehe) */
+        /* Kennzeichen-Style: exakt wie spritmonitor.de (SVG-basiert)
+           Hoehe 26px = 22px Inhalt + 2px Border oben + 2px Border unten */
         .license-plate {
             display: inline-flex; align-items: stretch;
             border: 2px solid black; background-color: white;
             height: 26px; width: 113px;
             overflow: hidden; line-height: 1;
+            box-sizing: border-box;
         }
-        .license-plate svg { display: block; height: 100%; }
+        .license-plate svg { display: block; height: 22px; }
         .theme-toggle { cursor: pointer; transition: transform .2s ease; }
         .theme-toggle:hover { transform: scale(1.15) rotate(15deg); }
         .empty-state { opacity: .55; }
