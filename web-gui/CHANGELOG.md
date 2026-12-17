@@ -1,5 +1,11 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.3.7
+
+- Kennzeichen: SVG-basiert wie spritmonitor.de (22px Hoehe, 105px Breite)
+- Profilbild: height auto + align-self stretch (fillt Header-Hoehe)
+- KPI-Reihe: alle Karten gleiche Hoehe (flexbox mit min-height)
+
 ## v0.3.6
 
 - Kennzeichen: 26px Hoehe, 14.4px Schrift — exakt wie auf spritmonitor.de
