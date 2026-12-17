@@ -6,8 +6,11 @@ description: >-
   historischer Sessions fuer einen frei waehlbaren Zeitraum.
 url: "https://github.com/colonel302/spritmonitor-connector"
 slug: spritmonitor-connector
-version: "0.1.7"
+version: "0.1.8"
 stage: experimental
+changelog: >-
+  v0.1.7: Secrets-Pfad-Fix (sucht jetzt auch /data/secrets.json als Fallback),
+  .config-Ordner + secrets.example.json werden beim Image-Build angelegt.
 docker: python:3.12-alpine
 arch:
   - aarch64
