@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.1.5
+
+- homeassistant_api: true — Add-on darf jetzt auf die HA-Core-API zugreifen
+  (behebt HTTP 401 beim Auslesen der Sensoren)
+
 ## v0.1.4
 
 - Bugfix: Tanks werden jetzt ueber /vehicle/{id}/tanks.json geholt
