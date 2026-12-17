@@ -1,5 +1,9 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.1.22
+
+- Kennzeichen unter das Profilbild verschoben
+
 ## v0.1.21
 
 - KPI-Reihe: row-gap 0 + feste Slot-Hoehe — Werte exakt in einer Linie
