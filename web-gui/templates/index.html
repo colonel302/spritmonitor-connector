@@ -172,8 +172,9 @@
         {% if vehicle and vehicle.get('name') %}
         {% set cfg = vehicle.get('config', {}) %}
         <div class="vehicle-header p-4 mb-4">
-            <div class="vehicle-header-main">
-                <div class="vehicle-image-column">
+            <div class="d-flex align-items-start gap-3">
+                <!-- Linke Spalte: Bild + Kennzeichen untereinander -->
+                <div class="d-flex flex-column align-items-center gap-2" style="flex-shrink: 0;">
                     {% set img_url = vehicle.get('image_url') or ('https://www.spritmonitor.de/pics/vehicle/' ~ vehicle.id ~ '.jpg' if vehicle.get('id') else '') %}
                     {% if img_url %}
                       <img src="{{ img_url }}" alt="Fahrzeug" class="vehicle-img"
@@ -183,9 +184,9 @@
                         <i class="bi bi-car-front-fill fs-2"></i>
                       </div>
                     {% endif %}
-                    <!-- Kennzeichen direkt unter dem Bild -->
+                    <!-- Kennzeichen unter dem Bild (SVG wie vor zwei Versionen) -->
                     {% if vehicle.name %}
-                      <div class="license-plate mt-2" style="height: 26px;">
+                      <div class="license-plate">
                         <svg width="10" height="22" viewBox="0 0 10 22" aria-hidden="true"><rect width="10" height="22" fill="#2963c6"></rect><circle cx="5" cy="6.6" r="3.1" fill="none" stroke="#f4e04d" stroke-linecap="round" stroke-dasharray="0 1.623"></circle><g fill="#fff"><path transform="translate(2.70 13.2) scale(0.0460 0.0446)" d="m4 0h61q16 0 25 11 10 11 10 27v81q0 17-11 28-12 10-29 10h-55q-2 0-4-1-1-2-1-3v-16q0-1 1-2 2-1 4-1 3-1 4-3 2 0 2-2v-103q0-1-2-2l-1-1q-2-1-3-2-2 0-4-1-1-1-1-3v-13q0-1 1-3 1-1 3-1zm35 20q-3 0-3 4v104q0 4 4 4h19q7 0 11-3 5-4 5-11v-79q0-7-4-13-5-6-12-6h-19z"></path></g></svg>
                         <img src="https://www.spritmonitor.de/sc/pics/v2111/plate/trans.png" alt="" height="22" width="2" border="0">
                         <svg width="24" height="22" viewBox="0 -30 240 220" role="img" aria-label="{{ vehicle.name[:2] }}"><path d="m5 0h84q2 0 3 1 2 2 2 3v12q0 1-1 3-2 1-4 1h-59q-5 0-5 4v27q0 1 1 3 2 1 4 1h40q2 0 4 2 1 2 1 3v11q0 5-5 5h-40q-5 0-5 4v47q0 2 1 4 2 1 4 1h66q1 0 3 2 1 2 1 3v16q0 1-1 3-1 1-3 1h-91q-5 0-5-4v-149q0-4 5-4z"></path><path transform="translate(120)" d="m4 0h15q2 0 3 1 1 1 1 3 0 0 1 2v2l48 85q1 1 3 1 2 0 2-1v-89q0-1 1-3 1-1 3-1h14q3 0 4 1 1 2 1 4v148q0 2-1 3-1 1-3 1h-15q-2 0-3-1-1-1-1-3 0-1 0-2 0-1-1-1l-48-86q-1-1-2-1-3 0-3 1v89q0 2-1 3-1 1-3 1h-14q-3 0-4-1-1-2-1-3v-148q0-2 1-4 1-1 3-1z"></path></svg>
@@ -195,31 +196,19 @@
                       </div>
                     {% endif %}
                 </div>
-                <div class="vehicle-info">
+                <!-- Rechte Spalte: Modell + Specs -->
+                <div class="flex-grow-1">
                     {% if vehicle.get('make') or vehicle.get('model') %}
-                      <div class="opacity-75">{{ vehicle.make }} {{ vehicle.model }}</div>
+                      <div class="fs-5 fw-bold">{{ vehicle.make }} {{ vehicle.model }}</div>
                     {% endif %}
-                    <div class="opacity-50 small">Spritmonitor-Fahrzeug #{{ vehicle.id }}</div>
-                </div>
-                <!-- Getriebe + Leistung rechts im blauen Feld -->
-                <div class="vehicle-specs-right">
-                    {% if cfg.get('transmission') %}<div><span class="opacity-75">Getriebe:</span> {{ cfg.transmission }}</div>{% endif %}
-                    {% if cfg.get('power') %}<div><span class="opacity-75">Leistung:</span> {{ cfg.power }} kW</div>{% endif %}
+                    <div class="opacity-75 small mb-2">Spritmonitor-Fahrzeug #{{ vehicle.id }}</div>
+                    <!-- Getriebe + Leistung -->
+                    <div class="d-flex gap-4 flex-wrap">
+                        {% if cfg.get('transmission') %}<div><span class="opacity-75">Getriebe:</span> {{ cfg.transmission }}</div>{% endif %}
+                        {% if cfg.get('power') %}<div><span class="opacity-75">Leistung:</span> {{ cfg.power }} kW</div>{% endif %}
+                    </div>
                 </div>
             </div>
-            <!-- Weitere Basisdaten unter dem Header -->
-            {% if cfg or vehicle.get('tachometer') %}
-            <div class="row g-2 small mt-2">
-                {% if cfg.get('vehicle_type') %}<div class="col-auto"><span class="opacity-75">Fahrzeugart:</span> {{ cfg.vehicle_type }}</div>{% endif %}
-                {% if cfg.get('fuel_type') %}<div class="col-auto"><span class="opacity-75">Kraftstoff:</span> {{ cfg.fuel_type }}</div>{% endif %}
-                {% if cfg.get('model_name') %}<div class="col-auto"><span class="opacity-75">Modellname:</span> {{ cfg.model_name }}</div>{% endif %}
-                {% if cfg.get('year') %}<div class="col-auto"><span class="opacity-75">Baujahr:</span> {{ cfg.year }}</div>{% endif %}
-                {% if cfg.get('battery_capacity') %}<div class="col-auto"><span class="opacity-75">Batterie:</span> {{ cfg.battery_capacity }} kWh</div>{% endif %}
-                {% if cfg.get('consumption') %}<div class="col-auto"><span class="opacity-75">Verbrauch:</span> {{ cfg.consumption }} kWh/100km</div>{% endif %}
-                {% if vehicle.get('tachometer') %}<div class="col-auto"><span class="opacity-75">Tacho:</span> {{ '%.0f' | format(vehicle.tachometer) }} km</div>{% endif %}
-                {% if vehicle.get('trip') %}<div class="col-auto"><span class="opacity-75">Strecke:</span> {{ '%.0f' | format(vehicle.trip) }} km</div>{% endif %}
-            </div>
-            {% endif %}
         </div>
         {% endif %}
 

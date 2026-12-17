@@ -1,5 +1,10 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.1.25
+
+- Header komplett neu gebaut: Bild + Kennzeichen links, Modell + Specs rechts
+- Kennzeichen SVG wie vor zwei Versionen (inline-flex, height 26px aus CSS)
+
 ## v0.1.24
 
 - Kennzeichen: inline height 26px Fix (war 4px due to flex-stretch)
