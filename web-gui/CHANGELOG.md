@@ -1,5 +1,10 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.2.1
+
+- Bugfix: Jinja2 sum() mit default-Parameter nicht unterstuetzt
+  (map+select+sum statt sum(attribute=..., default=...))
+
 ## v0.2.0
 
 - Glassmorphism-Redesign: Glas-Navigation + Sync-Karte, deckende Daten-Panels

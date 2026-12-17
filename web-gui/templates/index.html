@@ -145,8 +145,8 @@
         {% endif %}
 
         <!-- KPI-Reihe (Berechnung aus Sessions) -->
-        {% set total_kwh = sessions | sum(attribute='kwh', default=0) %}
-        {% set total_cost = sessions | selectattr('total_cost') | sum(attribute='total_cost', default=0) %}
+        {% set total_kwh = sessions | map(attribute='kwh') | sum %}
+        {% set total_cost = sessions | map(attribute='total_cost') | select | sum %}
         {% set total_sessions = sessions | length %}
         <div class="row g-3 mb-4">
             <div class="col-6 col-md-3">
