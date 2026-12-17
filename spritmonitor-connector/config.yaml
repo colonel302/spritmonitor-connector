@@ -6,7 +6,7 @@ description: >-
   historischer Sessions fuer einen frei waehlbaren Zeitraum.
 url: "https://github.com/colonel302/spritmonitor-connector"
 slug: spritmonitor-connector
-version: "0.1.10"
+version: "0.1.11"
 stage: experimental
 docker: python:3.12-alpine
 arch:
@@ -18,6 +18,8 @@ startup: services
 boot: auto
 homeassistant: "2024.1.0"
 homeassistant_api: true
+ports:
+  "8091/tcp": 8091
 options:
   charging_power_entity: sensor.mein_auto_ladeleistung
   soc_entity: sensor.mein_auto_soc

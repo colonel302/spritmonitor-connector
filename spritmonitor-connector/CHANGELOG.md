@@ -1,5 +1,9 @@
 # Changelog — HA App (spritmonitor-connector)
 
+## v0.1.11
+
+- ports: 8091/tcp exponiert — API von aussen erreichbar (fuer Web-GUI auf anderem Server)
+
 ## v0.1.10
 
 - Web-GUI: Port-Doku korrigiert (8091 statt 8090), API-Kommentar praezisiert
