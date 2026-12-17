@@ -1,5 +1,10 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.1.20
+
+- KPI-Reihe: Grid-Zeilenhoehe angepasst (36/30/48/22px) + min-height 150px
+  Alle Werte/Symbole/Untertitel exakt in einer Linie
+
 ## v0.1.19
 
 - Profilbild: min-height 100% (fillt Header-Hoehe)

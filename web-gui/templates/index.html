@@ -55,13 +55,14 @@
         .kpi-card {
             text-align: center; padding: 1rem .75rem;
             display: grid;
-            grid-template-rows: 34px 28px 44px 20px;
+            grid-template-rows: 36px 30px 48px 22px;
             row-gap: .25rem; align-items: center; justify-items: center;
+            min-height: 150px;
         }
-        .kpi-slot-top { width: 100%; display: flex; justify-content: center; }
-        .kpi-slot-icon { font-size: 1.4rem; opacity: .85; line-height: 1; }
-        .kpi-slot-value { font-size: 1.7rem; font-weight: 800; line-height: 1.1; }
-        .kpi-slot-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; opacity: .6; }
+        .kpi-slot-top { width: 100%; display: flex; justify-content: center; align-items: center; }
+        .kpi-slot-icon { font-size: 1.4rem; opacity: .85; line-height: 1; display: flex; align-items: center; justify-content: center; }
+        .kpi-slot-value { font-size: 1.7rem; font-weight: 800; line-height: 1; display: flex; align-items: center; justify-content: center; }
+        .kpi-slot-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; opacity: .6; display: flex; align-items: center; justify-content: center; }
         /* Session-Cards */
         .session-card {
             border-radius: var(--card-radius);
