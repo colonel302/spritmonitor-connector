@@ -27,6 +27,14 @@ try:
 except Exception:  # noqa: BLE001
     TZ = ZoneInfo("UTC")
 
+# Version aus VERSION-Datei lesen (fuer Footer-Anzeige)
+def get_version() -> str:
+    try:
+        with open(os.path.join(os.path.dirname(__file__), "VERSION"), encoding="utf-8") as fh:
+            return fh.read().strip()
+    except OSError:
+        return "unbekannt"
+
 
 def to_local(iso_str: str) -> str:
     """Konvertiert eine ISO-Zeit (UTC oder mit Offset) in die lokale Zeitzone."""
@@ -99,7 +107,8 @@ def index():
     years = sorted(years, reverse=True)
 
     return render_template("index.html", sessions=sessions, now=datetime.now(TZ),
-                           to_local=to_local, vehicle=vehicle, years=years)
+                           to_local=to_local, vehicle=vehicle, years=years,
+                           version=get_version())
 
 
 @app.route("/session/<session_id>/cost", methods=["POST"])

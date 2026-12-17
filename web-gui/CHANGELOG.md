@@ -1,5 +1,9 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.1.17
+
+- Footer-Version dynamisch aus VERSION-Datei (app.py get_version())
+
 ## v0.1.16
 
 - Kennzeichen: SVG flex-shrink 0 (weisse Pixel Fix)
