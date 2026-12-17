@@ -62,6 +62,7 @@ DEFAULTS = {
     "history_start": "",
     "history_end": "",
     "history_only": False,
+    "costs_file": "/data/.config/costs.json",
 }
 
 PLUGGED_OUT_STATES = {"vehicle not plugged", "unplugged", "not plugged", "disconnected", "open"}
@@ -299,6 +300,80 @@ class SpritmonitorClient:
         result = self._check(self._request(
             f"{SM_API}/vehicle/{vehicle_id}/tank/{tank_id}/fueling.json", params))
         return int(result["id"])
+
+    def add_costnote(self, vehicle_id: int, cost: dict) -> int:
+        """Fuegt einen manuellen Kosteneintrag (Versicherung, Steuer, Waschanlage, ...) hinzu.
+
+        Endpoint: GET /vehicle/{vehicleId}/costnote.json (offizielle API, wie im
+        Sample-Code 'Manage_Expense_Entries' von FundF). Parameter:
+          date=TT.MM.JJJJ, costtype=<id>, price, currencyid, odometer, note,
+          repeatinterval (Monate, 0 = einmalig), clientid (Idempotenz).
+        """
+        params = {
+            "date": cost["date"],                 # TT.MM.JJJJ
+            "costtype": int(cost["costtype"]),    # z. B. 7 = Versicherung
+            "price": round(float(cost["price"]), 2),
+            "currencyid": int(cost.get("currencyid", 0)),  # 0 = EUR
+            "odometer": round(float(cost.get("odometer", 0)), 1),
+            "note": cost.get("note", ""),
+            "repeatinterval": int(cost.get("repeatinterval", 0)),
+            "clientid": cost["clientid"],
+        }
+        result = self._check(self._request(f"{SM_API}/vehicle/{vehicle_id}/costnote.json", params))
+        return int(result["id"])
+
+
+def load_costs(opts: dict) -> list[dict]:
+    """Liest manuelle Kosteneintraege aus der lokalen costs-Datei.
+
+    Standard: /data/.config/costs.json (nie im Repo, siehe .gitignore).
+    Vorlage: .config/costs.example.json. Format: Liste von Objekten mit
+      date (TT.MM.JJJJ), costtype (int), price, [currencyid], [odometer],
+      [note], [repeatinterval].
+    """
+    path = opts.get("costs_file") or "/data/.config/costs.json"
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+        if isinstance(data, dict):
+            data = data.get("costs", [])
+        if not isinstance(data, list):
+            log(f"WARNING: {path} enthaelt keine Liste — ignoriert")
+            return []
+        return [c for c in data if isinstance(c, dict)]
+    except FileNotFoundError:
+        return []
+    except (json.JSONDecodeError, OSError) as err:
+        log(f"WARNING: costs-Datei {path} unlesbar ({err})")
+        return []
+
+
+def cost_clientid(cost: dict) -> str:
+    """Deterministisch: gleicher Eintrag -> gleiche clientid -> kein Duplikat."""
+    key = f"{cost.get('date')}|{cost.get('costtype')}|{cost.get('price')}|{cost.get('note', '')}"
+    return uuid.uuid5(CLIENTID_NAMESPACE, f"cost:{key}").hex
+
+
+def upload_costs(opts: dict, state: dict, sm: SpritmonitorClient) -> None:
+    """Laedt manuelle Kosteneintraege hoch (idempotent via clientid + lokale Liste)."""
+    costs = load_costs(opts)
+    if not costs:
+        return
+    uploaded = set(state.get("uploaded_costs", []))
+    for cost in costs:
+        cid = cost_clientid(cost)
+        if cid in uploaded:
+            continue
+        try:
+            fid = sm.add_costnote(opts["_sm_vehicle"], {**cost, "clientid": cid})
+            uploaded.add(cid)
+            state["uploaded_costs"] = list(uploaded)
+            save_state(state)
+            log(f"Spritmonitor: Kosteneintrag gespeichert (id={fid}, "
+                f"{cost.get('date')}, Typ {cost.get('costtype')}, {cost.get('price')} EUR)")
+        except (RuntimeError, urllib.error.URLError, OSError, json.JSONDecodeError,
+                KeyError, ValueError) as err:
+            log(f"WARNING: Kosteneintrag-Upload fehlgeschlagen ({cost.get('date')}): {err}")
 
 
 def session_clientid(key: str) -> str:
@@ -567,6 +642,9 @@ def main() -> None:
             "Bitte secrets-Datei anlegen (siehe .config/secrets.example.json).")
         sys.exit(1)
 
+    # Manuelle Kosteneintraege (Versicherung, Steuer, ...) hochladen
+    upload_costs(opts, state, sm)
+
     # Historischer Abgleich (falls Zeitraum gesetzt)
     if opts["history_start"] and opts["history_end"]:
         run_history_backfill(opts, state, sm, tz)
@@ -583,6 +661,8 @@ def main() -> None:
             save_state(state)
             if completed:
                 upload_session(opts, state, sm, tz, completed)
+            # Neue Kosteneintraege in der costs-Datei nachwiegen pruefen
+            upload_costs(opts, state, sm)
         except Exception as err:  # noqa: BLE001 — Loop darf nie sterben
             log(f"ERROR: Unerwarteter Fehler im Zyklus: {err}")
         time.sleep(max(10, opts["poll_interval"]))

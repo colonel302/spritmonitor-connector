@@ -47,6 +47,37 @@ Add-on Store → Drei-Punkte-Menü → „Check for updates" → Abschnitt „Lo
 - `min_session_kwh: 0.5` — kleinere Sessions werden verworfen
 - `price_per_kwh: 0.0` — wenn > 0 wird `Menge × Preis` als Kosten übergeben
 
+## Manuelle Kosteneintraege (Versicherung, Steuer, Waschanlage, ...)
+
+Neben den automatischen Ladesessions kann der Connector auch **manuelle
+Kosteneintraege** zu Spritmonitor uebertragen (Endpoint `costnote.json`,
+offizielle API). Die Eintraege liegen in einer **lokalen Datei**
+`/data/.config/costs.json` (nie im Repo, siehe `.gitignore`; Vorlage:
+`.config/costs.example.json`):
+
+```json
+{
+  "costs": [
+    {
+      "date": "01.03.2025",
+      "costtype": 7,
+      "price": 89.40,
+      "currencyid": 0,
+      "odometer": 12345,
+      "note": "Kfz-Versicherung",
+      "repeatinterval": 0
+    }
+  ]
+}
+```
+
+- `costtype`: numerische ID (Liste via API `/costtypes.json`; im Sample-Code
+  ist z. B. `7` = Versicherung)
+- `currencyid`: `0` = EUR
+- `repeatinterval`: Monate fuer Dauerkosten, `0` = einmalig
+- Der Connector laedt neue Eintraege beim Start und zyklisch hoch;
+  Duplikate werden durch deterministische `clientid` verhindert.
+
 ## Historische Daten nachladen
 
 1. `history_start` / `history_end` setzen (Format `JJJJ-MM-TT HH:MM`)

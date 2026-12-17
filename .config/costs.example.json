@@ -1,0 +1,22 @@
+{
+  "costs": [
+    {
+      "date": "01.03.2025",
+      "costtype": 7,
+      "price": 89.40,
+      "currencyid": 0,
+      "odometer": 12345,
+      "note": "Kfz-Versicherung (Beispiel)",
+      "repeatinterval": 0
+    },
+    {
+      "date": "15.03.2025",
+      "costtype": 1,
+      "price": 25.00,
+      "currencyid": 0,
+      "odometer": 12400,
+      "note": "Waschanlage (Beispiel)",
+      "repeatinterval": 0
+    }
+  ]
+}
