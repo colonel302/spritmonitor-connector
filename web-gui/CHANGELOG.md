@@ -1,6 +1,6 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
-## v1.0.0
+## v0.1.0
 
 Erstes Release:
 
