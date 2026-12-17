@@ -80,8 +80,7 @@ offizielle API). Die Eintraege liegen in einer **lokalen Datei**
 
 ## Web-GUI fuer die Verwaltung (optional)
 
-Zusaetzlich zur HA-Add-on-Installation kann auf einem Server (z. B. `web.lan`)
-eine **Web-GUI** laufen, mit der du:
+Zusaetzlich zur HA-Add-on-Installation kann auf einem Server eine **Web-GUI** laufen, mit der du:
 - erkannte Ladesessions anzeigst
 - den **Gesamtbetrag** pro Session nachtraegst (fuer Laternenparker ohne fixen Tarif)
 - Sessions loeschst

@@ -10,14 +10,20 @@ Web-Interface zur Verwaltung der erkannten Ladesessions: Gesamtbetrag nachtragen
 
 ## Installation
 
-### 1. Auf dem Server (web.lan)
+### 1. Repository klonen
 
 ```bash
-cd /pfad/zu/spritmonitor-connector/web-gui
+git clone https://github.com/colonel302/spritmonitor-connector.git
+cd spritmonitor-connector/web-gui
+```
+
+### 2. Auf dem Server starten
+
+```bash
 docker compose up -d
 ```
 
-Die GUI ist dann unter `http://web.lan:8090` erreichbar (oder über deinen NPM/Reverse-Proxy).
+Die GUI ist dann unter `http://<server-ip>:8090` erreichbar (oder über deinen NPM/Reverse-Proxy).
 
 ### 2. Verbindung zum Connector konfigurieren
 
@@ -37,7 +43,7 @@ Du hast erwähnt, dass du den NPM selbst einrichtest. Ein Beispiel für nginx:
 
 ```nginx
 location /spritmonitor {
-    proxy_pass http://web.lan:8090/;
+    proxy_pass http://<server-ip>:8090/;
     proxy_set_header Host $host;
     proxy_set_header X-Real-IP $remote_addr;
 }
