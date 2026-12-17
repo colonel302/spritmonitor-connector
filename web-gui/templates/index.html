@@ -146,28 +146,44 @@
 
         <!-- Fahrzeug-Header -->
         {% if vehicle and vehicle.get('name') %}
-        <div class="vehicle-header p-4 mb-4 d-flex align-items-center gap-3">
-            {% set img_url = vehicle.get('image_url') or ('https://www.spritmonitor.de/pics/vehicle/' ~ vehicle.id ~ '.jpg' if vehicle.get('id') else '') %}
-            {% if img_url %}
-              <img src="{{ img_url }}" alt="Fahrzeug" class="vehicle-img"
-                   onerror="this.onerror=null; this.src='{{ url_for('static', filename='favicon.png') }}';">
-            {% else %}
-              <div class="vehicle-img d-flex align-items-center justify-content-center">
-                <i class="bi bi-car-front-fill fs-2"></i>
-              </div>
-            {% endif %}
-            <div>
-                {% if vehicle.name %}
-                  <div class="license-plate mb-2">
-                    <span class="eu-strip"><span class="stars">★</span><span class="country">D</span></span>
-                    <span class="plate-text">{{ vehicle.name }}</span>
+        <div class="vehicle-header p-4 mb-4">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                {% set img_url = vehicle.get('image_url') or ('https://www.spritmonitor.de/pics/vehicle/' ~ vehicle.id ~ '.jpg' if vehicle.get('id') else '') %}
+                {% if img_url %}
+                  <img src="{{ img_url }}" alt="Fahrzeug" class="vehicle-img"
+                       onerror="this.onerror=null; this.src='{{ url_for('static', filename='favicon.png') }}';">
+                {% else %}
+                  <div class="vehicle-img d-flex align-items-center justify-content-center">
+                    <i class="bi bi-car-front-fill fs-2"></i>
                   </div>
                 {% endif %}
-                {% if vehicle.get('make') or vehicle.get('model') %}
-                  <div class="opacity-75">{{ vehicle.make }} {{ vehicle.model }}</div>
-                {% endif %}
-                <div class="opacity-50 small">Spritmonitor-Fahrzeug #{{ vehicle.id }}</div>
+                <div>
+                    {% if vehicle.name %}
+                      <div class="license-plate mb-2">
+                        <span class="eu-strip"><span class="stars">★</span><span class="country">D</span></span>
+                        <span class="plate-text">{{ vehicle.name }}</span>
+                      </div>
+                    {% endif %}
+                    {% if vehicle.get('make') or vehicle.get('model') %}
+                      <div class="opacity-75">{{ vehicle.make }} {{ vehicle.model }}</div>
+                    {% endif %}
+                    <div class="opacity-50 small">Spritmonitor-Fahrzeug #{{ vehicle.id }}</div>
+                </div>
             </div>
+            <!-- Basisdaten aus getconfig.json -->
+            {% set cfg = vehicle.get('config', {}) %}
+            {% if cfg %}
+            <div class="row g-2 small">
+                {% if cfg.get('vehicle_type') %}<div class="col-auto"><span class="opacity-75">Fahrzeugart:</span> {{ cfg.vehicle_type }}</div>{% endif %}
+                {% if cfg.get('fuel_type') %}<div class="col-auto"><span class="opacity-75">Kraftstoff:</span> {{ cfg.fuel_type }}</div>{% endif %}
+                {% if cfg.get('model_name') %}<div class="col-auto"><span class="opacity-75">Modellname:</span> {{ cfg.model_name }}</div>{% endif %}
+                {% if cfg.get('transmission') %}<div class="col-auto"><span class="opacity-75">Getriebe:</span> {{ cfg.transmission }}</div>{% endif %}
+                {% if cfg.get('year') %}<div class="col-auto"><span class="opacity-75">Baujahr:</span> {{ cfg.year }}</div>{% endif %}
+                {% if cfg.get('power') %}<div class="col-auto"><span class="opacity-75">Leistung:</span> {{ cfg.power }} kW</div>{% endif %}
+                {% if cfg.get('battery_capacity') %}<div class="col-auto"><span class="opacity-75">Batterie:</span> {{ cfg.battery_capacity }} kWh</div>{% endif %}
+                {% if cfg.get('consumption') %}<div class="col-auto"><span class="opacity-75">Verbrauch:</span> {{ cfg.consumption }} kWh/100km</div>{% endif %}
+            </div>
+            {% endif %}
         </div>
         {% endif %}
 

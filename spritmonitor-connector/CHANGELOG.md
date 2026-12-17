@@ -1,5 +1,10 @@
 # Changelog — HA App (spritmonitor-connector)
 
+## v0.1.16
+
+- /vehicle-Endpoint liefert jetzt auch 'config' (getconfig.json:
+  Fahrzeugart, Kraftstoff, Modellname, Getriebe, Baujahr, Leistung, Batterie)
+
 ## v0.1.15
 
 - Bild-URL: Fallback auf https://www.spritmonitor.de/pics/vehicle/{id}.jpg

@@ -331,6 +331,16 @@ class SpritmonitorClient:
             veh.get("image_url", "") or veh.get("image", "") or veh.get("picture", "")
             or f"https://www.spritmonitor.de/pics/vehicle/{vid}.jpg"
         )
+        # Basisdaten via getconfig.json holen (Fahrzeugart, Kraftstoff, Leistung, etc.)
+        try:
+            config = self._request(f"{SM_API}/vehicle/{vid}/getconfig.json")
+            if isinstance(config, dict):
+                self.vehicle_config = config
+            else:
+                self.vehicle_config = {}
+        except (urllib.error.URLError, OSError) as err:
+            log(f"WARNING: Fahrzeug-Config fuer {vid} nicht abrufbar: {err}")
+            self.vehicle_config = {}
         log(f"Spritmonitor: nutze Fahrzeug '{self.vehicle_name}' "
             f"(id={vid}), Tank id={tank.get('id')}")
         return vid, int(tank["id"])
@@ -704,13 +714,14 @@ class ConnectorAPI(BaseHTTPRequestHandler):
             sessions = state.get("sessions", [])
             self._send_json(200, {"sessions": sessions})
         elif self.path == "/vehicle":
-            # Fahrzeugdaten fuer die Web-GUI (Name/Kennzeichen/Bild/Modell)
+            # Fahrzeugdaten fuer die Web-GUI (Name/Kennzeichen/Bild/Modell/Config)
             vehicle_info = {
                 "id": self.server.vehicle_id,
                 "name": self.server.vehicle_name,
                 "make": getattr(self.server, "vehicle_make", ""),
                 "model": getattr(self.server, "vehicle_model", ""),
                 "image_url": self.server.vehicle_image,
+                "config": getattr(self.server, "vehicle_config", {}),
             }
             self._send_json(200, vehicle_info)
         elif self.path == "/health":
@@ -749,6 +760,7 @@ def start_api_server(opts: dict) -> HTTPServer:
     server.vehicle_make = opts.get("_sm_vehicle_make", "")
     server.vehicle_model = opts.get("_sm_vehicle_model", "")
     server.vehicle_image = opts.get("_sm_vehicle_image", "")
+    server.vehicle_config = opts.get("_sm_vehicle_config", {})
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     log(f"HTTP-API laeuft auf Port {port}" + (" (mit Token)" if token else " (ohne Token)"))
@@ -842,6 +854,7 @@ def main() -> None:
                 opts["_sm_vehicle_make"] = getattr(sm, "vehicle_make", "")
                 opts["_sm_vehicle_model"] = getattr(sm, "vehicle_model", "")
                 opts["_sm_vehicle_image"] = getattr(sm, "vehicle_image", "")
+                opts["_sm_vehicle_config"] = getattr(sm, "vehicle_config", {})
             except (RuntimeError, urllib.error.URLError, OSError, json.JSONDecodeError,
                     KeyError, ValueError) as err:
                 log(f"FEHLER: Spritmonitor-Zugang nicht moeglich: {err}")

@@ -1,5 +1,10 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.2.9
+
+- Fahrzeug-Header zeigt jetzt Basisdaten (Fahrzeugart, Kraftstoff, Modellname,
+  Getriebe, Baujahr, Leistung, Batterie, Verbrauch) aus getconfig.json
+
 ## v0.2.8
 
 - Kennzeichen: Custom CSS mit EU-Ratio (520x110mm ~ 4.7:1)
