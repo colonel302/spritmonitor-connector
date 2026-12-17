@@ -1,0 +1,19 @@
+{
+  "charging_power_entity": "sensor.meine_auto_ladeleistung",
+  "soc_entity": "sensor.meine_auto_state_of_charge",
+  "odometer_entity": "sensor.meine_auto_odometer",
+  "coupler_entity": "sensor.meine_auto_charge_inlet_coupler",
+  "battery_capacity_kwh": 85.0,
+  "poll_interval": 60,
+  "start_power_kw": 1.0,
+  "end_power_kw": 0.5,
+  "end_grace_minutes": 10,
+  "min_session_kwh": 0.5,
+  "timezone": "Europe/Berlin",
+  "sm_vehicle_id": 0,
+  "sm_tank_id": 0,
+  "price_per_kwh": 0.0,
+  "history_start": "",
+  "history_end": "",
+  "history_only": false
+}

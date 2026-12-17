@@ -90,6 +90,29 @@ def load_options() -> dict:
     return opts
 
 
+def load_local_config(opts: dict) -> dict:
+    """Liest individuelle Konfiguration aus /data/.config/config.json.
+
+    Ueberschreibt die Add-on-Options (entities, Zeitzone, Schwellenwerte etc.).
+    Die Datei liegt NIE im Git-Repo (siehe .gitignore), sondern nur auf dem HA-Host.
+    Vorlage: .config/config.example.json.
+    """
+    path = os.path.join(os.path.dirname(opts.get("secrets_file") or SECRETS_PATH), "config.json")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+        if not isinstance(data, dict):
+            log(f"WARNING: {path} enthaelt kein JSON-Objekt — ignoriert")
+            return {}
+        log(f"Lokale Konfiguration geladen: {path}")
+        return data
+    except FileNotFoundError:
+        return {}
+    except (json.JSONDecodeError, OSError) as err:
+        log(f"WARNING: config-Datei {path} unlesbar ({err})")
+        return {}
+
+
 def load_secrets(opts: dict) -> dict:
     """Liest die Token aus einer lokalen Datei (Standard: /data/.config/secrets.json).
 
@@ -515,6 +538,8 @@ def upload_session(opts: dict, state: dict, sm: SpritmonitorClient, tz: ZoneInfo
 
 def main() -> None:
     opts = load_options()
+    # Lokale Konfiguration ueberschreibt die Add-on-Options (Entities, Schwellen etc.)
+    opts.update(load_local_config(opts))
     state = load_state()
     tz = get_tz(opts["timezone"])
 
