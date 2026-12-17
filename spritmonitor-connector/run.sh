@@ -1,2 +1,2 @@
-#!/bin/sh
+#!/command/with-contenv bashio
 exec python3 -u /app/main.py

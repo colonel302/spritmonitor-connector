@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.1.6
+
+- run.sh: mit-contenv bashio — SUPERVISOR_TOKEN wird jetzt korrekt geerbt
+  (behebt 'Not permitted API access' / HTTP 401 beim Sensor-Zugriff)
+
 ## v0.1.5
 
 - homeassistant_api: true — Add-on darf jetzt auf die HA-Core-API zugreifen
