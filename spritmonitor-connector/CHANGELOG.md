@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.1.8
+
+- run.sh: LF-Zeilenenden erzwungen (.gitattributes + normalisiert)
+  (behebt 'exec /run.sh: no such file or directory')
+
 ## v0.1.7
 
 - Dockerfile: run.sh mit LF-Zeilenenden (sed 's/\r\$//') — behebt 'exec /run.sh: no such file or directory'
