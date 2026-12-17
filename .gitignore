@@ -9,6 +9,9 @@ secrets.json
 # Lokale Kosteneintraege — NIE committen!
 .config/costs.json
 
+# Lokale Git-Konfiguration mit Token — NIE committen!
+.gitconfig
+
 # Laufzeitdaten
 state.json
 __pycache__/
