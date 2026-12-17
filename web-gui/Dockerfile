@@ -7,6 +7,6 @@ COPY templates/ templates/
 
 RUN pip install --no-cache-dir flask
 
-EXPOSE 8090
+EXPOSE 8091
 
 CMD ["python", "app.py"]

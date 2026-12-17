@@ -23,19 +23,19 @@ cd spritmonitor-connector/web-gui
 docker compose up -d
 ```
 
-Die GUI ist dann unter `http://<server-ip>:8090` erreichbar (oder über deinen NPM/Reverse-Proxy).
+Die GUI ist dann unter `http://<server-ip>:8091` erreichbar (oder über deinen NPM/Reverse-Proxy).
 
-### 2. Verbindung zum Connector konfigurieren
+**Was du in der docker-compose.yml ggf. anpassen musst:**
 
-In der `docker-compose.yml`:
+| Variable | Bedeutung | Wann anpassen? |
+|---|---|---|
+| `CONNECTOR_URL` | Adresse des HA-Hosts, auf dem das Add-on „Spritmonitor Connector" mit HTTP-API (Port 8091) läuft | Nur wenn die GUI auf einem **anderen** Rechner läuft als HA. Standard `host.docker.internal` funktioniert nur auf demselben Host — dann bitte die echte IP eintragen, z. B. `http://192.168.1.50:8091` |
+| `CONNECTOR_TOKEN` | API-Token des Connectors | Nur wenn im Add-on ein `api_token` gesetzt wurde |
 
-```yaml
-environment:
-  - CONNECTOR_URL=http://<ha-host-ip>:8091  # IP deines HA-Servers
-  - CONNECTOR_TOKEN=dein-api-token          # falls im Connector gesetzt
+Beides auch per Umgebungsvariable statt Datei-Editierbar:
+```bash
+CONNECTOR_URL=http://192.168.1.50:8091 docker compose up -d
 ```
-
-**Hinweis:** `host.docker.internal` funktioniert nur, wenn die GUI auf demselben Host wie HA läuft. Ansonsten die echte IP eintragen.
 
 ### 3. NPM / Reverse-Proxy (optional)
 
@@ -43,7 +43,7 @@ Du hast erwähnt, dass du den NPM selbst einrichtest. Ein Beispiel für nginx:
 
 ```nginx
 location /spritmonitor {
-    proxy_pass http://<server-ip>:8090/;
+    proxy_pass http://<server-ip>:8091/;
     proxy_set_header Host $host;
     proxy_set_header X-Real-IP $remote_addr;
 }
@@ -83,13 +83,13 @@ Falls der Connector ein `api_token` gesetzt hat, trage es in der `docker-compose
 # Lokal testen (ohne Docker)
 pip install flask
 python app.py
-# -> http://localhost:8090
+# -> http://localhost:8091
 ```
 
 ## Architektur
 
 ```
-Web-GUI (Port 8090)  →  HTTP-API des Connectors (Port 8091)
+Web-GUI (Port 8091)  →  HTTP-API des Connectors (Port 8091, auf dem HA-Host)
         ↓                        ↓
    Bootstrap-UI            /sessions, /command
                                 ↓

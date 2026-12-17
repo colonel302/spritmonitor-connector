@@ -5,11 +5,15 @@ services:
     build: .
     container_name: spritmonitor-gui
     ports:
-      - "8090:8090"
+      - "8091:8091"
     environment:
-      - CONNECTOR_URL=http://host.docker.internal:8091
+      # WICHTIG: IP des Home-Assistant-Hosts eintragen, auf dem das
+      # Add-on "Spritmonitor Connector" laeuft (z. B. http://192.168.1.50:8091).
+      # Nur aendern, wenn der Connector auf einem anderen Rechner laeuft.
+      - CONNECTOR_URL=${CONNECTOR_URL:-http://host.docker.internal:8091}
+      # Optional: nur noetig, wenn im Add-on ein api_token gesetzt wurde
       - CONNECTOR_TOKEN=${CONNECTOR_TOKEN:-}
-      - SECRET_KEY=${SECRET_KEY:-change-me-in-production}
+      - PORT=8091
     restart: unless-stopped
     extra_hosts:
       - "host.docker.internal:host-gateway"
