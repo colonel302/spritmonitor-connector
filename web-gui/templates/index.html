@@ -84,38 +84,39 @@
             background: linear-gradient(135deg, rgba(67, 56, 202, .9) 0%, rgba(30, 64, 175, .88) 100%);
         }
         .vehicle-img {
-            width: 110px; height: 110px; object-fit: contain;
+            width: 140px; height: 140px; object-fit: contain;
             border-radius: .9rem; background: rgba(255,255,255,.15); padding: .5rem;
+            flex-shrink: 0;
         }
         /* Fahrzeug-Header Layout */
         .vehicle-header-main {
-            display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;
+            display: flex; align-items: center; gap: 1.25rem; margin-bottom: 1rem;
         }
         .vehicle-info {
-            flex: 1; display: flex; flex-direction: column; gap: .5rem;
+            flex: 0 0 auto; display: flex; flex-direction: column; gap: .5rem;
         }
         .vehicle-specs-right {
-            display: flex; flex-direction: column; gap: .25rem; font-size: .85rem;
-            opacity: .85; text-align: right;
+            flex: 1; display: flex; flex-direction: column; gap: .35rem; font-size: .9rem;
+            opacity: .9; text-align: left; padding-left: 1.5rem;
         }
         /* Kennzeichen-Style wie bei Spritmonitor */
         .license-plate {
             display: inline-flex; align-items: stretch;
             background: #fff; border: 2px solid #1a1a1a; border-radius: .3rem;
             font-family: 'Arial Narrow', Arial, sans-serif; font-weight: 700;
-            font-size: 1.4rem; letter-spacing: .05em; color: #111;
+            font-size: 1.8rem; letter-spacing: .04em; color: #111;
             overflow: hidden; line-height: 1;
-            /* EU-Platte: 520x110mm -> Ratio ~4.7:1, gleiche Hoehe wie Bild */
-            height: 110px;
+            /* EU-Platte: 520x110mm -> Ratio ~4.7:1, Hoehe = Bild-Hoehe */
+            height: 140px;
         }
         .license-plate .eu-strip {
             background: #003399; color: #fff; display: flex; flex-direction: column;
-            align-items: center; justify-content: center; padding: .4rem .4rem; font-size: .6rem;
-            width: 1.4rem;
+            align-items: center; justify-content: center; padding: .6rem .5rem; font-size: .7rem;
+            width: 1.8rem;
         }
-        .license-plate .eu-strip .stars { color: #ffcc00; font-size: .5rem; letter-spacing: 0; }
-        .license-plate .eu-strip .country { font-weight: 700; font-size: .65rem; margin-top: .15rem; }
-        .license-plate .plate-text { padding: .5rem .8rem; display: flex; align-items: center; }
+        .license-plate .eu-strip .stars { color: #ffcc00; font-size: .6rem; letter-spacing: 0; }
+        .license-plate .eu-strip .country { font-weight: 700; font-size: .75rem; margin-top: .2rem; }
+        .license-plate .plate-text { padding: .8rem 1.2rem; display: flex; align-items: center; }
         .theme-toggle { cursor: pointer; transition: transform .2s ease; }
         .theme-toggle:hover { transform: scale(1.15) rotate(15deg); }
         .empty-state { opacity: .55; }

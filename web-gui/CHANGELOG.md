@@ -1,5 +1,12 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.3.1
+
+- Kennzeichen: 140px Hoehe, groessere Schrift (1.8rem)
+- Profilbild: 140px Hoehe (gleiches Mass wie Kennzeichen)
+- Getriebe/Leistung: linksbuendig neben Kennzeichen (nicht rechts)
+- Layout: besseres Spacing
+
 ## v0.3.0
 
 - Kennzeichen: Hoehe 110px (wie Bild), groessere Schrift
