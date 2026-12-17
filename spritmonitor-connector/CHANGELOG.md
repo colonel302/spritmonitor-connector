@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.1.3
+
+- Bugfix: IndexError wenn Fahrzeug keine Tanks hat — jetzt klare Fehlermeldung
+
 ## v0.1.2
 
 - Bugfix: resolve_vehicle_tank behandelt jetzt List- und Dict-Antworten der API

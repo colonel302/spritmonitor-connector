@@ -301,6 +301,8 @@ class SpritmonitorClient:
         if veh is None:
             raise RuntimeError(f"Fahrzeug {vehicle_id} nicht gefunden")
         tanks = veh.get("tanks", [])
+        if not tanks:
+            raise RuntimeError(f"Fahrzeug {veh.get('id')} hat keine Tanks — bitte sm_tank_id manuell setzen")
         tank = tanks[0] if not tank_id else next((t for t in tanks if t.get("id") == tank_id), None)
         if tank is None:
             raise RuntimeError(f"Tank {tank_id} fuer Fahrzeug {veh.get('id')} nicht gefunden")
