@@ -31,6 +31,7 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 OPTIONS_PATH = "/data/options.json"
+SECRETS_PATH = "/data/.config/secrets.json"
 STATE_PATH = "/data/state.json"
 SUPERVISOR_URL = os.environ.get("SUPERVISOR_URL", "http://supervisor")
 SUPERVISOR_TOKEN = os.environ.get("SUPERVISOR_TOKEN", "")
@@ -54,8 +55,7 @@ DEFAULTS = {
     "end_grace_minutes": 10,
     "min_session_kwh": 0.5,
     "timezone": "Europe/Berlin",
-    "sm_bearer_token": "",
-    "sm_app_token": "",
+    "secrets_file": "/data/.config/secrets.json",
     "sm_vehicle_id": 0,
     "sm_tank_id": 0,
     "price_per_kwh": 0.0,
@@ -88,6 +88,29 @@ def load_options() -> dict:
     except (json.JSONDecodeError, OSError) as err:
         log(f"WARNING: options.json unlesbar ({err}), starte mit Defaults")
     return opts
+
+
+def load_secrets(opts: dict) -> dict:
+    """Liest die Token aus einer lokalen Datei (Standard: /data/.config/secrets.json).
+
+    Die Datei liegt NIE im Git-Repo (siehe .gitignore), sondern nur auf dem HA-Host.
+    Vorlage: .config/secrets.example.json. Format:
+      {"sm_bearer_token": "...", "sm_app_token": "..."}
+    """
+    path = opts.get("secrets_file") or SECRETS_PATH
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+        if not isinstance(data, dict):
+            log(f"WARNING: {path} enthaelt kein JSON-Objekt — ignoriert")
+            return {}
+        return data
+    except FileNotFoundError:
+        log(f"KEINE secrets-Datei unter {path} gefunden (Vorlage: .config/secrets.example.json)")
+        return {}
+    except (json.JSONDecodeError, OSError) as err:
+        log(f"WARNING: secrets-Datei {path} unlesbar ({err})")
+        return {}
 
 
 def load_state() -> dict:
@@ -495,13 +518,18 @@ def main() -> None:
     state = load_state()
     tz = get_tz(opts["timezone"])
 
+    # Token aus der lokalen secrets-Datei laden (nie im Repo!)
+    secrets = load_secrets(opts)
+    bearer = str(secrets.get("sm_bearer_token") or "")
+    app_token = str(secrets.get("sm_app_token") or "")
+
     if not SUPERVISOR_TOKEN:
         log("FEHLER: SUPERVISOR_TOKEN fehlt — Add-on muss ueber den Supervisor laufen.")
         sys.exit(1)
 
     sm = None
-    if opts["sm_bearer_token"] and opts["sm_app_token"]:
-        sm = SpritmonitorClient(opts["sm_bearer_token"], opts["sm_app_token"])
+    if bearer and app_token:
+        sm = SpritmonitorClient(bearer, app_token)
         try:
             vid, tid = sm.resolve_vehicle_tank(opts["sm_vehicle_id"], opts["sm_tank_id"])
             opts["_sm_vehicle"], opts["_sm_tank"] = vid, tid
@@ -510,7 +538,8 @@ def main() -> None:
             log(f"FEHLER: Spritmonitor-Zugang nicht moeglich: {err}")
             sys.exit(1)
     else:
-        log("FEHLER: sm_bearer_token und sm_app_token sind erforderlich.")
+        log("FEHLER: sm_bearer_token und sm_app_token fehlen. "
+            "Bitte secrets-Datei anlegen (siehe .config/secrets.example.json).")
         sys.exit(1)
 
     # Historischer Abgleich (falls Zeitraum gesetzt)

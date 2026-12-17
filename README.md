@@ -19,8 +19,17 @@ optional Preis.
 
 1. **App-Token** anfordern: <https://www.spritmonitor.de/de/request_apptoken.html>
 2. **Bearer-Token** erstellen: <https://www.spritmonitor.de/de/my_account/change_password.html>
-3. Eintragen als `sm_app_token` / `sm_bearer_token`.
-   `sm_vehicle_id`/`sm_tank_id` auf `0` lassen → Auto-Erkennung (Log zeigt die Wahl).
+3. **Lokale secrets-Datei anlegen** (nie ins Git-Repo!):
+   ```bash
+   mkdir -p /config/.config
+   cp .config/secrets.example.json /config/.config/secrets.json
+   # dann echte Token eintragen
+   ```
+   Standard-Pfad: `/data/.config/secrets.json` (im Container). Alternativ kann der Pfad
+   per `secrets_file`-Option geändert werden.
+
+   **Wichtig:** Die Datei `.gitignore` stellt sicher, dass `secrets.json` nie
+   versehentlich committet wird.
 
 ## Installation
 

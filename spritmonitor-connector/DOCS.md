@@ -8,7 +8,14 @@ Dauer, optional Preis).
 
 1. App-Token anfordern: <https://www.spritmonitor.de/de/request_apptoken.html>
 2. Bearer-Token erstellen: <https://www.spritmonitor.de/de/my_account/change_password.html>
-3. Beide als `sm_app_token` / `sm_bearer_token` eintragen.
+3. **Lokale Datei** `/data/.config/secrets.json` anlegen (Vorlage: `.config/secrets.example.json`):
+   ```json
+   {
+     "sm_bearer_token": "DEIN_TOKEN",
+     "sm_app_token": "DEINE_APP_ID"
+   }
+   ```
+   Pfad per Option `secrets_file` änderbar. **Niemals committen!**
 
 ## Historischer Abgleich
 
