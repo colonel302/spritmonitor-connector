@@ -1,5 +1,10 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.1.11
+
+- Dropdown unter dem € Symbol (nicht mehr daneben)
+- KPI-Karten: Werte/Symbole/Untertitel in einer Linie (flexbox mit space-between)
+
 ## v0.1.10
 
 Zusammenfassung aller Aenderungen seit v0.1.9:

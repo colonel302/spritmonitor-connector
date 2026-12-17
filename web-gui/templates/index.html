@@ -51,8 +51,8 @@
         }
         [data-bs-theme="dark"] .panel { box-shadow: 0 2px 12px rgba(0,0,0,.3); }
         /* KPI-Karten */
-        .kpi-card { text-align: center; padding: 1.25rem .75rem; }
-        .kpi-value { font-size: 1.9rem; font-weight: 800; line-height: 1.1; }
+        .kpi-card { text-align: center; padding: 1.25rem .75rem; display: flex; flex-direction: column; justify-content: space-between; min-height: 140px; }
+        .kpi-value { font-size: 1.9rem; font-weight: 800; line-height: 1.1; margin: .5rem 0; }
         .kpi-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; opacity: .6; }
         .kpi-icon { font-size: 1.4rem; opacity: .85; }
         /* Session-Cards */
@@ -213,16 +213,14 @@
             </div>
             <div class="panel kpi-card">
                 <div class="kpi-icon text-success"><i class="bi bi-currency-euro"></i></div>
-                <div class="d-flex align-items-center justify-content-center gap-2">
-                    <select id="costYearFilter" class="form-select form-select-sm w-auto" onchange="updateCostKPI()">
-                        <option value="all">Gesamt</option>
-                        {% for year in years %}
-                        <option value="{{ year }}">{{ year }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
                 <div class="kpi-value" id="costKPIValue">{{ '%.2f' | format(total_cost) }} €</div>
                 <div class="kpi-label">Kosten</div>
+                <select id="costYearFilter" class="form-select form-select-sm mt-1" onchange="updateCostKPI()">
+                    <option value="all">Gesamt</option>
+                    {% for year in years %}
+                    <option value="{{ year }}">{{ year }}</option>
+                    {% endfor %}
+                </select>
             </div>
             <div class="panel kpi-card">
                 <div class="kpi-icon text-info"><i class="bi bi-plug"></i></div>
