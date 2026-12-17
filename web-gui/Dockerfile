@@ -1,9 +1,11 @@
 FROM python:3.12-alpine
 
+ARG BUILD_VERSION=1.0.0
 WORKDIR /app
 
 COPY app.py .
 COPY templates/ templates/
+COPY VERSION .
 
 RUN pip install --no-cache-dir flask
 

@@ -1,8 +1,4 @@
-# Changelog
-
-## v0.1.10
-
-- Web-GUI: Port-Doku korrigiert (8091 statt 8090), API-Kommentar praezisiert
+# Changelog — HA App (spritmonitor-connector)
 
 ## v0.1.9
 
