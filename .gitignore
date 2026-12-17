@@ -12,6 +12,10 @@ secrets.json
 # Lokale Git-Konfiguration mit Token — NIE committen!
 .gitconfig
 
+# Lokale Umgebungsvariablen (individuelle Werte) — NIE committen!
+.env
+web-gui/.env
+
 # Laufzeitdaten
 state.json
 __pycache__/

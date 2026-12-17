@@ -17,25 +17,26 @@ git clone https://github.com/colonel302/spritmonitor-connector.git
 cd spritmonitor-connector/web-gui
 ```
 
-### 2. Auf dem Server starten
+### 2. Konfiguration (.env) und Start
+
+Die individuelle Konfiguration liegt in einer lokalen `.env`-Datei (nie im Repo):
 
 ```bash
+cd web-gui
+cp .env.example .env
+nano .env   # eigene Werte eintragen
 docker compose up -d
 ```
 
 Die GUI ist dann unter `http://<server-ip>:8091` erreichbar (oder über deinen NPM/Reverse-Proxy).
 
-**Was du in der docker-compose.yml ggf. anpassen musst:**
+**Was du in der `.env` anpassen kannst:**
 
 | Variable | Bedeutung | Wann anpassen? |
 |---|---|---|
 | `CONNECTOR_URL` | Adresse des HA-Hosts, auf dem das Add-on „Spritmonitor Connector" mit HTTP-API (Port 8091) läuft | Nur wenn die GUI auf einem **anderen** Rechner läuft als HA. Standard `host.docker.internal` funktioniert nur auf demselben Host — dann bitte die echte IP eintragen, z. B. `http://192.168.1.50:8091` |
 | `CONNECTOR_TOKEN` | API-Token des Connectors | Nur wenn im Add-on ein `api_token` gesetzt wurde |
-
-Beides auch per Umgebungsvariable statt Datei-Editierbar:
-```bash
-CONNECTOR_URL=http://192.168.1.50:8091 docker compose up -d
-```
+| `PORT` | Port, auf dem die Web-GUI lauscht | Standard 8091 |
 
 ### 3. NPM / Reverse-Proxy (optional)
 
