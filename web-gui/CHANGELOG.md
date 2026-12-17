@@ -1,5 +1,12 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.3.0
+
+- Kennzeichen: Hoehe 110px (wie Bild), groessere Schrift
+- Profilbild: 110px Hoehe (gleiches Mass wie Kennzeichen)
+- Getriebe + Leistung rechts im blauen Feld
+- Charts: gleiche Hoehe durch h-100
+
 ## v0.2.9
 
 - Fahrzeug-Header zeigt jetzt Basisdaten (Fahrzeugart, Kraftstoff, Modellname,
