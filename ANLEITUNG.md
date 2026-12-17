@@ -37,18 +37,26 @@ Beispiel: `sensor.en_bw_33_e_charging_power` → Fahrzeug-Kennung = `en_bw_33_e`
 
 ## 3. Spritmonitor-Token besorgen
 
-### 3.1 App-Token anfordern
+### 3.1 App-Token (offizieller Community-Token)
 
-1. Gehe zu: <https://www.spritmonitor.de/de/request_apptoken.html>
-2. Formular ausfüllen (Name, E-Mail, Zweck: „Ladedaten-Upload für Elektrofahrzeug")
-3. **App-ID** notieren (sieht aus wie: `abc123xyz456...`)
+Spritmonitor stellt seit **Februar 2025** einen dedizierten, offiziellen
+App-Token bereit — eine individuelle Anfrage ist **nicht mehr nötig**.
+Den früheren Request-Link gibt es nicht mehr bzw. er ist abgeschaltet.
+
+Verwende diesen Token (bestätigt durch Spritmonitor-Mitarbeiter im
+[HA-Community-Forum](https://community.home-assistant.io/t/rest-sensor-for-spritmonitor-de-vehicle-fuel-and-cost-tracker/766137)):
+
+```
+190e3b1080a39777f369a4e9875df3d7
+```
 
 ### 3.2 Bearer-Token erstellen
 
 1. Einloggen auf [spritmonitor.de](https://www.spritmonitor.de)
-2. **Mein Konto → Sicherheit → API-Tokens** (oder: <https://www.spritmonitor.de/de/my_account/change_password.html>)
+2. Zur Passwort-Seite deines Kontos (`my_account/change_password.html`) — dort
+   lässt sich ein neuer **Access-Bearer-Token** erzeugen
 3. Neuen Token erstellen, z. B. „HA Connector"
-4. **Bearer-Token** kopieren (sieht aus wie: `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...`)
+4. **Bearer-Token** kopieren
 
 **Wichtig:** Bewahre beide Token sicher auf — sie werden gleich in die secrets-Datei eingetragen.
 

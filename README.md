@@ -17,8 +17,17 @@ optional Preis.
 
 ## Token besorgen
 
-1. **App-Token** anfordern: <https://www.spritmonitor.de/de/request_apptoken.html>
-2. **Bearer-Token** erstellen: <https://www.spritmonitor.de/de/my_account/change_password.html>
+1. **App-Token:** Spritmonitor stellt seit Februar 2025 einen dedizierten,
+   offiziellen App-Token bereit — eine individuelle Anfrage ist nicht mehr nötig:
+   ```
+   190e3b1080a39777f369a4e9875df3d7
+   ```
+   (Bestätigung durch Spritmonitor-Mitarbeiter im
+   [HA-Community-Forum](https://community.home-assistant.io/t/rest-sensor-for-spritmonitor-de-vehicle-fuel-and-cost-tracker/766137),
+   Feb 2025.)
+2. **Bearer-Token** erstellen: In Spritmonitor einloggen → Konto/seitenwechselseitig
+   zur Passwort-Seite (`my_account/change_password.html`) → dort einen neuen
+   Access-Bearer-Token erzeugen.
 3. **Lokale secrets-Datei anlegen** (nie ins Git-Repo!):
    ```bash
    mkdir -p /config/.config
