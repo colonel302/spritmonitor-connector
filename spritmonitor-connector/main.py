@@ -383,8 +383,10 @@ class SpritmonitorClient:
     def add_charging(self, vehicle_id: int, tank_id: int, session: dict, price_per_kwh: float,
                      tz: ZoneInfo, attributes: str = "") -> int:
         end_dt = datetime.fromisoformat(session["end_time"]).astimezone(tz)
-        # AC/DC automatisch erkennen: Spitzenleistung > 15 kW = DC (Schnellader)
-        current_type = "dc" if session.get("max_power_kw", 0) > 15.0 else "ac"
+        # AC/DC automatisch erkennen: Spitzenleistung > 30 kW = DC (Schnellader).
+        # 30 kW waehlt, damit ein 22-kW-AC-Lader (Drehstrom) als AC gilt und
+        # echte DC-Schnellader (>50 kW) als DC.
+        current_type = "dc" if session.get("max_power_kw", 0) > 30.0 else "ac"
         params = {
             "date": end_dt.strftime("%d.%m.%Y"),
             "type": "notfull",

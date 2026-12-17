@@ -1,5 +1,10 @@
 # Changelog — HA App (spritmonitor-connector)
 
+## v0.1.20
+
+- AC/DC-Schwelle von 15 auf 30 kW erhoeht:
+  22-kW-AC-Lader (Drehstrom) wird jetzt korrekt als AC erkannt
+
 ## v0.1.19
 
 - AC/DC-Erkennung: charge_info wird automatisch gesetzt
