@@ -44,9 +44,9 @@ SM_API = "https://api.spritmonitor.de/v1"
 CLIENTID_NAMESPACE = uuid.uuid5(uuid.NAMESPACE_URL, "mercedes-connector.spritmonitor")
 
 DEFAULTS = {
-    "charging_power_entity": "sensor.en_bw_33_e_charging_power",
-    "soc_entity": "sensor.en_bw_33_e_state_of_charge",
-    "odometer_entity": "sensor.en_bw_33_e_odometer",
+    "charging_power_entity": "sensor.mein_auto_ladeleistung",
+    "soc_entity": "sensor.mein_auto_soc",
+    "odometer_entity": "sensor.mein_auto_odometer",
     "coupler_entity": "",
     "battery_capacity_kwh": 85.0,
     "poll_interval": 60,

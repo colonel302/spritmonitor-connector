@@ -12,7 +12,7 @@ optional Preis.
 
 - Home Assistant mit Supervisor
 - mbapi2020-Integration („MercedesME 2020") mit Ladesensoren
-  (Standard-Entitäten: `sensor.en_bw_33_e_*`)
+  (Standard-Entitäten: `sensor.mein_auto_*`)
 - Für den historischen Abgleich: Recorder-History muss den Zeitraum umfassen
 
 ## Token besorgen

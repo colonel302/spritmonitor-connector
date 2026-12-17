@@ -17,10 +17,10 @@ startup: services
 boot: auto
 homeassistant: "2024.1.0"
 options:
-  charging_power_entity: sensor.en_bw_33_e_charging_power
-  soc_entity: sensor.en_bw_33_e_state_of_charge
-  odometer_entity: sensor.en_bw_33_e_odometer
-  coupler_entity: sensor.en_bw_33_e_charge_inlet_coupler
+  charging_power_entity: sensor.mein_auto_ladeleistung
+  soc_entity: sensor.mein_auto_soc
+  odometer_entity: sensor.mein_auto_odometer
+  coupler_entity: sensor.mein_auto_ladeanschluss
   battery_capacity_kwh: 85
   poll_interval: 60
   start_power_kw: 1.0
