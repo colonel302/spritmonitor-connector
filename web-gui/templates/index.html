@@ -128,7 +128,8 @@
         {% if vehicle and vehicle.get('name') %}
         <div class="vehicle-header p-4 mb-4 d-flex align-items-center gap-3">
             {% if vehicle.get('image_url') %}
-              <img src="{{ vehicle.image_url }}" alt="Fahrzeug" class="vehicle-img" onerror="this.style.display='none'">
+              <img src="{{ vehicle.image_url }}" alt="Fahrzeug" class="vehicle-img"
+                   onerror="this.onerror=null; this.src='{{ url_for('static', filename='favicon.png') }}';">
             {% else %}
               <div class="vehicle-img d-flex align-items-center justify-content-center">
                 <i class="bi bi-car-front-fill fs-2"></i>
@@ -159,8 +160,16 @@
             <div class="col-6 col-md-3">
                 <div class="panel kpi-card">
                     <div class="kpi-icon text-success"><i class="bi bi-currency-euro"></i></div>
-                    <div class="kpi-value">{{ '%.2f' | format(total_cost) }} €</div>
-                    <div class="kpi-label">Kosten gesamt</div>
+                    <div class="d-flex align-items-center justify-content-center gap-2">
+                        <select id="costYearFilter" class="form-select form-select-sm w-auto" onchange="updateCostKPI()">
+                            <option value="all">Gesamt</option>
+                            {% for year in years %}
+                            <option value="{{ year }}">{{ year }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="kpi-value" id="costKPIValue">{{ '%.2f' | format(total_cost) }} €</div>
+                    <div class="kpi-label">Kosten</div>
                 </div>
             </div>
             <div class="col-6 col-md-3">
@@ -418,6 +427,29 @@
                 plugins: { legend: { position: 'bottom', labels: { color: textColor() } } }
             }
         });
+
+        // Kosten-KPI nach Jahr filtern
+        const allSessions = [
+            {% for s in sessions %}
+            { start_time: "{{ s.start_time }}", total_cost: {{ s.total_cost if s.total_cost else 0 }} },
+            {% endfor %}
+        ];
+        function updateCostKPI() {
+            const sel = document.getElementById('costYearFilter');
+            const year = sel.value;
+            let sum = 0;
+            allSessions.forEach(s => {
+                if (year === 'all') {
+                    sum += s.total_cost;
+                } else {
+                    const d = new Date(s.start_time);
+                    if (d.getFullYear() === parseInt(year)) {
+                        sum += s.total_cost;
+                    }
+                }
+            });
+            document.getElementById('costKPIValue').textContent = sum.toFixed(2) + ' €';
+        }
         {% endif %}
     </script>
 </body>

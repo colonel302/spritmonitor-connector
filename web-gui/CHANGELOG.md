@@ -1,5 +1,11 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.2.2
+
+- Kosten-KPI: Dropdown 'Gesamt' oder nach Jahr filtern
+- Jahr-Auswahl aus verfuegbaren Session-Jahren
+- Auto-Bild: Fallback auf favicon.png wenn URL nicht laedt
+
 ## v0.2.1
 
 - Bugfix: Jinja2 sum() mit default-Parameter nicht unterstuetzt

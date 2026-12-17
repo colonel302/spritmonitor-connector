@@ -85,8 +85,21 @@ def index():
 
     # Neueste zuerst
     sessions.sort(key=lambda s: s.get("start_time", ""), reverse=True)
+
+    # Verfuegbare Jahre fuer den Kosten-Dropdown (aus Session-Zeitstempeln)
+    years = set()
+    for s in sessions:
+        st = s.get("start_time", "")
+        if st:
+            try:
+                dt = datetime.fromisoformat(st.replace("Z", "+00:00"))
+                years.add(dt.astimezone(TZ).year)
+            except (ValueError, TypeError):
+                pass
+    years = sorted(years, reverse=True)
+
     return render_template("index.html", sessions=sessions, now=datetime.now(TZ),
-                           to_local=to_local, vehicle=vehicle)
+                           to_local=to_local, vehicle=vehicle, years=years)
 
 
 @app.route("/session/<session_id>/cost", methods=["POST"])
