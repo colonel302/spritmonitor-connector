@@ -70,7 +70,7 @@ def api_request(path: str, method: str = "GET", payload: dict | None = None) -> 
 
 @app.route("/")
 def index():
-    """Listet alle Sessions."""
+    """Listet alle Sessions + Fahrzeugdaten."""
     result = api_request("/sessions")
     if "error" in result:
         flash(f"Fehler beim Laden der Sessions: {result['error']}", "error")
@@ -78,9 +78,15 @@ def index():
     else:
         sessions = result.get("sessions", [])
 
+    # Fahrzeugdaten vom Connector holen (Name/Kennzeichen/Bild)
+    vehicle = api_request("/vehicle")
+    if "error" in vehicle:
+        vehicle = {}
+
     # Neueste zuerst
     sessions.sort(key=lambda s: s.get("start_time", ""), reverse=True)
-    return render_template("index.html", sessions=sessions, now=datetime.now(TZ), to_local=to_local)
+    return render_template("index.html", sessions=sessions, now=datetime.now(TZ),
+                           to_local=to_local, vehicle=vehicle)
 
 
 @app.route("/session/<session_id>/cost", methods=["POST"])

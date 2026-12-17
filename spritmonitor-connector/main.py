@@ -320,6 +320,9 @@ class SpritmonitorClient:
         tank = tanks[0] if not tank_id else next((t for t in tanks if t.get("id") == tank_id), None)
         if tank is None:
             raise RuntimeError(f"Tank {tank_id} fuer Fahrzeug {vid} nicht gefunden")
+        # Fahrzeugdetails fuer die Web-GUI merken (Name/Kennzeichen/Bild)
+        opts["_sm_vehicle_name"] = str(veh.get("name", "") or veh.get("sign", "") or vid)
+        opts["_sm_vehicle_image"] = str(veh.get("image_url", "") or veh.get("image", "") or "")
         log(f"Spritmonitor: nutze Fahrzeug '{veh.get('name', veh.get('id'))}' "
             f"(id={vid}), Tank id={tank.get('id')}")
         return vid, int(tank["id"])
@@ -692,6 +695,14 @@ class ConnectorAPI(BaseHTTPRequestHandler):
             state = load_state()
             sessions = state.get("sessions", [])
             self._send_json(200, {"sessions": sessions})
+        elif self.path == "/vehicle":
+            # Fahrzeugdaten fuer die Web-GUI (Name/Kennzeichen/Bild)
+            vehicle_info = {
+                "id": self.server.vehicle_id,
+                "name": self.server.vehicle_name,
+                "image_url": self.server.vehicle_image,
+            }
+            self._send_json(200, vehicle_info)
         elif self.path == "/health":
             self._send_json(200, {"status": "ok"})
         else:
@@ -722,6 +733,10 @@ def start_api_server(opts: dict) -> HTTPServer:
     token = str(opts.get("api_token") or "")
     server = HTTPServer(("0.0.0.0", port), ConnectorAPI)
     server.api_token = token  # noqa: S108
+    # Fahrzeugdaten fuer /vehicle-Endpoint (werden in main() gesetzt)
+    server.vehicle_id = opts.get("_sm_vehicle", 0)
+    server.vehicle_name = opts.get("_sm_vehicle_name", "")
+    server.vehicle_image = opts.get("_sm_vehicle_image", "")
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     log(f"HTTP-API laeuft auf Port {port}" + (" (mit Token)" if token else " (ohne Token)"))

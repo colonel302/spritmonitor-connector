@@ -1,5 +1,12 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.1.3
+
+- Modernes UI-Redesign (Bootstrap 5.3, Karten, Icons)
+- Dark Mode mit Toggle (localStorage)
+- Datumsfelder: datetime-local (Kalenderauswahl) + 'Heute'-Button
+- Fahrzeugdaten (Name/Kennzeichen/Bild) ueber /vehicle-Endpoint
+
 ## v0.1.2
 
 - Zeitzone: Sessions werden jetzt in Europe/Berlin angezeigt (TIMEZONE-Variable)
