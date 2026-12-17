@@ -1,5 +1,9 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.1.18
+
+- Kennzeichen: width auto (weisse Pixel hinter 33E behoben)
+
 ## v0.1.17
 
 - Footer-Version dynamisch aus VERSION-Datei (app.py get_version())
