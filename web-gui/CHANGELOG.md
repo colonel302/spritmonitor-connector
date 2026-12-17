@@ -1,5 +1,13 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.2.0
+
+- Glassmorphism-Redesign: Glas-Navigation + Sync-Karte, deckende Daten-Panels
+- KPI-Reihe: kWh gesamt, Kosten gesamt, Ladevoergaenge, Ø kWh/Session
+- Charts (Chart.js): Balkendiagramm kWh pro Ladevorgang + Donut Status-Verteilung
+- Dark Mode mit Chart-Anpassung
+- prefers-contrast: more Fallback
+
 ## v0.1.6
 
 - Favicon: unser Connector-Icon als favicon.png
