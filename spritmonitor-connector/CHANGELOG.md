@@ -1,5 +1,10 @@
 # Changelog — HA App (spritmonitor-connector)
 
+## v0.1.19
+
+- AC/DC-Erkennung: charge_info wird automatisch gesetzt
+  (Spitzenleistung > 15 kW = dc, sonst ac)
+
 ## v0.1.18
 
 - attributes-Feld: Reifenart (auto: Okt-Mrz=Winter, Apr-Sep=Sommer; manuell: tire_type),

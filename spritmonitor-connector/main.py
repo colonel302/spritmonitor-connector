@@ -383,6 +383,8 @@ class SpritmonitorClient:
     def add_charging(self, vehicle_id: int, tank_id: int, session: dict, price_per_kwh: float,
                      tz: ZoneInfo, attributes: str = "") -> int:
         end_dt = datetime.fromisoformat(session["end_time"]).astimezone(tz)
+        # AC/DC automatisch erkennen: Spitzenleistung > 15 kW = DC (Schnellader)
+        current_type = "dc" if session.get("max_power_kw", 0) > 15.0 else "ac"
         params = {
             "date": end_dt.strftime("%d.%m.%Y"),
             "type": "notfull",
@@ -396,7 +398,7 @@ class SpritmonitorClient:
             "percent": round(session["end_soc"]),
             "charging_power": round(session["avg_power_kw"], 1),
             "charging_duration": round(session["duration_minutes"]),
-            "charge_info": "ac,source_vehicle",
+            "charge_info": f"{current_type},source_vehicle",
             "stationname": "Home",
             "clientid": session["clientid"],
         }
