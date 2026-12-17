@@ -85,6 +85,21 @@
             width: 76px; height: 76px; object-fit: contain;
             border-radius: .9rem; background: rgba(255,255,255,.15); padding: .4rem;
         }
+        /* Kennzeichen-Style wie bei Spritmonitor */
+        .license-plate {
+            display: inline-flex; align-items: stretch;
+            background: #fff; border: 2px solid #1a1a1a; border-radius: .35rem;
+            font-family: 'Arial Narrow', Arial, sans-serif; font-weight: 700;
+            font-size: 1.35rem; letter-spacing: .08em; color: #111;
+            overflow: hidden; line-height: 1;
+        }
+        .license-plate .eu-strip {
+            background: #003399; color: #fff; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; padding: .3rem .35rem; font-size: .55rem;
+        }
+        .license-plate .eu-strip .stars { color: #ffcc00; font-size: .5rem; letter-spacing: 0; }
+        .license-plate .eu-strip .country { font-weight: 700; font-size: .6rem; margin-top: .1rem; }
+        .license-plate .plate-text { padding: .45rem .7rem; display: flex; align-items: center; }
         .theme-toggle { cursor: pointer; transition: transform .2s ease; }
         .theme-toggle:hover { transform: scale(1.15) rotate(15deg); }
         .empty-state { opacity: .55; }
@@ -137,7 +152,12 @@
               </div>
             {% endif %}
             <div>
-                <div class="fs-4 fw-bold">{{ vehicle.name }}</div>
+                {% if vehicle.name %}
+                  <div class="license-plate mb-2">
+                    <span class="eu-strip"><span class="stars">★</span><span class="country">D</span></span>
+                    <span class="plate-text">{{ vehicle.name }}</span>
+                  </div>
+                {% endif %}
                 {% if vehicle.get('make') or vehicle.get('model') %}
                   <div class="opacity-75">{{ vehicle.make }} {{ vehicle.model }}</div>
                 {% endif %}

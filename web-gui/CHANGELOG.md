@@ -1,5 +1,10 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.2.4
+
+- Kennzeichen im Spritmonitor-Look: EU-Streifen mit 'D' + gelben Sternen
+  statt einfachem Text
+
 ## v0.2.3
 
 - Auto-Bild: Template leitet URL direkt aus vehicle.id ab
