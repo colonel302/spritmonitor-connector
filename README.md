@@ -78,6 +78,20 @@ offizielle API). Die Eintraege liegen in einer **lokalen Datei**
 - Der Connector laedt neue Eintraege beim Start und zyklisch hoch;
   Duplikate werden durch deterministische `clientid` verhindert.
 
+## Web-GUI fuer die Verwaltung (optional)
+
+Zusaetzlich zur HA-Add-on-Installation kann auf einem Server (z. B. `web.lan`)
+eine **Web-GUI** laufen, mit der du:
+- erkannte Ladesessions anzeigst
+- den **Gesamtbetrag** pro Session nachtraegst (fuer Laternenparker ohne fixen Tarif)
+- Sessions loeschst
+- einen historischen Sync fuer einen bestimmten Zeitraum startest
+
+Details: siehe [`web-gui/README.md`](web-gui/README.md).
+
+Der Connector stellt dafuer eine HTTP-API auf Port **8091** bereit (konfigurierbar
+via `api_port` / `api_token` in den Add-on-Optionen).
+
 ## Historische Daten nachladen
 
 1. `history_start` / `history_end` setzen (Format `JJJJ-MM-TT HH:MM`)

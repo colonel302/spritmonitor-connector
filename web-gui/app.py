@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""Spritmonitor Connector Web-GUI.
+
+Zeigt erkannte Ladesessions, laesst den Gesamtbetrag nachtragen,
+Sessions loeschen und einen historischen Sync starten.
+
+Lauf: python app.py  (Port 8090, oder env PORT)
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import urllib.request
+import urllib.error
+from datetime import datetime
+from flask import Flask, render_template, request, redirect, url_for, flash
+
+app = Flask(__name__)
+app.secret_key = os.environ.get("SECRET_KEY", "change-me-in-production")
+
+# Connector-API-Konfiguration (aus Umgebung oder Secrets-Datei)
+CONNECTOR_URL = os.environ.get("CONNECTOR_URL", "http://host.docker.internal:8091")
+CONNECTOR_TOKEN = os.environ.get("CONNECTOR_TOKEN", "")
+
+
+def api_request(path: str, method: str = "GET", payload: dict | None = None) -> dict:
+    """Sendet eine Anfrage an die Connector-API."""
+    url = f"{CONNECTOR_URL}{path}"
+    headers = {"Content-Type": "application/json"}
+    if CONNECTOR_TOKEN:
+        headers["Authorization"] = f"Bearer {CONNECTOR_TOKEN}"
+
+    data = json.dumps(payload).encode() if payload else None
+    req = urllib.request.Request(url, data=data, headers=headers, method=method)
+
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            return json.loads(resp.read().decode())
+    except urllib.error.HTTPError as err:
+        return {"error": f"HTTP {err.code}: {err.reason}"}
+    except Exception as err:  # noqa: BLE001
+        return {"error": str(err)}
+
+
+@app.route("/")
+def index():
+    """Listet alle Sessions."""
+    result = api_request("/sessions")
+    if "error" in result:
+        flash(f"Fehler beim Laden der Sessions: {result['error']}", "error")
+        sessions = []
+    else:
+        sessions = result.get("sessions", [])
+
+    # Neueste zuerst
+    sessions.sort(key=lambda s: s.get("start_time", ""), reverse=True)
+    return render_template("index.html", sessions=sessions, now=datetime.now())
+
+
+@app.route("/session/<session_id>/cost", methods=["POST"])
+def set_cost(session_id):
+    """Setzt den Gesamtbetrag fuer eine Session."""
+    cost = float(request.form.get("cost", 0))
+    note = request.form.get("note", "")
+
+    result = api_request("/command", method="POST", payload={
+        "action": "set_cost",
+        "session_id": session_id,
+        "cost": cost,
+        "note": note,
+    })
+
+    if result.get("status") == "queued":
+        flash(f"Kosten fuer Session {session_id} gesetzt: {cost:.2f} EUR", "success")
+    else:
+        flash(f"Fehler: {result.get('error', 'unbekannt')}", "error")
+
+    return redirect(url_for("index"))
+
+
+@app.route("/session/<session_id>/delete", methods=["POST"])
+def delete_session(session_id):
+    """Loescht eine Session aus der Liste."""
+    result = api_request("/command", method="POST", payload={
+        "action": "delete_session",
+        "session_id": session_id,
+    })
+
+    if result.get("status") == "queued":
+        flash(f"Session {session_id} geloescht", "success")
+    else:
+        flash(f"Fehler: {result.get('error', 'unbekannt')}", "error")
+
+    return redirect(url_for("index"))
+
+
+@app.route("/sync", methods=["POST"])
+def sync():
+    """Startet einen historischen Sync fuer einen Zeitraum."""
+    start = request.form.get("start", "")
+    end = request.form.get("end", "")
+
+    result = api_request("/command", method="POST", payload={
+        "action": "sync",
+        "start": start,
+        "end": end,
+    })
+
+    if result.get("status") == "queued":
+        flash(f"Sync gestartet: {start} bis {end}", "success")
+    else:
+        flash(f"Fehler: {result.get('error', 'unbekannt')}", "error")
+
+    return redirect(url_for("index"))
+
+
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 8090))
+    app.run(host="0.0.0.0", port=port, debug=False)

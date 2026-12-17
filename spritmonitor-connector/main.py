@@ -22,12 +22,14 @@ from __future__ import annotations
 import json
 import os
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
 from datetime import datetime, timedelta, timezone
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from zoneinfo import ZoneInfo
 
 OPTIONS_PATH = "/data/options.json"
@@ -63,6 +65,8 @@ DEFAULTS = {
     "history_end": "",
     "history_only": False,
     "costs_file": "/data/.config/costs.json",
+    "api_port": 8091,
+    "api_token": "",
 }
 
 PLUGGED_OUT_STATES = {"vehicle not plugged", "unplugged", "not plugged", "disconnected", "open"}
@@ -142,11 +146,14 @@ def load_state() -> dict:
         with open(STATE_PATH, encoding="utf-8") as fh:
             return json.load(fh)
     except (FileNotFoundError, json.JSONDecodeError, OSError):
-        return {"uploaded": [], "session": None}
+        return {"uploaded": [], "session": None, "sessions": []}
 
 
 def save_state(state: dict) -> None:
     state["uploaded"] = state.get("uploaded", [])[-500:]
+    # Sessions-Liste begrenzen (max. 200 letzte Sessions)
+    if "sessions" in state:
+        state["sessions"] = state["sessions"][-200:]
     tmp = STATE_PATH + ".tmp"
     with open(tmp, "w", encoding="utf-8") as fh:
         json.dump(state, fh)
@@ -584,6 +591,8 @@ def process_live(opts: dict, state: dict) -> dict | None:
         return None
     session_dict["clientid"] = session_clientid(
         session_key(session_dict["start_time"], session_dict["start_soc"]))
+    session_dict["id"] = session_dict["clientid"][:12]  # Kurz-ID fuer die GUI
+    session_dict["status"] = "pending"  # pending -> cost_set -> uploaded
     log(f"Ladesession beendet: {session_dict['kwh']:.2f} kWh "
         f"(SOC {session['start_soc']}->{end_soc}%), {elapsed / 60.0:.0f} min, "
         f"Ø {avg_power:.1f} kW")
@@ -605,6 +614,133 @@ def upload_session(opts: dict, state: dict, sm: SpritmonitorClient, tz: ZoneInfo
             KeyError, ValueError) as err:
         log(f"WARNING: Spritmonitor-Upload fehlgeschlagen: {err} "
             f"(clientid={session['clientid']}, Retry im naechsten Lauf)")
+
+
+# --------------------------------------------------------------------------
+# HTTP-API fuer die Web-GUI (Sessions listen, Kosten setzen, loeschen, Sync)
+# --------------------------------------------------------------------------
+
+class ConnectorAPI(BaseHTTPRequestHandler):
+    """Minimale HTTP-API. Der State wird als JSON-Datei ausgetauscht:
+    Die GUI schreibt Kommandos in /data/.config/api_commands.json,
+    der Connector verarbeitet sie im Hauptloop und schreibt Antworten
+    zurueck in /data/.config/api_response.json."""
+
+    def log_message(self, fmt, *args):  # stiller als Standard-Handler
+        pass
+
+    def _send_json(self, code: int, payload: dict) -> None:
+        body = json.dumps(payload).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _check_auth(self) -> bool:
+        token = self.server.api_token  # noqa: S108
+        if not token:
+            return True
+        auth = self.headers.get("Authorization", "")
+        return auth == f"Bearer {token}"
+
+    def do_GET(self):
+        if not self._check_auth():
+            self._send_json(401, {"error": "unauthorized"})
+            return
+        if self.path == "/sessions":
+            state = load_state()
+            sessions = state.get("sessions", [])
+            self._send_json(200, {"sessions": sessions})
+        elif self.path == "/health":
+            self._send_json(200, {"status": "ok"})
+        else:
+            self._send_json(404, {"error": "not found"})
+
+    def do_POST(self):
+        if not self._check_auth():
+            self._send_json(401, {"error": "unauthorized"})
+            return
+        length = int(self.headers.get("Content-Length", 0))
+        try:
+            payload = json.loads(self.rfile.read(length).decode()) if length else {}
+        except json.JSONDecodeError:
+            self._send_json(400, {"error": "invalid JSON"})
+            return
+
+        # Kommando in die Queue legen — der Hauptloop verarbeitet es.
+        cmd_path = "/data/.config/api_commands.json"
+        os.makedirs(os.path.dirname(cmd_path), exist_ok=True)
+        with open(cmd_path, "w", encoding="utf-8") as fh:
+            json.dump(payload, fh)
+        self._send_json(202, {"status": "queued"})
+
+
+def start_api_server(opts: dict) -> HTTPServer:
+    """Startet den HTTP-API-Server in einem Daemon-Thread."""
+    port = int(opts.get("api_port", 8091))
+    token = str(opts.get("api_token") or "")
+    server = HTTPServer(("0.0.0.0", port), ConnectorAPI)
+    server.api_token = token  # noqa: S108
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    log(f"HTTP-API laeuft auf Port {port}" + (" (mit Token)" if token else " (ohne Token)"))
+    return server
+
+
+def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
+                         tz: ZoneInfo) -> None:
+    """Verarbeitet Kommandos aus /data/.config/api_commands.json."""
+    cmd_path = "/data/.config/api_commands.json"
+    resp_path = "/data/.config/api_response.json"
+    try:
+        with open(cmd_path, encoding="utf-8") as fh:
+            cmd = json.load(fh)
+    except (FileNotFoundError, json.JSONDecodeError):
+        return
+
+    os.remove(cmd_path)
+    result: dict = {"status": "ok"}
+
+    action = cmd.get("action")
+    if action == "set_cost":
+        session_id = cmd.get("session_id")
+        cost = float(cmd.get("cost", 0))
+        note = str(cmd.get("note", ""))
+        for s in state.get("sessions", []):
+            if s.get("id") == session_id:
+                s["total_cost"] = cost
+                s["note"] = note
+                s["status"] = "cost_set"
+                break
+        save_state(state)
+    elif action == "delete_session":
+        session_id = cmd.get("session_id")
+        state["sessions"] = [s for s in state.get("sessions", []) if s.get("id") != session_id]
+        save_state(state)
+    elif action == "sync":
+        # History-Backfill fuer einen bestimmten Zeitraum starten
+        start = parse_user_dt(cmd.get("start", ""), tz)
+        end = parse_user_dt(cmd.get("end", ""), tz)
+        if start and end and sm:
+            result["status"] = "sync_queued"
+            result["start"] = start.isoformat()
+            result["end"] = end.isoformat()
+            # Backfill asynchron starten (nicht blockierend)
+            threading.Thread(
+                target=run_history_backfill,
+                args=(opts | {"history_start": cmd.get("start", ""),
+                              "history_end": cmd.get("end", "")}, state, sm, tz),
+                daemon=True).start()
+        else:
+            result["status"] = "error"
+            result["message"] = "ungueltiger Zeitraum oder kein Spritmonitor-Client"
+    else:
+        result["status"] = "error"
+        result["message"] = f"unbekannte Aktion: {action}"
+
+    with open(resp_path, "w", encoding="utf-8") as fh:
+        json.dump(result, fh)
 
 
 # --------------------------------------------------------------------------
@@ -645,6 +781,9 @@ def main() -> None:
     # Manuelle Kosteneintraege (Versicherung, Steuer, ...) hochladen
     upload_costs(opts, state, sm)
 
+    # HTTP-API fuer die Web-GUI starten
+    start_api_server(opts)
+
     # Historischer Abgleich (falls Zeitraum gesetzt)
     if opts["history_start"] and opts["history_end"]:
         run_history_backfill(opts, state, sm, tz)
@@ -660,9 +799,14 @@ def main() -> None:
             completed = process_live(opts, state)
             save_state(state)
             if completed:
+                # Session in die Sessions-Liste aufnehmen (fuer GUI)
+                state.setdefault("sessions", []).append(completed)
+                save_state(state)
                 upload_session(opts, state, sm, tz, completed)
             # Neue Kosteneintraege in der costs-Datei nachwiegen pruefen
             upload_costs(opts, state, sm)
+            # API-Kommandos verarbeiten (set_cost, delete_session, sync)
+            process_api_commands(state, sm, opts, tz)
         except Exception as err:  # noqa: BLE001 — Loop darf nie sterben
             log(f"ERROR: Unerwarteter Fehler im Zyklus: {err}")
         time.sleep(max(10, opts["poll_interval"]))

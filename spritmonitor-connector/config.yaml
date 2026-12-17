@@ -35,6 +35,8 @@ options:
   history_start: ""
   history_end: ""
   history_only: false
+  api_port: 8091
+  api_token: ""
 schema:
   charging_power_entity: str
   soc_entity: str
@@ -54,3 +56,5 @@ schema:
   history_start: str?
   history_end: str?
   history_only: bool
+  api_port: int(1024,65535)
+  api_token: password?

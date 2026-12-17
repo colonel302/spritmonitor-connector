@@ -1,0 +1,15 @@
+version: '3.8'
+
+services:
+  spritmonitor-gui:
+    build: .
+    container_name: spritmonitor-gui
+    ports:
+      - "8090:8090"
+    environment:
+      - CONNECTOR_URL=http://host.docker.internal:8091
+      - CONNECTOR_TOKEN=${CONNECTOR_TOKEN:-}
+      - SECRET_KEY=${SECRET_KEY:-change-me-in-production}
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

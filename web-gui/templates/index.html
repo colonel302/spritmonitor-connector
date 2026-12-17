@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spritmonitor Connector — Sessions</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background: #f8f9fa; }
+        .session-card { margin-bottom: 1rem; }
+        .badge-pending { background: #ffc107; color: #000; }
+        .badge-cost_set { background: #0dcaf0; color: #000; }
+        .badge-uploaded { background: #198754; }
+    </style>
+</head>
+<body>
+    <div class="container py-4">
+        <h1 class="mb-4">🔌 Spritmonitor Connector — Ladesessions</h1>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <!-- Sync-Bereich -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">📅 Historischen Sync starten</h5>
+            </div>
+            <div class="card-body">
+                <form method="post" action="{{ url_for('sync') }}" class="row g-3">
+                    <div class="col-md-4">
+                        <label for="start" class="form-label">Start (JJJJ-MM-TT HH:MM)</label>
+                        <input type="text" class="form-control" id="start" name="start" 
+                               placeholder="2024-01-01 00:00" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="end" class="form-label">Ende (JJJJ-MM-TT HH:MM)</label>
+                        <input type="text" class="form-control" id="end" name="end" 
+                               placeholder="2024-12-31 23:59" required>
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">Sync starten</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Sessions-Liste -->
+        <h2 class="mb-3">Erkannte Sessions ({{ sessions|length }})</h2>
+        {% if sessions %}
+          <div class="row">
+            {% for session in sessions %}
+            <div class="col-md-6 col-lg-4">
+                <div class="card session-card">
+                    <div class="card-body">
+                        <h6 class="card-title">
+                            {{ session.start_time[:16] }}
+                            <span class="badge badge-{{ session.status }}">
+                                {{ session.status }}
+                            </span>
+                        </h6>
+                        <p class="card-text small text-muted mb-2">
+                            {{ session.kwh|round(2) }} kWh · 
+                            {{ session.duration_minutes|round(0)|int }} min · 
+                            Ø {{ session.avg_power_kw|round(1) }} kW<br>
+                            SOC: {{ session.start_soc }}% → {{ session.end_soc }}%
+                        </p>
+                        {% if session.total_cost %}
+                          <p class="mb-2"><strong>{{ session.total_cost }} EUR</strong></p>
+                        {% endif %}
+                        {% if session.note %}
+                          <p class="small text-muted mb-2">{{ session.note }}</p>
+                        {% endif %}
+
+                        <!-- Kosten setzen -->
+                        <form method="post" action="{{ url_for('set_cost', session_id=session.id) }}" 
+                              class="row g-2 mb-2">
+                            <div class="col-6">
+                                <input type="number" step="0.01" class="form-control form-control-sm" 
+                                       name="cost" placeholder="Betrag (EUR)" required>
+                            </div>
+                            <div class="col-6">
+                                <input type="text" class="form-control form-control-sm" 
+                                       name="note" placeholder="Notiz">
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-sm btn-success w-100">
+                                    Kosten setzen
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- Loeschen -->
+                        <form method="post" action="{{ url_for('delete_session', session_id=session.id) }}"
+                              onsubmit="return confirm('Session wirklich loeschen?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger w-100">
+                                🗑️ Loeschen
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-muted">Keine Sessions gefunden. Der Connector erkennt automatisch neue Ladevorgaenge.</p>
+        {% endif %}
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
