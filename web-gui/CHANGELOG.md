@@ -1,5 +1,11 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
+## v0.3.4
+
+- Profilbild: füllt die volle Header-Höhe (align-self stretch, object-fit cover)
+- Kennzeichen: 64px Hoehe, echte EU-Proportionen (520x110mm Ratio)
+- Charts: beide Panels exakt gleich hoch (fixe 340px, unabhaengig vom Dropdown)
+
 ## v0.3.3
 
 - Kennzeichen: width auto + flex-shrink 0 (nicht mehr gestreckt)

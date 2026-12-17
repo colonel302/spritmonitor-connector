@@ -83,46 +83,48 @@
         [data-bs-theme="dark"] .vehicle-header {
             background: linear-gradient(135deg, rgba(67, 56, 202, .9) 0%, rgba(30, 64, 175, .88) 100%);
         }
-        .vehicle-img {
-            width: 140px; height: 140px; object-fit: contain;
-            border-radius: .9rem; background: rgba(255,255,255,.15); padding: .5rem;
-            flex-shrink: 0;
-        }
-        /* Fahrzeug-Header Layout */
         .vehicle-header-main {
-            display: flex; align-items: center; gap: 1.25rem; margin-bottom: 1rem;
+            display: flex; align-items: stretch; gap: 1.25rem; margin-bottom: 1rem;
+        }
+        /* Profilbild füllt die volle Header-Höhe */
+        .vehicle-img {
+            width: 160px; object-fit: cover;
+            border-radius: .9rem; background: rgba(255,255,255,.15); padding: .4rem;
+            flex-shrink: 0; align-self: stretch;
         }
         .vehicle-info {
             flex: 0 0 auto; display: flex; flex-direction: column; gap: .5rem;
-            align-items: flex-start;
+            align-items: flex-start; justify-content: center;
         }
         .vehicle-specs-right {
             flex: 1; display: flex; flex-direction: column; gap: .35rem; font-size: .9rem;
-            opacity: .9; text-align: left; padding-left: 1.5rem;
+            opacity: .9; text-align: left; padding-left: 1.5rem; justify-content: center;
         }
-        /* Kennzeichen-Style wie bei Spritmonitor */
+        /* Kennzeichen-Style wie bei Spritmonitor (520x110mm -> Ratio ~4.7:1) */
         .license-plate {
             display: inline-flex; align-items: stretch;
             background: #fff; border: 2px solid #1a1a1a; border-radius: .3rem;
             font-family: 'Arial Narrow', Arial, sans-serif; font-weight: 700;
-            font-size: 1.8rem; letter-spacing: .04em; color: #111;
+            font-size: 1.5rem; letter-spacing: .04em; color: #111;
             overflow: hidden; line-height: 1;
-            /* EU-Platte: 520x110mm -> Ratio ~4.7:1, Hoehe = Bild-Hoehe */
-            height: 140px; width: auto; max-width: 100%;
+            height: 64px; width: auto; max-width: 100%;
         }
         .license-plate .eu-strip {
             background: #003399; color: #fff; display: flex; flex-direction: column;
-            align-items: center; justify-content: center; padding: .6rem .5rem; font-size: .7rem;
-            width: 1.8rem; flex-shrink: 0;
+            align-items: center; justify-content: center; padding: .4rem .35rem; font-size: .6rem;
+            width: 1.5rem; flex-shrink: 0;
         }
-        .license-plate .eu-strip .stars { color: #ffcc00; font-size: .6rem; letter-spacing: 0; }
-        .license-plate .eu-strip .country { font-weight: 700; font-size: .75rem; margin-top: .2rem; }
-        .license-plate .plate-text { padding: .8rem 1.2rem; display: flex; align-items: center; white-space: nowrap; flex-shrink: 0; }
+        .license-plate .eu-strip .stars { color: #ffcc00; font-size: .5rem; letter-spacing: 0; }
+        .license-plate .eu-strip .country { font-weight: 700; font-size: .65rem; margin-top: .15rem; }
+        .license-plate .plate-text { padding: .5rem .9rem; display: flex; align-items: center; white-space: nowrap; flex-shrink: 0; }
         .theme-toggle { cursor: pointer; transition: transform .2s ease; }
         .theme-toggle:hover { transform: scale(1.15) rotate(15deg); }
         .empty-state { opacity: .55; }
         footer { opacity: .5; font-size: .8rem; }
-        .chart-container { position: relative; height: 300px; }
+        /* Charts: alle gleich hoch (Dropdown in der Kosten-KPI macht die KPI-Reihe hoeher,
+           deshalb fixe Hoehe fuer beide Chart-Panels) */
+        .chart-panel { height: 340px; display: flex; flex-direction: column; }
+        .chart-container { position: relative; flex: 1; min-height: 0; }
         /* Reduced transparency / Kontrast */
         @media (prefers-contrast: more) {
             .glass { background: var(--bs-body-bg); backdrop-filter: none; }
@@ -251,17 +253,17 @@
             </div>
         </div>
 
-        <!-- Charts (nur wenn Sessions vorhanden) -->
+        <!-- Charts (nur wenn Sessions vorhanden) — beide Panels exakt gleich hoch -->
         {% if sessions %}
         <div class="row g-3 mb-4">
             <div class="col-lg-7">
-                <div class="panel p-3 h-100">
+                <div class="panel chart-panel p-3">
                     <h6 class="mb-2"><i class="bi bi-bar-chart"></i> kWh pro Ladevorgang (letzte 14)</h6>
                     <div class="chart-container"><canvas id="kwhChart"></canvas></div>
                 </div>
             </div>
             <div class="col-lg-5">
-                <div class="panel p-3 h-100">
+                <div class="panel chart-panel p-3">
                     <h6 class="mb-2"><i class="bi bi-pie-chart"></i> Status-Verteilung</h6>
                     <div class="chart-container"><canvas id="statusChart"></canvas></div>
                 </div>
