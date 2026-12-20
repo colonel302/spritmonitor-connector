@@ -201,7 +201,16 @@
                     {% if vehicle.get('make') or vehicle.get('model') %}
                       <div class="fs-5 fw-bold">{{ vehicle.make }} {{ vehicle.model }}</div>
                     {% endif %}
-                    <div class="opacity-75 small mb-2">Spritmonitor-Fahrzeug #{{ vehicle.id }}</div>
+                    {% if vehicle.id %}
+                      <a class="opacity-75 small mb-2 d-inline-block text-decoration-none"
+                         href="https://www.spritmonitor.de/de/detailansicht/{{ vehicle.id }}.html"
+                         target="_blank" rel="noopener"
+                         title="Fahrzeugseite auf Spritmonitor öffnen">
+                        Spritmonitor-Fahrzeug #{{ vehicle.id }} <i class="bi bi-box-arrow-up-right"></i>
+                      </a>
+                    {% else %}
+                      <div class="opacity-75 small mb-2">Spritmonitor-Fahrzeug</div>
+                    {% endif %}
                     <!-- Getriebe + Leistung -->
                     <div class="d-flex gap-4 flex-wrap">
                         {% if cfg.get('transmission') %}<div><span class="opacity-75">Getriebe:</span> {{ cfg.transmission }}</div>{% endif %}
@@ -349,6 +358,17 @@
                         {% endif %}
 
                         <div class="mt-auto">
+                            <!-- Spritmonitor-Link: Fahrzeugseite (Spritmonitor bietet keine
+                                 Deep-Links auf einzelne Einträge; dort steht der Eintrag
+                                 als newest-first in der Liste) -->
+                            {% if vehicle and vehicle.id %}
+                            <a class="btn btn-sm btn-outline-secondary w-100 mb-2"
+                               href="https://www.spritmonitor.de/de/detailansicht/{{ vehicle.id }}.html"
+                               target="_blank" rel="noopener"
+                               title="Spritmonitor listet Einträge auf der Fahrzeugseite (neueste zuerst)">
+                                <i class="bi bi-box-arrow-up-right"></i> Auf Spritmonitor
+                            </a>
+                            {% endif %}
                             <!-- Kosten setzen -->
                             <form method="post" action="{{ url_for('set_cost', session_id=session.id) }}"
                                   class="row g-2 mb-2">

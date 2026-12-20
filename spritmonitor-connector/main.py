@@ -213,10 +213,10 @@ def build_attributes(opts: dict, session_end: datetime) -> str:
 
     # Reifenart
     tire = str(opts.get("tire_type") or "").strip().lower()
-    if not tire:
-        # Automatisch: Oktober-Mrz = Winter, Apr-Sep = Sommer
+    if not tire or tire == "auto":
+        # Automatisch: Oktober-April = Winter, Mai-Sep = Sommer
         month = session_end.month
-        tire = "wintertires" if month in (10, 11, 12, 1, 2, 3) else "summertires"
+        tire = "wintertires" if month in (10, 11, 12, 1, 2, 3, 4) else "summertires"
     tire_map = {"winter": "wintertires", "summer": "summertires", "allseason": "allyeartires"}
     parts.append(tire_map.get(tire, "summertires"))
 
@@ -397,7 +397,7 @@ class SpritmonitorClient:
         return vid, int(tank["id"])
 
     def add_charging(self, vehicle_id: int, tank_id: int, session: dict, price_per_kwh: float,
-                     tz: ZoneInfo, attributes: str = "") -> int:
+                     tz: ZoneInfo, attributes: str = "", streets: str = "") -> int:
         end_dt = datetime.fromisoformat(session["end_time"]).astimezone(tz)
         # AC/DC automatisch erkennen: Spitzenleistung > 30 kW = DC (Schnellader).
         # 30 kW waehlt, damit ein 22-kW-AC-Lader (Drehstrom) als AC gilt und
@@ -422,6 +422,8 @@ class SpritmonitorClient:
         }
         if attributes:
             params["attributes"] = attributes
+        if streets:
+            params["streets"] = streets
         result = self._check(self._request(
             f"{SM_API}/vehicle/{vehicle_id}/tank/{tank_id}/fueling.json", params))
         return int(result["id"])
@@ -652,8 +654,9 @@ def run_history_backfill(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zo
             continue
         try:
             attrs = build_attributes(opts, datetime.fromisoformat(session["end_time"]))
+            streets = str(opts.get("streets") or "").strip() or "city,autobahn,land"
             fid = sm.add_charging(opts["_sm_vehicle"], opts["_sm_tank"], session,
-                                  opts["price_per_kwh"], tz, attributes=attrs)
+                                  opts["price_per_kwh"], tz, attributes=attrs, streets=streets)
             uploaded.add(key)
             _remember_session_for_gui(state, session)
             state["uploaded"] = list(uploaded)
@@ -752,8 +755,9 @@ def upload_session(opts: dict, state: dict, sm: SpritmonitorClient, tz: ZoneInfo
         return
     try:
         attrs = build_attributes(opts, datetime.fromisoformat(session["end_time"]))
+        streets = str(opts.get("streets") or "").strip() or "city,autobahn,land"
         fid = sm.add_charging(opts["_sm_vehicle"], opts["_sm_tank"], session,
-                              opts["price_per_kwh"], tz, attributes=attrs)
+                              opts["price_per_kwh"], tz, attributes=attrs, streets=streets)
         state.setdefault("uploaded", []).append(key)
         save_state(state)
         log(f"Spritmonitor: Ladevorgang gespeichert (id={fid}, {session['kwh']:.2f} kWh)")

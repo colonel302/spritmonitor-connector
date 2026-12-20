@@ -1,10 +1,12 @@
 # Changelog — HA App (spritmonitor-connector)
 
-## v0.1.24
+## v0.1.25
 
-- Backfill-Sessions werden jetzt zusaetzlich in die GUI-Sessions-Liste
-  aufgenommen (bisher: zu Spritmonitor hochgeladen, in der Web-GUI aber
-  unsichtbar — `/sessions` blieb bei Backfill leer)
+- Reifen-Automatik: `tire_type: auto` wird jetzt korrekt als Automatik-Modus
+  behandelt (fiel bisher auf Sommerreifen zurück); Automatik-Zeitraum jetzt
+  **Oktober–April = Winterreifen**
+- Neu: Parameter `streets` (Standard `city,autobahn,land`) — Straßentypen
+  werden an Spritmonitor übertragen
 
 ---
 

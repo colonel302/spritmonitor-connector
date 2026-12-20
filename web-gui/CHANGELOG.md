@@ -1,9 +1,11 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
-## v0.1.25
+## v0.1.26
 
-- Header komplett neu gebaut: Bild + Kennzeichen links, Modell + Specs rechts
-- Kennzeichen-SVG wie vor zwei Versionen (inline-flex, Höhe 26px aus CSS)
+- Link: Fahrzeug-Header → Spritmonitor-Fahrzeugseite
+- Button „Auf Spritmonitor" auf jeder Session-Karte (Spritmonitor bietet
+  keine Deep-Links auf einzelne Einträge; Einträge stehen auf der
+  Fahrzeugseite, neueste zuerst)
 
 ---
 
