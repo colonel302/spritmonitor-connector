@@ -3,13 +3,15 @@
 ## v0.1.26
 
 - **Neuer Ablauf:** Ladeeinträge werden nicht mehr automatisch mit
-  SOC-Schätzung hochgeladen, sondern erst wenn du in der Web-GUI die
-  echten Werte (kWh + Preis) einträgst — die API kennt kein Update,
-  ein Eintrag kann nur einmalig mit finalen Werten erstellt werden
-- Neue Option `auto_upload` (Standard: aus): alter Auto-Upload mit
-  Schätzung wieder aktivierbar
-- API: `upload_session`-Kommando + `/command_result`-Endpoint;
-  Hauptloop reagiert auf Kommandos sofort (statt bis zu 60 s Wartezeit)
+  SOC-Schätzung hochgeladen. Die Erstellung erfolgt stattdessen
+  einmalig mit finalen Werten (kWh + Preis) aus der Web-GUI —
+  die Spritmonitor-API kennt kein Update, bestehende Einträge lassen
+  sich daher nicht nachträglich korrigieren
+- Neue Option `auto_upload` (Standard: aus): automatischer Upload mit
+  SOC-Schätzung wieder aktivierbar
+- API: `upload_session`-Kommando und `/command_result`-Endpoint;
+  der Hauptloop verarbeitet Kommandos jetzt sofort statt mit bis zu
+  60 s Verzögerung
 
 ---
 

@@ -2,10 +2,12 @@
 
 ## v0.1.27
 
-- Session-Karten: Formular für ECHTE Werte (kWh + Preis + Notiz) —
-  Submit erstellt den Spritmonitor-Eintrag mit diesen finalen Werten
-- Upload wartet auf das Connector-Ergebnis und meldet Erfolg/Fehler
-  (Polling über `/command_result`,Nonce-Abgleich)
+- Session-Karten: Formular für die tatsächlichen Lade-Werte
+  (kWh, Preis, Notiz); das Übertragen erstellt den Spritmonitor-
+  Eintrag mit diesen finalen Werten
+- Das Übertragen wartet auf das Connector-Ergebnis und meldet
+  Erfolg oder Fehler (Polling über `/command_result`,
+  Nonce-Abgleich)
 
 ---
 
