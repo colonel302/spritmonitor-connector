@@ -212,6 +212,7 @@ def build_attributes(opts: dict, session_end: datetime) -> str:
             Manuell ueberschreibbar via opts["tire_type"] (winter|summer|allseason).
     Fahrstil: Standard "normal", manuell ueberschreibbar via opts["driving_style"].
     Klima:    Standard an ("ac"), manuell aenderbar via opts["climate_on"] (bool).
+    Heizung:  auto (Standard) = Wintermonate Oktober-April an; manuell on|off.
     """
     parts = []
 
@@ -233,6 +234,15 @@ def build_attributes(opts: dict, session_end: datetime) -> str:
     # Klima (Standard: an)
     if opts.get("climate_on", True):
         parts.append("ac")
+
+    # Standheizung (auto: Oktober-April an, manuell on|off)
+    heating = str(opts.get("heating") or "auto").strip().lower()
+    if heating == "auto":
+        heating_on = session_end.month in (10, 11, 12, 1, 2, 3, 4)
+    else:
+        heating_on = heating == "on"
+    if heating_on:
+        parts.append("heating")
 
     return ",".join(parts)
 
@@ -402,7 +412,8 @@ class SpritmonitorClient:
 
     def add_charging(self, vehicle_id: int, tank_id: int, session: dict, price_per_kwh: float,
                      tz: ZoneInfo, attributes: str = "", streets: str = "",
-                     quantity: float | None = None, price: float | None = None) -> int:
+                     quantity: float | None = None, price: float | None = None,
+                     stationname: str = "", location: str = "") -> int:
         end_dt = datetime.fromisoformat(session["end_time"]).astimezone(tz)
         # AC/DC automatisch erkennen: Spitzenleistung > 30 kW = DC (Schnellader).
         # 30 kW waehlt, damit ein 22-kW-AC-Lader (Drehstrom) als AC gilt und
@@ -425,9 +436,11 @@ class SpritmonitorClient:
             "charging_power": round(session["avg_power_kw"], 1),
             "charging_duration": round(session["duration_minutes"]),
             "charge_info": f"{current_type},source_vehicle",
-            "stationname": "Home",
+            "stationname": stationname or "Home",
             "clientid": session["clientid"],
         }
+        if location:
+            params["location"] = location
         if attributes:
             params["attributes"] = attributes
         if streets:
@@ -982,7 +995,8 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
                 streets = str(opts.get("streets") or "").strip() or "city,autobahn,land"
                 fid = sm.add_charging(opts["_sm_vehicle"], opts["_sm_tank"], session,
                                       0.0, tz, attributes=attrs, streets=streets,
-                                      quantity=kwh, price=price)
+                                      quantity=kwh, price=price,
+                                      stationname=str(cmd.get("stationname", "")))
                 session["status"] = "uploaded"
                 session["kwh"] = kwh
                 session["total_cost"] = price

@@ -1,17 +1,12 @@
 # Changelog — HA App (spritmonitor-connector)
 
-## v0.1.26
+## v0.1.27
 
-- **Neuer Ablauf:** Ladeeinträge werden nicht mehr automatisch mit
-  SOC-Schätzung hochgeladen. Die Erstellung erfolgt stattdessen
-  einmalig mit finalen Werten (kWh + Preis) aus der Web-GUI —
-  die Spritmonitor-API kennt kein Update, bestehende Einträge lassen
-  sich daher nicht nachträglich korrigieren
-- Neue Option `auto_upload` (Standard: aus): automatischer Upload mit
-  SOC-Schätzung wieder aktivierbar
-- API: `upload_session`-Kommando und `/command_result`-Endpoint;
-  der Hauptloop verarbeitet Kommandos jetzt sofort statt mit bis zu
-  60 s Verzögerung
+- Standheizung als Extra: im Automatik-Modus (Standard) wird in den
+  Wintermonaten Oktober–April das Attribut `heating` übertragen;
+  manuell steuerbar über die Option `heating` (on|off)
+- Ladesäule/Anbieter: `stationname` kann pro Eintrag übergeben werden
+  (Standard weiterhin „Home"); optional wird `location` mitgesendet
 
 ---
 

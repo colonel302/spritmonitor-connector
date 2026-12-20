@@ -1,13 +1,9 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
-## v0.1.27
+## v0.1.28
 
-- Session-Karten: Formular für die tatsächlichen Lade-Werte
-  (kWh, Preis, Notiz); das Übertragen erstellt den Spritmonitor-
-  Eintrag mit diesen finalen Werten
-- Das Übertragen wartet auf das Connector-Ergebnis und meldet
-  Erfolg oder Fehler (Polling über `/command_result`,
-  Nonce-Abgleich)
+- Upload-Formular: Feld „Anbieter / Ladesäule" (`stationname`) — der
+  Wert wird auf dem Spritmonitor-Eintrag hinterlegt
 
 ---
 

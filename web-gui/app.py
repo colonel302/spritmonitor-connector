@@ -144,6 +144,7 @@ def upload_session(session_id):
     kwh = float(request.form.get("kwh", 0) or 0)
     price = float(request.form.get("price", 0) or 0)
     note = request.form.get("note", "")
+    stationname = request.form.get("stationname", "")
     nonce = uuid.uuid4().hex
     result = api_request("/command", method="POST", payload={
         "action": "upload_session",
@@ -151,6 +152,7 @@ def upload_session(session_id):
         "kwh": kwh,
         "price": price,
         "note": note,
+        "stationname": stationname,
         "nonce": nonce,
     })
     if result.get("status") != "queued":
