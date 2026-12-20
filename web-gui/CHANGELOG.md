@@ -1,9 +1,12 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
-## v0.1.31
+## v0.1.32
 
-- Hinweis im Upload-Formular unterscheidet jetzt „gemessene Energie
-  (Sensor)" von „SOC-Schaetzung" (Feld `measured` der Session)
+- Status-Farbschema: gruen = uploaded, blau = nicht gesendet,
+  gelb = fehlende Daten, rot = Fehler (Badges und Donut-Chart)
+- Donut-Farben werden namesbasiert zugeordnet (vorher positional —
+  bei abweichender Statusreihenfolge vertauschte Farben)
+- Deutsche Status-Labels im Chart und auf den Badges
 
 ---
 

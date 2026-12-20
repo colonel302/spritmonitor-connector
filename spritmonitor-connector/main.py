@@ -711,6 +711,7 @@ def run_history_backfill(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zo
                     f"{end_ts.astimezone(tz).strftime('%H:%M')})")
             except (RuntimeError, urllib.error.URLError, OSError, json.JSONDecodeError,
                     KeyError, ValueError) as err:
+                session["status"] = "error"
                 log(f"WARNING: Backfill-Upload fehlgeschlagen fuer {key}: {err}")
         _remember_session_for_gui(state, session)
         save_state(state)
@@ -830,8 +831,10 @@ def upload_session(opts: dict, state: dict, sm: SpritmonitorClient, tz: ZoneInfo
         log(f"Spritmonitor: Ladevorgang gespeichert (id={fid}, {session['kwh']:.2f} kWh)")
     except (RuntimeError, urllib.error.URLError, OSError, json.JSONDecodeError,
             KeyError, ValueError) as err:
+        session["status"] = "error"
+        save_state(state)
         log(f"WARNING: Spritmonitor-Upload fehlgeschlagen: {err} "
-            f"(clientid={session['clientid']}, Retry im naechsten Lauf)")
+            f"(clientid={session['clientid']}, Status=error)")
 
 
 # --------------------------------------------------------------------------
@@ -1053,6 +1056,8 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
                 result = {"status": "uploaded", "id": fid}
             except (RuntimeError, urllib.error.URLError, OSError, json.JSONDecodeError,
                     KeyError, ValueError) as err:
+                session["status"] = "error"
+                save_state(state)
                 result = {"status": "error", "message": str(err)}
     else:
         result["status"] = "error"
