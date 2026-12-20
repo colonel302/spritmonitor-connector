@@ -8,4 +8,4 @@
 
 ---
 
-📜 **Ältere Versionen:** [GitHub Releases](https://github.com/colonel302/spritmonitor-connector/releases)
+📜 **Frühere Stände:** [Git-Historie auf main](https://github.com/colonel302/spritmonitor-connector/commits/main)
