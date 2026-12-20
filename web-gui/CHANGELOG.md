@@ -1,10 +1,12 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
-## v0.1.29
+## v0.1.30
 
-- Session-Dauer wird in Stunden + Minuten mit Sekunden in Klammern
-  angezeigt (z. B. „2 h 25 min (44 s)"); an Spritmonitor wird weiterhin
-  die ganzzahlige Minutenangabe (`charging_duration`) uebergeben
+- Durchschnittskosten pro kWh: neue KPI-Karte „Ø €/kWh"
+  (Gesamtkosten ÷ GesamtkWh) sowie pro Session in der
+  Kostenanzeige („· Ø 0,391 €/kWh")
+- KPI-Zeile bricht jetzt responsiv um (flex-wrap), um die
+  fünfte Karte aufnehmen zu können
 
 ---
 

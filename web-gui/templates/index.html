@@ -132,8 +132,8 @@
         .chart-panel { height: 340px; display: flex; flex-direction: column; }
         .chart-container { position: relative; flex: 1; min-height: 0; }
         /* KPI-Reihe: gleiche Hoehe fuer alle Karten (auch mit Dropdown) */
-        .kpi-row { display: flex; gap: 1rem; margin-bottom: 1.5rem; }
-        .kpi-row .panel { flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 120px; }
+        .kpi-row { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; }
+        .kpi-row .panel { flex: 1 1 180px; display: flex; flex-direction: column; justify-content: center; min-height: 120px; }
         /* Reduced transparency / Kontrast */
         @media (prefers-contrast: more) {
             .glass { background: var(--bs-body-bg); backdrop-filter: none; }
@@ -262,6 +262,16 @@
                 {% endif %}
                 <div class="kpi-slot kpi-slot-label">Ø kWh / Session</div>
             </div>
+            <div class="panel kpi-card">
+                <div class="kpi-slot kpi-slot-top">&nbsp;</div>
+                <div class="kpi-slot kpi-slot-icon"><i class="bi bi-currency-exchange text-success"></i></div>
+                {% if total_kwh > 0 and total_cost > 0 %}
+                  <div class="kpi-slot kpi-slot-value">{{ '%.3f' | format(total_cost / total_kwh) }} €</div>
+                {% else %}
+                  <div class="kpi-slot kpi-slot-value">—</div>
+                {% endif %}
+                <div class="kpi-slot kpi-slot-label">Ø €/kWh</div>
+            </div>
         </div>
 
         <!-- Charts (nur wenn Sessions vorhanden) — beide Panels exakt gleich hoch -->
@@ -352,6 +362,9 @@
                         {% if session.total_cost %}
                           <p class="mb-2 fs-5 fw-bold text-success">
                             <i class="bi bi-currency-euro"></i> {{ '%.2f'|format(session.total_cost) }} €
+                            {% if session.kwh and session.kwh > 0 %}
+                              <span class="fs-6 fw-normal text-body-secondary">· Ø {{ '%.3f'|format(session.total_cost / session.kwh) }} €/kWh</span>
+                            {% endif %}
                           </p>
                         {% endif %}
                         {% if session.note %}
