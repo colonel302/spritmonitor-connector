@@ -1,0 +1,485 @@
+# Changelog-Archiv — spritmonitor-connector
+
+Dieses Archiv sammelt die Changelog-Einträge aller älteren Versionen
+(rekonstruiert aus der Git-Historie). Die **aktuelle** Version steht pro
+Komponente in ihrer CHANGELOG.md; die komplette Historie lebt zusätzlich
+in den Commits auf main.
+
+---
+
+## HA App (spritmonitor-connector)
+
+### v0.1.28
+
+- Gemessene Energie: neue Option `energy_entity` (zaehlender kWh-Sensor,
+  z. B. mbapi2020 „Ingesamt geladene Energie"). Pro Session wird das
+  Sensor-Delta als gemessene Ladeenergie verwendet; fehlt der Sensor
+  oder das Delta (z. B. Sensor-Reset), faellt der Wert auf die
+  SOC-Schaetzung zurueck
+- Live-Sessions merken den Sensorwert beim Start; der Backfill wertet
+  die Sensor-Historie pro Session-Fenster aus
+
+### v0.1.27
+
+- Standheizung als Extra: im Automatik-Modus (Standard) wird in den
+  Wintermonaten Oktober–April das Attribut `heating` übertragen;
+  manuell steuerbar über die Option `heating` (on|off)
+- Ladesäule/Anbieter: `stationname` kann pro Eintrag übergeben werden
+  (Standard weiterhin „Home"); optional wird `location` mitgesendet
+
+### v0.1.26
+
+- **Neuer Ablauf:** Ladeeinträge werden nicht mehr automatisch mit
+  SOC-Schätzung hochgeladen. Die Erstellung erfolgt stattdessen
+  einmalig mit finalen Werten (kWh + Preis) aus der Web-GUI —
+  die Spritmonitor-API kennt kein Update, bestehende Einträge lassen
+  sich daher nicht nachträglich korrigieren
+- Neue Option `auto_upload` (Standard: aus): automatischer Upload mit
+  SOC-Schätzung wieder aktivierbar
+- API: `upload_session`-Kommando und `/command_result`-Endpoint;
+  der Hauptloop verarbeitet Kommandos jetzt sofort statt mit bis zu
+  60 s Verzögerung
+
+### v0.1.25
+
+- Reifen-Automatik: `tire_type: auto` wird jetzt korrekt als Automatik-Modus
+  behandelt (fiel bisher auf Sommerreifen zurück); Automatik-Zeitraum jetzt
+  **Oktober–April = Winterreifen**
+- Neu: Parameter `streets` (Standard `city,autobahn,land`) — Straßentypen
+  werden an Spritmonitor übertragen
+
+### v0.1.24
+
+- Backfill-Sessions werden jetzt zusaetzlich in die GUI-Sessions-Liste
+  aufgenommen (bisher: zu Spritmonitor hochgeladen, in der Web-GUI aber
+  unsichtbar — `/sessions` blieb bei Backfill leer)
+
+### v0.1.23
+
+- Backfill-Fix: SOC/Odometer werden jetzt in BEIDEN Richtungen
+  gesucht. Vorher: Wenn der SOC-Sensor Sekunden vor Session-Ende
+  letztmalig aktualisierte (häufig bei Ladeende), wurde die
+  Session mit „ohne SOC-Daten" verworfen — statt hochgeladen zu
+  werden (Fallback: letzter Sample VOR dem Session-Ende)
+
+### v0.1.22
+
+- 404-Handling: fehlende Entities werden nur EINMAL pro Entity mit
+  klarem Hinweis gemeldet (ID geaendert? Optionen pruefen) statt
+  Log-Flut jede Minute
+
+### v0.1.21
+
+- Diagnose-Endpoint /diagnose: meldet genau, was die Recorder-Historie
+  fuer einen Zeitraum zurueckgibt (Samples, Zeitspanne, Max/Wert)
+
+### v0.1.20
+
+- AC/DC-Schwelle von 15 auf 30 kW erhoeht:
+  22-kW-AC-Lader (Drehstrom) wird jetzt korrekt als AC erkannt
+
+### v0.1.19
+
+- AC/DC-Erkennung: charge_info wird automatisch gesetzt
+  (Spitzenleistung > 15 kW = dc, sonst ac)
+
+### v0.1.18
+
+- attributes-Feld: Reifenart (auto: Okt-Mrz=Winter, Apr-Sep=Sommer; manuell: tire_type),
+  Fahrstil (Standard normal; manuell: driving_style), Klima (Standard an; manuell: climate_on)
+
+### v0.1.17
+
+- /vehicle-Endpoint: tachometer + trip aus vehicles.json (tripsum)
+
+### v0.1.16
+
+- /vehicle-Endpoint liefert jetzt auch 'config' (getconfig.json:
+  Fahrzeugart, Kraftstoff, Modellname, Getriebe, Baujahr, Leistung, Batterie)
+
+### v0.1.15
+
+- Bild-URL: Fallback auf https://www.spritmonitor.de/pics/vehicle/{id}.jpg
+- /vehicle-Endpoint liefert jetzt auch make + model
+
+### v0.1.14
+
+- Fahrzeugname: nutzt jetzt 'sign' (Kennzeichen) statt 'name' — vehicles.json liefert make/model/sign
+- Bild: prueft image_url, image, picture
+
+### v0.1.13
+
+- Bugfix: NameError 'opts is not defined' in resolve_vehicle_tank
+  (Fahrzeugdaten werden jetzt ueber self.vehicle_name/image gespeichert)
+
+### v0.1.12
+
+- /vehicle-Endpoint: Fahrzeugdaten (Name/Kennzeichen/Bild) fuer Web-GUI
+- resolve_vehicle_tank merkt sich Name + Bild des Fahrzeugs
+
+### v0.1.11
+
+- ports: 8091/tcp exponiert — API von aussen erreichbar (fuer Web-GUI auf anderem Server)
+
+### v0.1.10
+
+- Web-GUI: Port-Doku korrigiert (8091 statt 8090), API-Kommentar praezisiert
+- Versionierung getrennt: HA-App und Web-GUI haben eigene VERSION-Dateien
+
+### v0.1.9
+
+- run.sh: Shebang zurueck auf #!/bin/sh (python:alpine hat kein bashio/with-contenv)
+  (behebt 'exec /run.sh: no such file or directory')
+
+### v0.1.8
+
+- run.sh: LF-Zeilenenden erzwungen (.gitattributes + normalisiert)
+  (behebt 'exec /run.sh: no such file or directory')
+
+### v0.1.7
+
+- Dockerfile: run.sh mit LF-Zeilenenden (sed 's/\r\$//') — behebt 'exec /run.sh: no such file or directory'
+
+### v0.1.6
+
+- run.sh: mit-contenv bashio — SUPERVISOR_TOKEN wird jetzt korrekt geerbt
+  (behebt 'Not permitted API access' / HTTP 401 beim Sensor-Zugriff)
+
+### v0.1.5
+
+- homeassistant_api: true — Add-on darf jetzt auf die HA-Core-API zugreifen
+  (behebt HTTP 401 beim Auslesen der Sensoren)
+
+### v0.1.4
+
+- Bugfix: Tanks werden jetzt ueber /vehicle/{id}/tanks.json geholt
+  (vehicles.json liefert sie nicht immer — IndexError behoben)
+
+### v0.1.3
+
+- Bugfix: IndexError wenn Fahrzeug keine Tanks hat — jetzt klare Fehlermeldung
+
+### v0.1.2
+
+- Bugfix: resolve_vehicle_tank behandelt jetzt List- und Dict-Antworten der API
+- Top-Level-Fehlerfänger mit Traceback-Ausgabe im Log
+- Token-Fehlermeldung praezisiert (nur sm_bearer_token fehlt)
+
+### v0.1.1
+
+- ANLEITUNG.md: vollstaendige Konfigurationsreferenz (alle Optionen mit Pflicht/Standard/Beschreibung)
+- App-Terminologie (Apps statt Add-ons)
+- history_start/history_end: Schema-Korrektur (str? statt date? — Supervisor akzeptiert date nicht)
+
+### v0.1.0
+
+Erstes Release:
+
+- Ladesessions aus MB2020 -> Spritmonitor (kWh, km-Stand, SOC, Leistung, Dauer)
+- Historischer Backfill fuer frei waehlbaren Zeitraum
+- Token direkt in den App-Optionen eintragbar (`sm_bearer_token`; der
+  offizielle Community-App-Token ist vorkonfiguriert)
+- Secrets-Datei als Alternative (hat Vorrang, falls vorhanden)
+- Web-GUI zur Session-Verwaltung (Gesamtbetrag nachtragen, loeschen, Sync)
+- HTTP-API auf Port 8091 (`api_port` / `api_token`)
+- Manuelle Kosteneintraege via `costs.json` (costnote API)
+
+---
+
+## Web-GUI (spritmonitor-gui)
+
+### v0.1.32
+
+- Status-Farbschema: gruen = uploaded, blau = nicht gesendet,
+  gelb = fehlende Daten, rot = Fehler (Badges und Donut-Chart)
+- Donut-Farben werden namesbasiert zugeordnet (vorher positional —
+  bei abweichender Statusreihenfolge vertauschte Farben)
+- Deutsche Status-Labels im Chart und auf den Badges
+
+### v0.1.31
+
+- Hinweis im Upload-Formular unterscheidet jetzt „gemessene Energie
+  (Sensor)" von „SOC-Schaetzung" (Feld `measured` der Session)
+
+### v0.1.30
+
+- Durchschnittskosten pro kWh: neue KPI-Karte „Ø €/kWh"
+  (Gesamtkosten ÷ GesamtkWh) sowie pro Session in der
+  Kostenanzeige („· Ø 0,391 €/kWh")
+- KPI-Zeile bricht jetzt responsiv um (flex-wrap), um die
+  fünfte Karte aufnehmen zu können
+
+### v0.1.29
+
+- Session-Dauer wird in Stunden + Minuten mit Sekunden in Klammern
+  angezeigt (z. B. „2 h 25 min (44 s)"); an Spritmonitor wird weiterhin
+  die ganzzahlige Minutenangabe (`charging_duration`) uebergeben
+
+### v0.1.28
+
+- Upload-Formular: Feld „Anbieter / Ladesäule" (`stationname`) — der
+  Wert wird auf dem Spritmonitor-Eintrag hinterlegt
+
+### v0.1.27
+
+- Session-Karten: Formular für die tatsächlichen Lade-Werte
+  (kWh, Preis, Notiz); das Übertragen erstellt den Spritmonitor-
+  Eintrag mit diesen finalen Werten
+- Das Übertragen wartet auf das Connector-Ergebnis und meldet
+  Erfolg oder Fehler (Polling über `/command_result`,
+  Nonce-Abgleich)
+
+### v0.1.26
+
+- Link: Fahrzeug-Header → Spritmonitor-Fahrzeugseite
+- Button „Auf Spritmonitor" auf jeder Session-Karte (Spritmonitor bietet
+  keine Deep-Links auf einzelne Einträge; Einträge stehen auf der
+  Fahrzeugseite, neueste zuerst)
+
+### v0.1.25
+
+- Header komplett neu gebaut: Bild + Kennzeichen links, Modell + Specs rechts
+- Kennzeichen-SVG wie vor zwei Versionen (inline-flex, Höhe 26px aus CSS)
+
+### v0.1.24
+
+- Kennzeichen: inline height 26px Fix (war 4px due to flex-stretch)
+
+### v0.1.23
+
+- Kennzeichen: eigene Spalte unter dem Profilbild (vehicle-image-column)
+
+### v0.1.22
+
+- Kennzeichen unter das Profilbild verschoben
+
+### v0.1.21
+
+- KPI-Reihe: row-gap 0 + feste Slot-Hoehe — Werte exakt in einer Linie
+
+### v0.1.20
+
+- KPI-Reihe: Grid-Zeilenhoehe angepasst (36/30/48/22px) + min-height 150px
+  Alle Werte/Symbole/Untertitel exakt in einer Linie
+
+### v0.1.19
+
+- Profilbild: min-height 100% (fillt Header-Hoehe)
+- Tacho + Strecke zu Basisdaten hinzugefuegt
+
+### v0.1.18
+
+- Kennzeichen: width auto (weisse Pixel hinter 33E behoben)
+
+### v0.1.17
+
+- Footer-Version dynamisch aus VERSION-Datei (app.py get_version())
+
+### v0.1.16
+
+- Kennzeichen: SVG flex-shrink 0 (weisse Pixel Fix)
+
+### v0.1.15
+
+- Kennzeichen: SVG-Hoehe fest 22px (nicht mehr 100% — border-box Fix)
+  behebt weisse Pixel ueber/unter dem blauen Streifen
+
+### v0.1.14
+
+- KPI-Reihe: Grid-Layout mit festen Zeilenhoehe — Dropdown, Symbol, Wert und
+  Untertitel aller Karten auf identischer Hoehe (in einer Linie)
+
+### v0.1.13
+
+- Kennzeichen: SVG height 100% (weisse Pixel behoben)
+- Dropdown UBER dem € Symbol (nicht darunter)
+- KPI-Karten: justify-content center + gap (Werte in einer Linie)
+
+### v0.1.12
+
+- Kennzeichen: SVG display block fix (weisse Pixel ueber blauem Teil behoben)
+
+### v0.1.11
+
+- Dropdown unter dem € Symbol (nicht mehr daneben)
+- KPI-Karten: Werte/Symbole/Untertitel in einer Linie (flexbox mit space-between)
+
+### v0.1.10
+
+Zusammenfassung aller Aenderungen seit v0.1.9:
+
+- **Kennzeichen:** Exakter SVG-Quelltext von spritmonitor.de (26px Hoehe, 113px Breite,
+  mit trans.png Trennbildern und SVG-Pfaden fuer die Buchstaben)
+- **Profilbild:** Füllt die volle Header-Höhe (height 100%, object-fit cover)
+- **KPI-Reihe:** Alle Karten gleiche Hoehe (Flexbox mit min-height, unabhaengig vom Dropdown)
+- **Charts:** Beide Panels exakt gleich hoch (fixe 340px)
+- **Getriebe/Leistung:** Rechts im blauen Header-Feld
+- **Dark Mode:** Toggle mit localStorage, Chart-Anpassung
+- **Datumsfelder:** datetime-local mit Kalenderauswahl + "Heute"-Button
+- **Kosten-Filter:** Dropdown Gesamt/Jahr
+
+### v0.3.9
+
+- Kennzeichen: 26px Hoehe, 113px Breite (wie spritmonitor.de)
+- Profilbild: height 100% + object-fit cover (fillt Header-Hoehe)
+
+### v0.3.8
+
+- Kennzeichen: Exakter SVG-Quelltext von spritmonitor.de (mit trans.png Trennbildern)
+- Profilbild: width auto + max-width 200px (dynamische Hoehe via align-self stretch)
+
+### v0.3.7
+
+- Kennzeichen: SVG-basiert wie spritmonitor.de (22px Hoehe, 105px Breite)
+- Profilbild: height auto + align-self stretch (fillt Header-Hoehe)
+- KPI-Reihe: alle Karten gleiche Hoehe (flexbox mit min-height)
+
+### v0.3.6
+
+- Kennzeichen: 26px Hoehe, 14.4px Schrift — exakt wie auf spritmonitor.de
+- Arial Font statt Arial Narrow
+
+### v0.3.5
+
+- Kennzeichen: 52px Hoehe, 1.3rem Schrift — gleiche Groesse wie auf spritmonitor.de
+
+### v0.3.4
+
+- Profilbild: füllt die volle Header-Höhe (align-self stretch, object-fit cover)
+- Kennzeichen: 64px Hoehe, echte EU-Proportionen (520x110mm Ratio)
+- Charts: beide Panels exakt gleich hoch (fixe 340px, unabhaengig vom Dropdown)
+
+### v0.3.3
+
+- Kennzeichen: width auto + flex-shrink 0 (nicht mehr gestreckt)
+- vehicle-info: align-items flex-start
+
+### v0.3.2
+
+- Kennzeichen: width fit-content (nicht mehr gestreckt)
+- Schrift 1.8rem, padding erhoeht
+
+### v0.3.1
+
+- Kennzeichen: 140px Hoehe, groessere Schrift (1.8rem)
+- Profilbild: 140px Hoehe (gleiches Mass wie Kennzeichen)
+- Getriebe/Leistung: linksbuendig neben Kennzeichen (nicht rechts)
+- Layout: besseres Spacing
+
+### v0.3.0
+
+- Kennzeichen: Hoehe 110px (wie Bild), groessere Schrift
+- Profilbild: 110px Hoehe (gleiches Mass wie Kennzeichen)
+- Getriebe + Leistung rechts im blauen Feld
+- Charts: gleiche Hoehe durch h-100
+
+### v0.2.9
+
+- Fahrzeug-Header zeigt jetzt Basisdaten (Fahrzeugart, Kraftstoff, Modellname,
+  Getriebe, Baujahr, Leistung, Batterie, Verbrauch) aus getconfig.json
+
+### v0.2.8
+
+- Kennzeichen: Custom CSS mit EU-Ratio (520x110mm ~ 4.7:1)
+  - Hoere 2.4rem, schmalere EU-Leiste
+  - Nicht mehr kennzeichencss Library (Proportionen passten nicht)
+
+### v0.2.7
+
+- Profilbild groesser (110px statt 76px)
+- Charts gleiche Hoehe (align-items-stretch + flex-grow)
+
+### v0.2.6
+
+- Kennzeichen: Groesse auf 'md' (standard) geaendert — passt besser zum Header
+
+### v0.2.5
+
+- Kennzeichen: Wechsel auf 'kennzeichencss' Library (wie bei Spritmonitor)
+  - EU-Streifen mit Landeskuerzel + Pruefplakette
+  - Korrekte Typografie und Abstaende
+
+### v0.2.4
+
+- Kennzeichen im Spritmonitor-Look: EU-Streifen mit 'D' + gelben Sternen
+  statt einfachem Text
+
+### v0.2.3
+
+- Auto-Bild: Template leitet URL direkt aus vehicle.id ab
+  (Fallback wenn Connector image_url nicht liefert)
+
+### v0.2.2
+
+- Kosten-KPI: Dropdown 'Gesamt' oder nach Jahr filtern
+- Jahr-Auswahl aus verfuegbaren Session-Jahren
+- Auto-Bild: Fallback auf favicon.png wenn URL nicht laedt
+
+### v0.2.1
+
+- Bugfix: Jinja2 sum() mit default-Parameter nicht unterstuetzt
+  (map+select+sum statt sum(attribute=..., default=...))
+
+### v0.2.0
+
+- Glassmorphism-Redesign: Glas-Navigation + Sync-Karte, deckende Daten-Panels
+- KPI-Reihe: kWh gesamt, Kosten gesamt, Ladevoergaenge, Ø kWh/Session
+- Charts (Chart.js): Balkendiagramm kWh pro Ladevorgang + Donut Status-Verteilung
+- Dark Mode mit Chart-Anpassung
+- prefers-contrast: more Fallback
+
+### v0.1.6
+
+- Favicon: unser Connector-Icon als favicon.png
+- Dockerfile: static/ Ordner wird jetzt mit kopiert
+
+### v0.1.5
+
+- Fahrzeug-Header zeigt jetzt make + model unter dem Namen
+
+### v0.1.4
+
+- Fahrzeug-Header: onerror-Fallback wenn Bild nicht laedt
+- Besseres Platzhalter-Icon wenn kein Bild vorhanden
+
+### v0.1.3
+
+- Modernes UI-Redesign (Bootstrap 5.3, Karten, Icons)
+- Dark Mode mit Toggle (localStorage)
+- Datumsfelder: datetime-local (Kalenderauswahl) + 'Heute'-Button
+- Fahrzeugdaten (Name/Kennzeichen/Bild) ueber /vehicle-Endpoint
+
+### v0.1.2
+
+- Zeitzone: Sessions werden jetzt in Europe/Berlin angezeigt (TIMEZONE-Variable)
+- docker-compose.yml: TIMEZONE-Variable ergaenzt
+
+### v0.1.1
+
+- docker-compose.yml: Kommentar praezisiert (CONNECTOR_URL Beispiel)
+
+### v0.1.0
+
+Erstes Release:
+
+- Session-Liste (neueste zuerst) mit Status (pending/cost_set/uploaded)
+- Gesamtbetrag pro Session nachtragen (fuer Laternenparker)
+- Sessions loeschen
+- Historischen Sync starten (Zeitraum waehlen)
+- Docker-Container mit eigenem VERSION-File
+
+### v1.0.0
+
+Erstes Release:
+
+- Session-Liste (neueste zuerst) mit Status (pending/cost_set/uploaded)
+- Gesamtbetrag pro Session nachtragen (fuer Laternenparker)
+- Sessions loeschen
+- Historischen Sync starten (Zeitraum waehlen)
+- Docker-Container mit eigenem VERSION-File
+
+---
+
+📜 **Aktuelle Versionen:** [HA App CHANGELOG](spritmonitor-connector/CHANGELOG.md) · [Web-GUI CHANGELOG](web-gui/CHANGELOG.md) · **Git-Historie:** [commits/main](https://github.com/colonel302/spritmonitor-connector/commits/main)
+
+
