@@ -6,7 +6,7 @@ description: >-
   historischer Sessions fuer einen frei waehlbaren Zeitraum.
 url: "https://github.com/colonel302/spritmonitor-connector"
 slug: spritmonitor-connector
-version: "0.1.27"
+version: "0.1.28"
 stage: experimental
 docker: python:3.12-alpine
 arch:
@@ -49,6 +49,7 @@ options:
   streets: city,autobahn,land
   auto_upload: false
   heating: auto
+  energy_entity: sensor.auto_mercedes_benz_cla_klasse_insgesamt_geladene_energie
 schema:
   charging_power_entity: str
   soc_entity: str
@@ -78,3 +79,4 @@ schema:
   streets: str?
   auto_upload: bool
   heating: str?
+  energy_entity: str?

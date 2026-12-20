@@ -412,7 +412,7 @@
                                 </div>
                             </form>
                               <p class="small text-body-secondary mb-2">
-                                Vorbefüllt mit SOC-Schätzung{% if session.start_soc is not none and session.end_soc is not none %} ({{ session.start_soc }} → {{ session.end_soc }} %){% endif %} —
+                                {% if session.measured %}Vorbefüllt mit gemessener Energie (Sensor){% else %}Vorbefüllt mit SOC-Schätzung{% if session.start_soc is not none and session.end_soc is not none %} ({{ session.start_soc }} → {{ session.end_soc }} %){% endif %}{% endif %} —
                                 bitte durch die echten geladenen kWh ersetzen.
                               </p>
                             {% endif %}

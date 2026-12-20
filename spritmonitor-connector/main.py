@@ -608,10 +608,13 @@ def run_history_backfill(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zo
 
     log(f"Backfill: analysiere History von {start} bis {end} ...")
     power_eid, soc_eid, odo_eid = opts["charging_power_entity"], opts["soc_entity"], opts["odometer_entity"]
-    series = ha_history([power_eid, soc_eid, odo_eid], start, end)
+    energy_eid = str(opts.get("energy_entity") or "")
+    eids = [power_eid, soc_eid, odo_eid] + ([energy_eid] if energy_eid else [])
+    series = ha_history(eids, start, end)
     power = series.get(power_eid, [])
     soc_samples = series.get(soc_eid, [])
     odo_samples = series.get(odo_eid, [])
+    energy_samples = series.get(energy_eid, []) if energy_eid else []
     if not power:
         log("WARNING: keine Ladeleistungs-Daten im gewuenschten Zeitraum")
         return
@@ -662,10 +665,29 @@ def run_history_backfill(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zo
         if end_odo is None:
             end_odo = nearest(odo_samples, end_ts, "before")
 
+        # Gemessene Energie aus dem zaehllenden Sensor (falls vorhanden)
+        measured_kwh = None
+        if energy_samples:
+            e_start = nearest(energy_samples, start_ts, "after")
+            if e_start is None:
+                e_start = nearest(energy_samples, start_ts, "before")
+            e_end = nearest(energy_samples, end_ts, "before")
+            if e_end is None:
+                e_end = nearest(energy_samples, end_ts, "after")
+            if e_start is not None and e_end is not None:
+                delta = e_end - e_start
+                if 0.05 <= delta < 200:
+                    measured_kwh = delta
+
         session = build_session(start_ts, end_ts, start_soc, end_soc, start_odo, end_odo,
                                 raw["max_p"], avg_power, duration_min, opts)
         if session is None:
             continue
+        if measured_kwh is not None:
+            session["kwh"] = round(measured_kwh, 2)
+            session["measured"] = True
+        else:
+            session["measured"] = False
         key = session_key(session["start_time"], session["start_soc"])
         session["clientid"] = session_clientid(key)
         session["id"] = session["clientid"][:12]  # Kurz-ID fuer GUI (wie bei Live-Sessions)
@@ -701,6 +723,14 @@ def run_history_backfill(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zo
 # Live-Session-Erkennung
 # --------------------------------------------------------------------------
 
+def _energy_now(opts: dict) -> float | None:
+    """Aktueller Wert des zaehllenden Energiesensors (falls gesetzt)."""
+    eid = str(opts.get("energy_entity") or "")
+    if not eid:
+        return None
+    return to_float(ha_get_state(eid))
+
+
 def process_live(opts: dict, state: dict) -> dict | None:
     now = datetime.now(timezone.utc)
     power = to_float(ha_get_state(opts["charging_power_entity"]))
@@ -717,6 +747,7 @@ def process_live(opts: dict, state: dict) -> dict | None:
                 "start_time": now.isoformat(timespec="seconds"),
                 "start_soc": soc,
                 "start_odometer": odometer,
+                "start_energy": _energy_now(opts),
                 "max_power_kw": power,
                 "power_sum_kw_s": power * opts["poll_interval"],
                 "elapsed_s": opts["poll_interval"],
@@ -762,6 +793,18 @@ def process_live(opts: dict, state: dict) -> dict | None:
     if session_dict is None:
         log("Live-Session unter Mindestmenge oder ohne SOC — verworfen")
         return None
+    # Gemessene Energie (Sensor-Delta) geht vor der SOC-Schaetzung
+    end_energy = _energy_now(opts)
+    measured = None
+    if end_energy is not None and session.get("start_energy") is not None:
+        delta = end_energy - session["start_energy"]
+        if 0.05 <= delta < 200:
+            measured = delta
+    if measured is not None:
+        session_dict["kwh"] = round(measured, 2)
+        session_dict["measured"] = True
+    else:
+        session_dict["measured"] = False
     session_dict["clientid"] = session_clientid(
         session_key(session_dict["start_time"], session_dict["start_soc"]))
     session_dict["id"] = session_dict["clientid"][:12]  # Kurz-ID fuer die GUI

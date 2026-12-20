@@ -1,12 +1,14 @@
 # Changelog — HA App (spritmonitor-connector)
 
-## v0.1.27
+## v0.1.28
 
-- Standheizung als Extra: im Automatik-Modus (Standard) wird in den
-  Wintermonaten Oktober–April das Attribut `heating` übertragen;
-  manuell steuerbar über die Option `heating` (on|off)
-- Ladesäule/Anbieter: `stationname` kann pro Eintrag übergeben werden
-  (Standard weiterhin „Home"); optional wird `location` mitgesendet
+- Gemessene Energie: neue Option `energy_entity` (zaehlender kWh-Sensor,
+  z. B. mbapi2020 „Ingesamt geladene Energie"). Pro Session wird das
+  Sensor-Delta als gemessene Ladeenergie verwendet; fehlt der Sensor
+  oder das Delta (z. B. Sensor-Reset), faellt der Wert auf die
+  SOC-Schaetzung zurueck
+- Live-Sessions merken den Sensorwert beim Start; der Backfill wertet
+  die Sensor-Historie pro Session-Fenster aus
 
 ---
 

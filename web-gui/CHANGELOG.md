@@ -1,12 +1,9 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
-## v0.1.30
+## v0.1.31
 
-- Durchschnittskosten pro kWh: neue KPI-Karte „Ø €/kWh"
-  (Gesamtkosten ÷ GesamtkWh) sowie pro Session in der
-  Kostenanzeige („· Ø 0,391 €/kWh")
-- KPI-Zeile bricht jetzt responsiv um (flex-wrap), um die
-  fünfte Karte aufnehmen zu können
+- Hinweis im Upload-Formular unterscheidet jetzt „gemessene Energie
+  (Sensor)" von „SOC-Schaetzung" (Feld `measured` der Session)
 
 ---
 
