@@ -1,5 +1,11 @@
 # Changelog — HA App (spritmonitor-connector)
 
+## v0.1.22
+
+- 404-Handling: fehlende Entities werden nur EINMAL pro Entity mit
+  klarem Hinweis gemeldet (ID geaendert? Optionen pruefen) statt
+  Log-Flut jede Minute
+
 ## v0.1.21
 
 - Diagnose-Endpoint /diagnose: meldet genau, was die Recorder-Historie

@@ -237,6 +237,12 @@ def build_attributes(opts: dict, session_end: datetime) -> str:
 # Home-Assistant-Zugriff (Supervisor-API)
 # --------------------------------------------------------------------------
 
+# Entities, deren "nicht gefunden (404)" bereits gemeldet wurde — vermeidet
+# die Log-Flut, wenn Entity-IDs sich geaendert haben (z. B. Geraet/Entities
+# neu angelegt). Zurueckgesetzt bei jedem App-Start.
+_MISSING_ENTITIES_WARNED: set[str] = set()
+
+
 def ha_request(path: str) -> dict | list | None:
     req = urllib.request.Request(f"{HA_API}{path}",
                                  headers={"Authorization": f"Bearer {SUPERVISOR_TOKEN}"})
@@ -244,7 +250,17 @@ def ha_request(path: str) -> dict | list | None:
         with urllib.request.urlopen(req, timeout=30) as resp:
             return json.loads(resp.read().decode())
     except urllib.error.HTTPError as err:
-        log(f"WARNING: HA-API {path} -> HTTP {err.code}")
+        if err.code == 404 and path.startswith("/states/"):
+            entity = urllib.parse.unquote(path[len("/states/"):])
+            if entity not in _MISSING_ENTITIES_WARNED:
+                _MISSING_ENTITIES_WARNED.add(entity)
+                log(f"WARNING: Entity '{entity}' nicht gefunden (HTTP 404). "
+                    f"Falls sich die ID geaendert hat (z. B. Geraet/Entities neu "
+                    f"angelegt): neue ID in Home Assistant nachschlagen, in den "
+                    f"Connector-Optionen setzen und App neu starten. "
+                    f"Weitere Meldungen fuer diese Entitaet werden unterdrueckt.")
+        else:
+            log(f"WARNING: HA-API {path} -> HTTP {err.code}")
         return None
     except (urllib.error.URLError, OSError, json.JSONDecodeError) as err:
         log(f"WARNING: HA-API {path} nicht erreichbar: {err}")
