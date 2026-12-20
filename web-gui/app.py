@@ -22,6 +22,13 @@ from flask import Flask, render_template, request, redirect, url_for, flash
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "change-me-in-production")
 
+
+@app.after_request
+def no_store(resp):
+    """Verhindert veraltete zwischengespeicherte Seiten nach Deployments."""
+    resp.headers["Cache-Control"] = "no-store, max-age=0"
+    return resp
+
 # Zeitzone fuer die Anzeige (Standard: Europe/Berlin)
 TIMEZONE = os.environ.get("TIMEZONE", "Europe/Berlin")
 try:
