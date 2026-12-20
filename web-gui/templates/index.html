@@ -334,8 +334,9 @@
                                 <div class="small text-body-secondary">kWh</div>
                             </div>
                             <div class="col">
-                                <div class="fs-4 fw-bold">{{ session.duration_minutes|round(0)|int }}</div>
-                                <div class="small text-body-secondary">Minuten</div>
+                                {% set d = dur_parts(session.duration_minutes) %}
+                                <div class="fs-5 fw-bold">{{ d.main }}</div>
+                                <div class="small text-body-secondary">{{ ('(' ~ d.secs ~ ')') if d.secs else 'Dauer' }}</div>
                             </div>
                             <div class="col">
                                 <div class="fs-4 fw-bold">{{ '%.1f'|format(session.avg_power_kw) }}</div>

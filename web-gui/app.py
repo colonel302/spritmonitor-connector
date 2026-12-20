@@ -38,6 +38,36 @@ def get_version() -> str:
         return "unbekannt"
 
 
+def dur_parts(minutes: float) -> dict:
+    """Zerlegt eine Dauer in Minuten fuer die GUI-Anzeige.
+
+    Liefert {'main': '2 h 25 min', 'secs': '44 s'} — Sekunden leer,
+    wenn keine uebrig sind. Spritmonitor herself erhaelt unveraendert
+    die ganzzahlige Minutenangabe (charging_duration).
+    """
+    try:
+        minutes = float(minutes)
+    except (TypeError, ValueError):
+        minutes = 0.0
+    h = int(minutes // 60)
+    m = int(minutes % 60)
+    s = int(round((minutes * 60) % 60))
+    if s == 60:
+        s = 0
+        m += 1
+        if m == 60:
+            m = 0
+            h += 1
+    main: list[str] = []
+    if h:
+        main.append(f"{h} h")
+    if m or h:
+        main.append(f"{m} min")
+    if not main:
+        main.append(f"{s} s")
+    return {"main": " ".join(main), "secs": f"{s} s" if s else ""}
+
+
 def to_local(iso_str: str) -> str:
     """Konvertiert eine ISO-Zeit (UTC oder mit Offset) in die lokale Zeitzone."""
     if not iso_str:
@@ -110,7 +140,7 @@ def index():
 
     return render_template("index.html", sessions=sessions, now=datetime.now(TZ),
                            to_local=to_local, vehicle=vehicle, years=years,
-                           version=get_version())
+                           dur_parts=dur_parts, version=get_version())
 
 
 @app.route("/session/<session_id>/cost", methods=["POST"])

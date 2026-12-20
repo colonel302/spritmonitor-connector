@@ -1,9 +1,10 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
-## v0.1.28
+## v0.1.29
 
-- Upload-Formular: Feld „Anbieter / Ladesäule" (`stationname`) — der
-  Wert wird auf dem Spritmonitor-Eintrag hinterlegt
+- Session-Dauer wird in Stunden + Minuten mit Sekunden in Klammern
+  angezeigt (z. B. „2 h 25 min (44 s)"); an Spritmonitor wird weiterhin
+  die ganzzahlige Minutenangabe (`charging_duration`) uebergeben
 
 ---
 
