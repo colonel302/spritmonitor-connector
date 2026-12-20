@@ -71,9 +71,13 @@ DEFAULTS = {
     "costs_file": "/data/.config/costs.json",
     "api_port": 8091,
     "api_token": "",
+    "auto_upload": False,
 }
 
 PLUGGED_OUT_STATES = {"vehicle not plugged", "unplugged", "not plugged", "disconnected", "open"}
+
+# Weckt den Hauptloop sofort auf, sobald ein API-Kommando eingeht
+_CMD_EVENT = threading.Event()
 
 
 def log(msg: str) -> None:
@@ -397,21 +401,25 @@ class SpritmonitorClient:
         return vid, int(tank["id"])
 
     def add_charging(self, vehicle_id: int, tank_id: int, session: dict, price_per_kwh: float,
-                     tz: ZoneInfo, attributes: str = "", streets: str = "") -> int:
+                     tz: ZoneInfo, attributes: str = "", streets: str = "",
+                     quantity: float | None = None, price: float | None = None) -> int:
         end_dt = datetime.fromisoformat(session["end_time"]).astimezone(tz)
         # AC/DC automatisch erkennen: Spitzenleistung > 30 kW = DC (Schnellader).
         # 30 kW waehlt, damit ein 22-kW-AC-Lader (Drehstrom) als AC gilt und
         # echte DC-Schnellader (>50 kW) als DC.
         current_type = "dc" if session.get("max_power_kw", 0) > 30.0 else "ac"
+        # Echte Werte aus der Web-GUI uebersteuern die SOC-Schaetzung
+        qty = session["kwh"] if quantity is None else quantity
+        pr = round(session["kwh"] * price_per_kwh, 2) if price is None else round(price, 2)
         params = {
             "date": end_dt.strftime("%d.%m.%Y"),
             "type": "notfull",
             "odometer": round(session["end_odometer"], 1),
             "trip": round(max(0.0, session["end_odometer"] - session["start_odometer"]), 1),
-            "quantity": round(session["kwh"], 2),
+            "quantity": round(qty, 2),
             "quantityunitid": 5,       # kWh
             "fuelsortid": 19,          # Strom
-            "price": round(session["kwh"] * price_per_kwh, 2),
+            "price": pr,
             "currencyid": 0,           # EUR
             "percent": round(session["end_soc"]),
             "charging_power": round(session["avg_power_kw"], 1),
@@ -617,6 +625,8 @@ def run_history_backfill(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zo
         sessions.append(cur)
 
     uploaded = set(state.get("uploaded", []))
+    local_keys = {session_key(s.get("start_time", ""), s.get("start_soc"))
+                  for s in state.get("sessions", [])}
     uploaded_count = 0
     for raw in sessions:
         start_ts, end_ts = raw["start_ts"], raw["last_high_ts"]
@@ -646,28 +656,29 @@ def run_history_backfill(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zo
         key = session_key(session["start_time"], session["start_soc"])
         session["clientid"] = session_clientid(key)
         session["id"] = session["clientid"][:12]  # Kurz-ID fuer GUI (wie bei Live-Sessions)
-        session["status"] = "uploaded"            # Backfill-Sessions sind direkt hochgeladen
-        if key in uploaded:
-            log(f"Backfill: {key} bereits uploads uebersprungen "
-                f"({session['kwh']:.2f} kWh)")
+        session["status"] = "pending"  # echte Werte kommen aus der Web-GUI
+        if key in uploaded or key in local_keys:
             _remember_session_for_gui(state, session)
+            log(f"Backfill: {key} uebersprungen (bereits vorhanden)")
             continue
-        try:
-            attrs = build_attributes(opts, datetime.fromisoformat(session["end_time"]))
-            streets = str(opts.get("streets") or "").strip() or "city,autobahn,land"
-            fid = sm.add_charging(opts["_sm_vehicle"], opts["_sm_tank"], session,
-                                  opts["price_per_kwh"], tz, attributes=attrs, streets=streets)
-            uploaded.add(key)
-            _remember_session_for_gui(state, session)
-            state["uploaded"] = list(uploaded)
-            save_state(state)
-            uploaded_count += 1
-            log(f"Backfill: Ladevorgang gespeichert (id={fid}, {session['kwh']:.2f} kWh, "
-                f"{start_ts.astimezone(tz).strftime('%d.%m.%Y %H:%M')}–"
-                f"{end_ts.astimezone(tz).strftime('%H:%M')})")
-        except (RuntimeError, urllib.error.URLError, OSError, json.JSONDecodeError,
-                KeyError, ValueError) as err:
-            log(f"WARNING: Backfill-Upload fehlgeschlagen fuer {key}: {err}")
+        if opts.get("auto_upload"):
+            try:
+                attrs = build_attributes(opts, datetime.fromisoformat(session["end_time"]))
+                streets = str(opts.get("streets") or "").strip() or "city,autobahn,land"
+                fid = sm.add_charging(opts["_sm_vehicle"], opts["_sm_tank"], session,
+                                      opts["price_per_kwh"], tz, attributes=attrs, streets=streets)
+                session["status"] = "uploaded"
+                uploaded.add(key)
+                state["uploaded"] = list(uploaded)
+                uploaded_count += 1
+                log(f"Backfill: Ladevorgang gespeichert (id={fid}, {session['kwh']:.2f} kWh, "
+                    f"{start_ts.astimezone(tz).strftime('%d.%m.%Y %H:%M')}–"
+                    f"{end_ts.astimezone(tz).strftime('%H:%M')})")
+            except (RuntimeError, urllib.error.URLError, OSError, json.JSONDecodeError,
+                    KeyError, ValueError) as err:
+                log(f"WARNING: Backfill-Upload fehlgeschlagen fuer {key}: {err}")
+        _remember_session_for_gui(state, session)
+        save_state(state)
 
     log(f"Backfill abgeschlossen: {uploaded_count} neue(r) Ladevorgang/ves hochgeladen, "
         f"{len(sessions)} Session(s) gefunden.")
@@ -818,6 +829,13 @@ class ConnectorAPI(BaseHTTPRequestHandler):
             self._send_json(200, vehicle_info)
         elif self.path == "/health":
             self._send_json(200, {"status": "ok"})
+        elif self.path == "/command_result":
+            # Ergebnis des letzten API-Kommandos (nonce-Gleichheit fuer GUI-Polling)
+            try:
+                with open("/data/.config/api_response.json", encoding="utf-8") as fh:
+                    self._send_json(200, json.load(fh))
+            except (FileNotFoundError, json.JSONDecodeError, OSError):
+                self._send_json(200, {"status": "pending"})
         elif self.path.startswith("/diagnose"):
             # Diagnose: Was gibt die Recorder-Historien-Abfrage zurueck?
             # ?start=JJJJ-MM-TT&end=JJJJ-MM-TT (ohne Parameter: letzte 60 Tage)
@@ -869,6 +887,7 @@ class ConnectorAPI(BaseHTTPRequestHandler):
         os.makedirs(os.path.dirname(cmd_path), exist_ok=True)
         with open(cmd_path, "w", encoding="utf-8") as fh:
             json.dump(payload, fh)
+        _CMD_EVENT.set()  # Hauptloop sofort wecken
         self._send_json(202, {"status": "queued"})
 
 
@@ -905,6 +924,7 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
 
     os.remove(cmd_path)
     result: dict = {"status": "ok"}
+    nonce = cmd.get("nonce")
 
     action = cmd.get("action")
     if action == "set_cost":
@@ -939,10 +959,49 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
         else:
             result["status"] = "error"
             result["message"] = "ungueltiger Zeitraum oder kein Spritmonitor-Client"
+    elif action == "upload_session":
+        # Echte Werte (kWh, Preis) aus der Web-GUI: Der Eintrag wird JETZT
+        # erstellt — ein Update bestehender Eintraege gibt es in der API nicht.
+        session_id = cmd.get("session_id")
+        kwh = float(cmd.get("kwh", 0) or 0)
+        price = float(cmd.get("price", 0) or 0)
+        note = str(cmd.get("note", ""))
+        session = next((s for s in state.get("sessions", [])
+                        if s.get("id") == session_id), None)
+        if not sm:
+            result = {"status": "error", "message": "kein Spritmonitor-Client konfiguriert"}
+        elif session is None:
+            result = {"status": "error", "message": f"Session {session_id} nicht gefunden"}
+        elif session.get("status") == "uploaded":
+            result = {"status": "error", "message": "Session ist bereits auf Spritmonitor"}
+        elif kwh <= 0:
+            result = {"status": "error", "message": "keine gueltige kWh-Menge uebergeben"}
+        else:
+            try:
+                attrs = build_attributes(opts, datetime.fromisoformat(session["end_time"]))
+                streets = str(opts.get("streets") or "").strip() or "city,autobahn,land"
+                fid = sm.add_charging(opts["_sm_vehicle"], opts["_sm_tank"], session,
+                                      0.0, tz, attributes=attrs, streets=streets,
+                                      quantity=kwh, price=price)
+                session["status"] = "uploaded"
+                session["kwh"] = kwh
+                session["total_cost"] = price
+                if note:
+                    session["note"] = note
+                state.setdefault("uploaded", []).append(
+                    session_key(session["start_time"], session.get("start_soc")))
+                save_state(state)
+                log(f"Spritmonitor: Ladevorgang ueber GUI erstellt "
+                    f"(id={fid}, {kwh:.2f} kWh, {price:.2f} EUR)")
+                result = {"status": "uploaded", "id": fid}
+            except (RuntimeError, urllib.error.URLError, OSError, json.JSONDecodeError,
+                    KeyError, ValueError) as err:
+                result = {"status": "error", "message": str(err)}
     else:
         result["status"] = "error"
         result["message"] = f"unbekannte Aktion: {action}"
 
+    result["nonce"] = nonce
     with open(resp_path, "w", encoding="utf-8") as fh:
         json.dump(result, fh)
 
@@ -1013,14 +1072,17 @@ def main() -> None:
                     # Session in die Sessions-Liste aufnehmen (fuer GUI)
                     state.setdefault("sessions", []).append(completed)
                     save_state(state)
-                    upload_session(opts, state, sm, tz, completed)
+                    if opts.get("auto_upload"):
+                        upload_session(opts, state, sm, tz, completed)
                 # Neue Kosteneintraege in der costs-Datei nachwiegen pruefen
                 upload_costs(opts, state, sm)
-                # API-Kommandos verarbeiten (set_cost, delete_session, sync)
+                # API-Kommandos verarbeiten (set_cost, delete_session, sync, upload_session)
                 process_api_commands(state, sm, opts, tz)
             except Exception as err:  # noqa: BLE001 — Loop darf nie sterben
                 log(f"ERROR: Unerwarteter Fehler im Zyklus: {err}")
-            time.sleep(max(10, opts["poll_interval"]))
+            # Schlaf, aber sofort aufweckbar wenn ein API-Kommando eingeht
+            _CMD_EVENT.wait(timeout=max(10, opts["poll_interval"]))
+            _CMD_EVENT.clear()
     except Exception as err:  # noqa: BLE001 — Top-Level-Fang, damit der Fehler im Log erscheint
         import traceback
         log(f"FEHLER beim Start: {err}")

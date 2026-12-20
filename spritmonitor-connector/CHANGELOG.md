@@ -1,12 +1,15 @@
 # Changelog — HA App (spritmonitor-connector)
 
-## v0.1.25
+## v0.1.26
 
-- Reifen-Automatik: `tire_type: auto` wird jetzt korrekt als Automatik-Modus
-  behandelt (fiel bisher auf Sommerreifen zurück); Automatik-Zeitraum jetzt
-  **Oktober–April = Winterreifen**
-- Neu: Parameter `streets` (Standard `city,autobahn,land`) — Straßentypen
-  werden an Spritmonitor übertragen
+- **Neuer Ablauf:** Ladeeinträge werden nicht mehr automatisch mit
+  SOC-Schätzung hochgeladen, sondern erst wenn du in der Web-GUI die
+  echten Werte (kWh + Preis) einträgst — die API kennt kein Update,
+  ein Eintrag kann nur einmalig mit finalen Werten erstellt werden
+- Neue Option `auto_upload` (Standard: aus): alter Auto-Upload mit
+  Schätzung wieder aktivierbar
+- API: `upload_session`-Kommando + `/command_result`-Endpoint;
+  Hauptloop reagiert auf Kommandos sofort (statt bis zu 60 s Wartezeit)
 
 ---
 

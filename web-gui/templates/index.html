@@ -358,34 +358,45 @@
                         {% endif %}
 
                         <div class="mt-auto">
-                            <!-- Spritmonitor-Link: Fahrzeugseite (Spritmonitor bietet keine
-                                 Deep-Links auf einzelne Einträge; dort steht der Eintrag
-                                 als newest-first in der Liste) -->
-                            {% if vehicle and vehicle.id %}
-                            <a class="btn btn-sm btn-outline-secondary w-100 mb-2"
-                               href="https://www.spritmonitor.de/de/detailansicht/{{ vehicle.id }}.html"
-                               target="_blank" rel="noopener"
-                               title="Spritmonitor listet Einträge auf der Fahrzeugseite (neueste zuerst)">
+                            {% if session.status == 'uploaded' %}
+                              <!-- Bereits auf Spritmonitor: Link zur Fahrzeugseite -->
+                              {% if vehicle and vehicle.id %}
+                              <a class="btn btn-sm btn-outline-secondary w-100 mb-2"
+                                 href="https://www.spritmonitor.de/de/detailansicht/{{ vehicle.id }}.html"
+                                 target="_blank" rel="noopener"
+                                 title="Spritmonitor listet Einträge auf der Fahrzeugseite (neueste zuerst)">
                                 <i class="bi bi-box-arrow-up-right"></i> Auf Spritmonitor
-                            </a>
-                            {% endif %}
-                            <!-- Kosten setzen -->
-                            <form method="post" action="{{ url_for('set_cost', session_id=session.id) }}"
-                                  class="row g-2 mb-2">
-                                <div class="col-7">
-                                    <input type="number" step="0.01" min="0" class="form-control form-control-sm"
-                                           name="cost" placeholder="Betrag (€)" required>
+                              </a>
+                              {% endif %}
+                            {% else %}
+                              <!-- Echte Werte eintragen: Der Spritmonitor-Eintrag wird
+                                   erst HIER mit diesen finalen Werten erstellt -->
+                              <form method="post" action="{{ url_for('upload_session', session_id=session.id) }}"
+                                    class="row g-2 mb-2">
+                                <div class="col-6">
+                                    <input type="number" step="0.01" min="0.1" class="form-control form-control-sm"
+                                           name="kwh" value="{{ '%.2f'|format(session.kwh) }}" required
+                                           title="Echte geladene kWh (laut Rechnung / Ladestation)">
                                 </div>
-                                <div class="col-5">
-                                    <input type="text" class="form-control form-control-sm"
-                                           name="note" placeholder="Notiz">
+                                <div class="col-6">
+                                    <input type="number" step="0.01" min="0" class="form-control form-control-sm"
+                                           name="price" placeholder="Preis (€)" required>
                                 </div>
                                 <div class="col-12">
-                                    <button type="submit" class="btn btn-sm btn-success w-100">
-                                        <i class="bi bi-check-lg"></i> Kosten setzen
+                                    <input type="text" class="form-control form-control-sm"
+                                           name="note" placeholder="Notiz (optional)">
+                                </div>
+                                <div class="col-12">
+                                    <button type="submit" class="btn btn-sm btn-primary w-100">
+                                        <i class="bi bi-cloud-upload"></i> Mit echten Werten zu Spritmonitor
                                     </button>
                                 </div>
                             </form>
+                              <p class="small text-body-secondary mb-2">
+                                Vorbefüllt mit SOC-Schätzung{% if session.start_soc is not none and session.end_soc is not none %} ({{ session.start_soc }} → {{ session.end_soc }} %){% endif %} —
+                                bitte durch die echten geladenen kWh ersetzen.
+                              </p>
+                            {% endif %}
 
                             <!-- Loeschen -->
                             <form method="post" action="{{ url_for('delete_session', session_id=session.id) }}"

@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import json
 import os
+import time
+import uuid
 import urllib.request
 import urllib.error
 from datetime import datetime, timezone, timedelta
@@ -129,6 +131,44 @@ def set_cost(session_id):
     else:
         flash(f"Fehler: {result.get('error', 'unbekannt')}", "error")
 
+    return redirect(url_for("index"))
+
+
+@app.route("/session/<session_id>/upload", methods=["POST"])
+def upload_session(session_id):
+    """Uebertraegt eine Session mit ECHTEN Werten (kWh, Preis) zu Spritmonitor.
+
+    Der Connector erstellt den Eintrag dabei einmalig mit diesen Werten —
+    ein Update bestehender Eintraege gibt es in der API nicht.
+    """
+    kwh = float(request.form.get("kwh", 0) or 0)
+    price = float(request.form.get("price", 0) or 0)
+    note = request.form.get("note", "")
+    nonce = uuid.uuid4().hex
+    result = api_request("/command", method="POST", payload={
+        "action": "upload_session",
+        "session_id": session_id,
+        "kwh": kwh,
+        "price": price,
+        "note": note,
+        "nonce": nonce,
+    })
+    if result.get("status") != "queued":
+        flash(f"Fehler: {result.get('error', 'unbekannt')}", "error")
+        return redirect(url_for("index"))
+    # Auf das Ergebnis warten (Connector verarbeitet Kommandos jetzt sofort)
+    outcome: dict = {"status": "pending"}
+    for _ in range(20):
+        time.sleep(1)
+        outcome = api_request("/command_result")
+        if outcome.get("nonce") == nonce:
+            break
+    if outcome.get("status") == "uploaded":
+        flash(f"Session {session_id} zu Spritmonitor übertraggen: "
+              f"{kwh:.2f} kWh, {price:.2f} EUR", "success")
+    else:
+        flash(f"Übertragung fehlgeschlagen: "
+              f"{outcome.get('message', outcome.get('status', 'unbekannt'))}", "error")
     return redirect(url_for("index"))
 
 
