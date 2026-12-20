@@ -1,5 +1,13 @@
 # Changelog — HA App (spritmonitor-connector)
 
+## v0.1.23
+
+- Backfill-Fix: SOC/Odometer werden jetzt in BEIDEN Richtungen
+  gesucht. Vorher: Wenn der SOC-Sensor Sekunden vor Session-Ende
+  letztmalig aktualisierte (haeufig bei Ladeende), wurde die
+  Session mit 'ohne SOC-Daten' verworfen — statt hochgeladen zu
+  werden (Fallback: letzter Sample VOR dem Session-Ende)
+
 ## v0.1.22
 
 - 404-Handling: fehlende Entities werden nur EINMAL pro Entity mit

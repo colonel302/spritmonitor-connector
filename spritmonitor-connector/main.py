@@ -609,10 +609,22 @@ def run_history_backfill(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zo
         start_ts, end_ts = raw["start_ts"], raw["last_high_ts"]
         duration_min = max(1.0, (end_ts - start_ts).total_seconds() / 60.0)
         avg_power = raw["sum_ws"] / max(1.0, (end_ts - start_ts).total_seconds()) if (end_ts - start_ts).total_seconds() > 0 else raw["max_p"]
+        # SOC/Odometer-Samples in beide Richtungen suchen: Der Sensor kann
+        # Sekunden vor dem Session-Ende nicht mehr aktualisieren (dann findet
+        # "after" nichts) oder erst nach dem Session-Start melden (dann
+        # findet "before" nichts).
         start_soc = nearest(soc_samples, start_ts, "before")
+        if start_soc is None:
+            start_soc = nearest(soc_samples, start_ts, "after")
         end_soc = nearest(soc_samples, end_ts, "after")
+        if end_soc is None:
+            end_soc = nearest(soc_samples, end_ts, "before")
         start_odo = nearest(odo_samples, start_ts, "before")
+        if start_odo is None:
+            start_odo = nearest(odo_samples, start_ts, "after")
         end_odo = nearest(odo_samples, end_ts, "after")
+        if end_odo is None:
+            end_odo = nearest(odo_samples, end_ts, "before")
 
         session = build_session(start_ts, end_ts, start_soc, end_soc, start_odo, end_odo,
                                 raw["max_p"], avg_power, duration_min, opts)
