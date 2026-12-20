@@ -562,6 +562,17 @@ def nearest(samples: list[tuple[datetime, float | None]], ts: datetime,
 # Historischer Abgleich
 # --------------------------------------------------------------------------
 
+def _remember_session_for_gui(state: dict, session: dict) -> None:
+    """Nimmt eine Backfill-Session in die GUI-Sessions-Liste auf (dedup by ID).
+
+    Live-Sessions werden in der Hauptschleife angehaengt; Backfill-Sessions
+    waren bisher fuer die Web-GUI unsichtbar — das schliesst diese Luecke.
+    """
+    sessions = state.setdefault("sessions", [])
+    if not any(s.get("id") == session.get("id") for s in sessions):
+        sessions.append(session)
+
+
 def run_history_backfill(opts: dict, state: dict, sm: SpritmonitorClient, tz: ZoneInfo) -> None:
     start = parse_user_dt(opts["history_start"], tz)
     end = parse_user_dt(opts["history_end"], tz)
@@ -632,15 +643,19 @@ def run_history_backfill(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zo
             continue
         key = session_key(session["start_time"], session["start_soc"])
         session["clientid"] = session_clientid(key)
+        session["id"] = session["clientid"][:12]  # Kurz-ID fuer GUI (wie bei Live-Sessions)
+        session["status"] = "uploaded"            # Backfill-Sessions sind direkt hochgeladen
         if key in uploaded:
             log(f"Backfill: {key} bereits uploads uebersprungen "
                 f"({session['kwh']:.2f} kWh)")
+            _remember_session_for_gui(state, session)
             continue
         try:
             attrs = build_attributes(opts, datetime.fromisoformat(session["end_time"]))
             fid = sm.add_charging(opts["_sm_vehicle"], opts["_sm_tank"], session,
                                   opts["price_per_kwh"], tz, attributes=attrs)
             uploaded.add(key)
+            _remember_session_for_gui(state, session)
             state["uploaded"] = list(uploaded)
             save_state(state)
             uploaded_count += 1
