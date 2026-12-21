@@ -935,6 +935,47 @@ def run_history_backfill(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zo
 # Live-Session-Erkennung
 # --------------------------------------------------------------------------
 
+def refine_session_from_history(opts: dict, session_dict: dict) -> None:
+    """Verfeinert eine frische Live-Session mit den Recorder-Rohdaten.
+
+    Der Live-Loop pollt nur alle poll_interval Sekunden und haengt am Ende
+    eine Grace-Phase an; dadurch sind Spitze und Dauer ungenau. Die Rohdaten
+    der letzten ~10 Tage sind noch vorhanden und liefern die echte Spitze
+    (wichtig bei kurzen DC-Sessions) und die echte Dauer (ohne Grace).
+    Laeuft direkt nach Session-Ende, bevor der Recorder purged.
+    """
+    try:
+        start_ts = datetime.fromisoformat(session_dict["start_time"])
+        end_ts = datetime.fromisoformat(session_dict["end_time"])
+    except (KeyError, TypeError, ValueError):
+        return
+    series = ha_history([opts["charging_power_entity"]],
+                        start_ts - timedelta(minutes=2),
+                        end_ts + timedelta(minutes=2))
+    samples = series.get(opts["charging_power_entity"], [])
+    charging = [(ts, v) for ts, v in samples
+                if v is not None and v >= opts["start_power_kw"]
+                and start_ts - timedelta(minutes=5) <= ts <= end_ts + timedelta(minutes=5)]
+    if not charging:
+        log("Verfeinerung: keine Rohdaten in der Historie gefunden — Werte bleiben wie polling")
+        return
+    peak = max(v for _, v in charging)
+    first, last = charging[0][0], charging[-1][0]
+    raw_minutes = (last - first).total_seconds() / 60.0
+    session_dict["max_power_kw"] = round(peak, 1)
+    if raw_minutes >= 1:
+        session_dict["duration_minutes"] = round(raw_minutes, 1)
+        session_dict["end_time"] = last.isoformat(timespec="seconds")
+    # Durchschnittsleistung aus gemessener Energie neu berechnen, falls vorhanden
+    if session_dict.get("measured") and session_dict.get("kwh") and raw_minutes > 0:
+        session_dict["avg_power_kw"] = round(session_dict["kwh"] / raw_minutes * 60.0, 1)
+    # Ladetyp aus der echten Spitze neu ableiten (ausser manuell gesetzt)
+    if not session_dict.get("charge_type_manual"):
+        session_dict["charge_type"] = "dc" if peak > 23.0 else "ac"
+    log(f"Live-Session verfeinert (Rohhistorie): Peak {peak:.1f} kW, "
+        f"Dauer {raw_minutes:.0f} min, Typ {session_dict['charge_type']}")
+
+
 def _energy_now(opts: dict) -> float | None:
     """Aktueller Wert des zaehllenden Energiesensors (falls gesetzt)."""
     eid = str(opts.get("energy_entity") or "")
@@ -1021,6 +1062,9 @@ def process_live(opts: dict, state: dict) -> dict | None:
         session_key(session_dict["start_time"], session_dict["start_soc"]))
     session_dict["id"] = session_dict["clientid"][:12]  # Kurz-ID fuer die GUI
     session_dict["status"] = "pending"  # pending -> cost_set -> uploaded
+    # Echte Spitze/Dauer aus den Recorder-Rohdaten nachziehen, solange sie
+    # noch nicht gepurged sind (Live-Polling verpasst kurze DC-Spitzen)
+    refine_session_from_history(opts, session_dict)
     log(f"Ladesession beendet: {session_dict['kwh']:.2f} kWh "
         f"(SOC {session['start_soc']}->{end_soc}%), {elapsed / 60.0:.0f} min, "
         f"Ø {avg_power:.1f} kW")
