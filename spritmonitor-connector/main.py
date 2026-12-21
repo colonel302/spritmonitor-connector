@@ -677,14 +677,41 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
             # Schema); "price" nur Fallback fuer Abweichungen
             cost = to_float(e.get("cost")) or to_float(e.get("price")) or 0.0
             if sm_id in existing_ids:
-                # Bereits vorhanden: nur fehlende Kosten nachtragen
+                # Bereits vorhanden: fehlende/kaputte Werte nachtragen
                 existing = next((s for s in state.get("sessions", [])
                                  if str(s.get("sm_id")) == sm_id), None)
-                if existing is not None and cost and not (existing.get("total_cost") or 0):
-                    existing["total_cost"] = round(cost, 2)
-                    updated += 1
-                    log(f"Import: Kosten {cost:.2f} EUR fuer Eintrag {sm_id} "
-                        f"nachgetragen")
+                if existing is not None:
+                    changed = False
+                    if cost and not (existing.get("total_cost") or 0):
+                        existing["total_cost"] = round(cost, 2)
+                        changed = True
+                    # Ladedauer/Leistung/End-SOC aus der API nachziehen
+                    # (aeltere Importe hatten pauschal 30 min)
+                    dur = to_float(e.get("charging_duration")) or 0.0
+                    if dur > 0:
+                        st_ts = existing.get("start_time", "")
+                        try:
+                            start_dt = datetime.fromisoformat(st_ts)
+                            existing["end_time"] = (
+                                start_dt + timedelta(minutes=int(dur))
+                            ).isoformat(timespec="seconds")
+                            existing["duration_minutes"] = int(dur)
+                            changed = True
+                        except (ValueError, TypeError):
+                            pass
+                    power = to_float(e.get("charging_power")) or 0.0
+                    if power > 0 and not (existing.get("avg_power_kw") or 0):
+                        existing["avg_power_kw"] = round(power, 2)
+                        existing["max_power_kw"] = round(power, 2)
+                        changed = True
+                    percent = to_float(e.get("percent"))
+                    if percent is not None and existing.get("end_soc") is None:
+                        existing["end_soc"] = round(percent)
+                        changed = True
+                    if changed:
+                        updated += 1
+                        log(f"Import: Werte fuer Eintrag {sm_id} "
+                            f"nachgetragen")
                 continue
             # Datum "TT.MM.JJJJ" -> Sessionstart (Abend, wie bei Live-Sessions)
             day = datetime.strptime(str(e.get("date", "")), "%d.%m.%Y").date()

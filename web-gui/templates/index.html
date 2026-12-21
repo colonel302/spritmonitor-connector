@@ -292,6 +292,20 @@
                 </div>
             </div>
         </div>
+        <div class="row g-3 mb-4">
+            <div class="col-lg-7">
+                <div class="panel chart-panel p-3">
+                    <h6 class="mb-2"><i class="bi bi-clock-history"></i> Ladedauer pro Ladevorgang (letzte 14)</h6>
+                    <div class="chart-container"><canvas id="durChart"></canvas></div>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="panel chart-panel p-3">
+                    <h6 class="mb-2"><i class="bi bi-graph-up"></i> Ladeleistung vs. Dauer (letzte 14)</h6>
+                    <div class="chart-container"><canvas id="powerChart"></canvas></div>
+                </div>
+            </div>
+        </div>
         {% endif %}
 
         <!-- km-Chart: gefahrene km seit Kauf (eigenes Gesamt/Jahr-Dropdown,
@@ -522,6 +536,8 @@
             recolorChart(window.kwhChart);
             recolorChart(window.statusChart);
             recolorChart(window.kmChart);
+            recolorChart(window.durChart);
+            recolorChart(window.powerChart);
         });
 
         function updateIcon() {
@@ -604,6 +620,113 @@
                 scales: {
                     x: { grid: { color: gridColor() }, ticks: { color: textColor() } },
                     y: { grid: { color: gridColor() }, ticks: { color: textColor() }, beginAtZero: true }
+                }
+            }
+        });
+
+        // Ladedauer pro Session (letzte 14, aelteste zuerst)
+        const durData = [
+            {% for s in sessions[-14:] | reverse %}
+            {{ s.duration_minutes if s.duration_minutes is not none else 0 }},
+            {% endfor %}
+        ];
+        const durAvg = durData.length
+            ? durData.reduce((a, b) => a + b, 0) / durData.length
+            : 0;
+        function fmtDur(min) {
+            const h = Math.floor(min / 60);
+            const m = Math.round(min % 60);
+            return h > 0 ? `${h} h ${m} min` : `${m} min`;
+        }
+        window.durChart = new Chart(document.getElementById('durChart'), {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Dauer',
+                    data: durData,
+                    backgroundColor: 'rgba(14, 165, 233, .75)',
+                    borderRadius: 6,
+                    maxBarThickness: 40
+                }, {
+                    type: 'line',
+                    label: 'Ø Dauer',
+                    data: durData.map(() => durAvg),
+                    borderColor: '#10b981',
+                    borderWidth: 2,
+                    borderDash: [6, 4],
+                    pointRadius: 0,
+                    fill: false
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) =>
+                                ctx.datasetIndex === 0
+                                    ? `Dauer: ${fmtDur(ctx.parsed.y)}`
+                                    : `Ø Dauer: ${fmtDur(ctx.parsed.y)}`
+                        }
+                    }
+                },
+                scales: {
+                    x: { grid: { color: gridColor() }, ticks: { color: textColor() } },
+                    y: {
+                        grid: { color: gridColor() },
+                        ticks: { color: textColor(), callback: (v) => fmtDur(v) },
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+
+        // Ladeleistung vs. Dauer (Scatter, letzte 14) — zeigt, ob
+        // kleine Ladungen schneller / grosse langsamer liefen
+        const scatterData = recent
+            .filter(s => (s.avg_power_kw || 0) > 0 && s.duration_minutes)
+            .map(s => ({ x: s.duration_minutes, y: s.avg_power_kw, d: s.start_time }));
+        window.powerChart = new Chart(document.getElementById('powerChart'), {
+            type: 'scatter',
+            data: {
+                datasets: [{
+                    label: 'Ladevorgaenge',
+                    data: scatterData,
+                    backgroundColor: 'rgba(99, 102, 241, .75)',
+                    pointRadius: 6,
+                    pointHoverRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => {
+                                const p = ctx.raw;
+                                const d = new Date(p.d);
+                                return `${d.toLocaleDateString('de-DE')}: ${fmtDur(p.x)}, Ø ${p.y.toFixed(1)} kW`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: gridColor() },
+                        ticks: { color: textColor(), callback: (v) => fmtDur(v) },
+                        title: { display: true, text: 'Dauer', color: textColor() }
+                    },
+                    y: {
+                        grid: { color: gridColor() },
+                        ticks: { color: textColor(), callback: (v) => v + ' kW' },
+                        title: { display: true, text: 'Leistung', color: textColor() },
+                        beginAtZero: true
+                    }
                 }
             }
         });

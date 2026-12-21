@@ -7,6 +7,10 @@
   als Ladevorgang (z. B. der 0-kWh-Eintrag vom 12.10.)
 - `import_sm`: die Bereinigung entfernt zusätzlich vorhandene Sessions
   ohne kWh aus dem State
+- `import_sm`: für bereits importierte Sessions werden Ladedauer
+  (`charging_duration`), Ladeleistung (`charging_power`) und End-SOC
+  (`percent`) aus der API nachgezogen — frühere Importe mit pauschalen
+  30 Minuten lassen sich so ohne erneuten Abbruch korrigieren
 
 ---
 

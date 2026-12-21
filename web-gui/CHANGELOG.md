@@ -1,12 +1,16 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
-## v0.1.41
+## v0.1.42
 
 - km-Chart: der Kauf-Basispunkt wird nur ergänzt, wenn an diesem Tag
   keine Session existiert — zuvor erschienen bei Übereinstimmung von
   `KM_BASE_DATE` und erster Session zwei Punkte mit demselben Datum
 - kWh-Chart: gestrichelte grüne Durchschnittslinie über alle Sessions
   (identisch mit der KPI „Ø kWh / Session“)
+- Neuer Chart „Ladedauer pro Ladevorgang (letzte 14)": Balken mit
+  gestrichelter grüner Ø-Linie, Dauer als h/min beschriftet
+- Neuer Chart „Ladeleistung vs. Dauer (letzte 14)": Scatter-Diagramm
+  (Dauer × Ø-Leistung) zur Einordnung der Ladevorgänge
 
 ---
 
