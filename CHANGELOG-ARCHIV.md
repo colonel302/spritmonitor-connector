@@ -9,6 +9,14 @@ in den Commits auf main.
 
 ## HA App (spritmonitor-connector)
 
+### v0.1.38
+
+- `import_sm`: Ladetyp wird bei fehlendem `charge_info` aus der
+  API-Leistung abgeleitet (> 30 kW = DC, sonst AC)
+- `import_sm`: vorhandene Sessions werden zusätzlich über Tag + kWh
+  gefunden — Sessions ohne `sm_id` erhalten `sm_id`, Ladedauer,
+  Leistung und Ladetyp nachgetragen
+
 ### v0.1.37
 
 - `import_sm`: Ladetyp `charge_type` pro Session — aus `charge_info` der
@@ -250,6 +258,11 @@ Erstes Release:
 ---
 
 ## Web-GUI (spritmonitor-gui)
+
+### v0.1.44
+
+- Chart „Ladeleistung vs. Dauer" war leer: das Datenarray enthielt
+  keine Dauer-/Leistungsfelder — werden jetzt mitgeliefert
 
 ### v0.1.43
 
