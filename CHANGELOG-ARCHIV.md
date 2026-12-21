@@ -9,6 +9,12 @@ in den Commits auf main.
 
 ## HA App (spritmonitor-connector)
 
+### v0.1.34
+
+- `import_sm` wertet das Preisfeld `price` der Spritmonitor-List-API
+  aus; erneuter Importtrigger trägt fehlende Preise für bereits
+  vorhandene Einträge nach
+
 ### v0.1.33
 
 - Neuer Command `import_sm`: importiert Ladeeinträge direkt von der

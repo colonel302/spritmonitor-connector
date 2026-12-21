@@ -1,12 +1,18 @@
 # Changelog — HA App (spritmonitor-connector)
 
-## v0.1.34
+## v0.1.35
 
-- `import_sm` wertet das Preisfeld `price` der Spritmonitor-List-API
-  aus (zuvor wurde `cost` gelesen, das Feld existiert nicht — Preise
-  blieben damit bei 0)
-- erneuter Importtrigger trägt fehlende Preise für bereits vorhandene
-  Einträge (mit `sm_id`) nach, statt sie zu überspringen
+- `import_sm`: Ladedauer wird aus dem API-Feld `charging_duration`
+  übernommen statt pauschal 30 Minuten anzunehmen; `charging_power`
+  und `percent` (End-Ladestand) werden ebenso übernommen
+- `import_sm`: Deduplizierung prüft zusätzlich Tag + kWh vorhandener
+  Sessions — erfasst damit auch über die GUI angelegte Sessions ohne
+  `sm_id`, die der Import bisher nicht erkennen konnte
+- `import_sm`: bereinigt beim Start vorhandene Duplikate (gleicher Tag
+  + gleiche kWh, erster Eintrag bleibt) — behebt doppelt erscheinende
+  Sessions aus früheren Importen und damit verfälschte Ø-€/kWh-KPI
+- Preisfeld: API-Schema liefert `cost` (bezugter Betrag), `price` nur
+  noch Fallback
 
 ---
 
