@@ -586,10 +586,17 @@
         // Charts (Chart.js) — nur wenn Sessions vorhanden
         {% if sessions %}
 
-        // kWh pro Session (letzte 14, aelteste zuerst)
+        // kWh pro Session (letzte 14, aelteste zuerst) — enthaelt zusaetzlich
+        // Dauer/Leistung fuer den Scatter-Chart "Ladeleistung vs. Dauer"
         const recent = [
             {% for s in sessions[-14:] | reverse %}
-            { start_time: "{{ s.start_time }}", kwh: {{ s.kwh }} },
+            {
+                start_time: "{{ s.start_time }}",
+                kwh: {{ s.kwh if s.kwh is not none else 0 }},
+                duration_minutes: {{ s.get('duration_minutes') if s.get('duration_minutes') is not none else 'null' }},
+                avg_power_kw: {{ s.get('avg_power_kw') if s.get('avg_power_kw') is not none else 'null' }},
+                max_power_kw: {{ s.get('max_power_kw') if s.get('max_power_kw') is not none else 'null' }}
+            },
             {% endfor %}
         ];
         const labels = recent.map(s => {

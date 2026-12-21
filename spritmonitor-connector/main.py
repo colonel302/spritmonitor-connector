@@ -678,62 +678,80 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
             # List-API liefert den bezugten Betrag als "cost" (API 1.4.1
             # Schema); "price" nur Fallback fuer Abweichungen
             cost = to_float(e.get("cost")) or to_float(e.get("price")) or 0.0
-            # Ladetyp aus charge_info ("ac,source_wallbox" / "dc,...")
+            # Ladetyp: bevorzugt charge_info der API; wenn sie fehlt (z. B.
+            # manuell angelegte Eintraege), aus der Leistung ableiten:
+            # > 30 kW = DC, sonst AC
             charge_info = str(e.get("charge_info", "") or "").lower()
+            power = to_float(e.get("charging_power")) or 0.0
             if "dc" in charge_info:
                 charge_type = "dc"
             elif "ac" in charge_info:
                 charge_type = "ac"
+            elif power > 30.0:
+                charge_type = "dc"
             else:
-                charge_type = ""
-            if sm_id in existing_ids:
-                # Bereits vorhanden: fehlende/kaputte Werte nachtragen
+                charge_type = "ac"
+            try:
+                day = datetime.strptime(str(e.get("date", "")), "%d.%m.%Y").date()
+            except ValueError:
+                log(f"WARNING: Importeintrag {sm_id} ohne gueltiges Datum — uebersprungen")
+                continue
+            qty = to_float(e.get("quantity")) or 0.0
+            day_kwh = (day.isoformat(), round(qty, 2))
+            # Vorhandene Session finden: erst per sm_id, sonst per Tag + kWh
+            # (erfasst GUI-/Live-Sessions, die noch keine sm_id haben)
+            existing = next((s for s in state.get("sessions", [])
+                             if str(s.get("sm_id") or "") == sm_id), None)
+            if existing is None and qty > 0:
                 existing = next((s for s in state.get("sessions", [])
-                                 if str(s.get("sm_id")) == sm_id), None)
-                if existing is not None:
-                    changed = False
-                    if cost and not (existing.get("total_cost") or 0):
-                        existing["total_cost"] = round(cost, 2)
-                        changed = True
-                    # Ladedauer/Leistung/End-SOC aus der API nachziehen
-                    # (aeltere Importe hatten pauschal 30 min)
-                    dur = to_float(e.get("charging_duration")) or 0.0
-                    # Fallback, falls die API keine Dauer liefert: 1 h,
-                    # damit der Ladedauer-/Scatter-Chart nicht leer bleibt
-                    if dur <= 0:
-                        dur = 60
-                    st_ts = existing.get("start_time", "")
-                    try:
-                        start_dt = datetime.fromisoformat(st_ts)
-                        existing["end_time"] = (
-                            start_dt + timedelta(minutes=int(dur))
-                        ).isoformat(timespec="seconds")
-                        existing["duration_minutes"] = int(dur)
-                        changed = True
-                    except (ValueError, TypeError):
-                        pass
-                    power = to_float(e.get("charging_power")) or 0.0
-                    if power > 0 and not (existing.get("avg_power_kw") or 0):
-                        existing["avg_power_kw"] = round(power, 2)
-                        existing["max_power_kw"] = round(power, 2)
-                        changed = True
-                    percent = to_float(e.get("percent"))
-                    if percent is not None and existing.get("end_soc") is None:
-                        existing["end_soc"] = round(percent)
-                        changed = True
-                    if charge_type and existing.get("charge_type") != charge_type:
-                        existing["charge_type"] = charge_type
-                        changed = True
-                    if changed:
-                        updated += 1
-                        log(f"Import: Werte fuer Eintrag {sm_id} "
-                            f"nachgetragen")
+                                 if not s.get("sm_id")
+                                 and str(s.get("start_time", ""))[:10] == day.isoformat()
+                                 and round(to_float(s.get("kwh")) or 0.0, 2) == day_kwh[1]),
+                                None)
+            if existing is not None:
+                if not existing.get("sm_id"):
+                    existing["sm_id"] = sm_id
+                seen_day_kwh.add(day_kwh)
+                changed = False
+                if cost and not (existing.get("total_cost") or 0):
+                    existing["total_cost"] = round(cost, 2)
+                    changed = True
+                # Ladedauer/Leistung/End-SOC aus der API nachziehen
+                # (aeltere Importe hatten pauschal 30 min)
+                dur = to_float(e.get("charging_duration")) or 0.0
+                # Fallback, falls die API keine Dauer liefert: 1 h,
+                # damit der Ladedauer-/Scatter-Chart nicht leer bleibt
+                if dur <= 0:
+                    dur = 60
+                st_ts = existing.get("start_time", "")
+                try:
+                    start_dt = datetime.fromisoformat(st_ts)
+                    existing["end_time"] = (
+                        start_dt + timedelta(minutes=int(dur))
+                    ).isoformat(timespec="seconds")
+                    existing["duration_minutes"] = int(dur)
+                    changed = True
+                except (ValueError, TypeError):
+                    pass
+                if power > 0 and not (existing.get("avg_power_kw") or 0):
+                    existing["avg_power_kw"] = round(power, 2)
+                    existing["max_power_kw"] = round(power, 2)
+                    changed = True
+                percent = to_float(e.get("percent"))
+                if percent is not None and existing.get("end_soc") is None:
+                    existing["end_soc"] = round(percent)
+                    changed = True
+                if existing.get("charge_type") != charge_type:
+                    existing["charge_type"] = charge_type
+                    changed = True
+                if changed:
+                    updated += 1
+                    log(f"Import: Werte fuer Eintrag {sm_id} "
+                        f"nachgetragen")
                 continue
             # Datum "TT.MM.JJJJ" -> Sessionstart (Abend, wie bei Live-Sessions)
-            day = datetime.strptime(str(e.get("date", "")), "%d.%m.%Y").date()
             start_ts = datetime.combine(day, datetime.min.time().replace(hour=18), tzinfo=tz)
             odo = to_float(e.get("odometer")) or 0.0
-            qty = to_float(e.get("quantity")) or 0.0
             note = str(e.get("note", "") or "")
             # Eintraege ohne Energiemenge (0 kWh) sind Platzhalter wie
             # z. B. ein Anmelde-Eintrag — keine echten Ladevorgaenge
@@ -743,7 +761,6 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
                 continue
             # Dedup gegen vorhandene Sessions (Tag + kWh): erfasst auch
             # GUI-Sessions ohne sm_id (zuvor nur sm_id/Session-Key geprueft)
-            day_kwh = (day.isoformat(), round(qty, 2))
             if day_kwh in seen_day_kwh:
                 log(f"Import: {day.strftime('%d.%m.%Y')} {qty:.2f} kWh "
                     f"uebersprungen (bereits vorhanden)")
