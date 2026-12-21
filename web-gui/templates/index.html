@@ -295,7 +295,15 @@
         <div class="row g-3 mb-4">
             <div class="col-lg-7">
                 <div class="panel chart-panel p-3">
-                    <h6 class="mb-2"><i class="bi bi-clock-history"></i> Ladedauer pro Ladevorgang (letzte 14)</h6>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="mb-0"><i class="bi bi-clock-history"></i> Ladedauer pro Ladevorgang (letzte 14)</h6>
+                        <select id="durTypeFilter" class="form-select form-select-sm w-auto"
+                                onchange="updateDurChart()" title="Ladetyp wählen">
+                            <option value="all" selected>Gesamt</option>
+                            <option value="ac">AC</option>
+                            <option value="dc">DC</option>
+                        </select>
+                    </div>
                     <div class="chart-container"><canvas id="durChart"></canvas></div>
                 </div>
             </div>
@@ -624,15 +632,17 @@
             }
         });
 
-        // Ladedauer pro Session (letzte 14, aelteste zuerst)
-        const durData = [
+        // Ladedauer pro Session (letzte 14, aelteste zuerst) — filterbar
+        // nach Ladetyp (AC/DC/Gesamt) uebers Dropdown
+        const durSessions = [
             {% for s in sessions[-14:] | reverse %}
-            {{ s.duration_minutes if s.duration_minutes is not none else 0 }},
+            {
+                dur: {{ s.duration_minutes if s.duration_minutes is not none else 0 }},
+                type: "{{ s.charge_type if s.charge_type is defined and s.charge_type else '' }}",
+                ts: "{{ s.start_time }}"
+            },
             {% endfor %}
         ];
-        const durAvg = durData.length
-            ? durData.reduce((a, b) => a + b, 0) / durData.length
-            : 0;
         function fmtDur(min) {
             const h = Math.floor(min / 60);
             const m = Math.round(min % 60);
@@ -641,17 +651,17 @@
         window.durChart = new Chart(document.getElementById('durChart'), {
             type: 'bar',
             data: {
-                labels: labels,
+                labels: [],
                 datasets: [{
                     label: 'Dauer',
-                    data: durData,
+                    data: [],
                     backgroundColor: 'rgba(14, 165, 233, .75)',
                     borderRadius: 6,
                     maxBarThickness: 40
                 }, {
                     type: 'line',
                     label: 'Ø Dauer',
-                    data: durData.map(() => durAvg),
+                    data: [],
                     borderColor: '#10b981',
                     borderWidth: 2,
                     borderDash: [6, 4],
@@ -683,6 +693,26 @@
                 }
             }
         });
+        function updateDurChart() {
+            const type = document.getElementById('durTypeFilter').value;
+            const visible = (type === 'all')
+                ? durSessions
+                : durSessions.filter(s => s.type === type);
+            const durData = visible.map(s => s.dur);
+            const avg = durData.length
+                ? durData.reduce((a, b) => a + b, 0) / durData.length
+                : 0;
+            window.durChart.data.labels = visible.map(s => {
+                const d = new Date(s.ts);
+                return isNaN(d)
+                    ? s.ts
+                    : d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+            });
+            window.durChart.data.datasets[0].data = durData;
+            window.durChart.data.datasets[1].data = durData.map(() => avg);
+            window.durChart.update();
+        }
+        updateDurChart();
 
         // Ladeleistung vs. Dauer (Scatter, letzte 14) — Leistung
         // bevorzugt avg_power_kw, sonst max_power_kw, sonst aus kWh/Dauer

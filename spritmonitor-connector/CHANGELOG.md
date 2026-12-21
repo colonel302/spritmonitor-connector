@@ -13,6 +13,10 @@
   30 Minuten lassen sich so ohne erneuten Abbruch korrigieren.
   Liefert die API keine Dauer, greift ein Fallback von 60 Minuten,
   damit die Ladedauer-Charts der Web-GUI nicht leer bleiben
+- Ladetyp `charge_type` pro Session: aus `charge_info` der Spritmonitor-
+  API beim Import (für neue und vorhandene Sessions), für Live-/Backfill-
+  Sessions aus der Spitzenleistung (> 30 kW = DC); Grundlage für den
+  Ladezeit-Filter der Web-GUI
 
 ---
 

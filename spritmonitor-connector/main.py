@@ -571,6 +571,8 @@ def build_session(start_time: datetime, end_time: datetime, start_soc, end_soc,
         "avg_power_kw": avg_power,
         "duration_minutes": duration_minutes,
         "kwh": kwh,
+        # Ladetyp ableiten: > 30 kW = DC (Schnellader), sonst AC
+        "charge_type": "dc" if max_power > 30.0 else "ac",
     }
 
 
@@ -676,6 +678,14 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
             # List-API liefert den bezugten Betrag als "cost" (API 1.4.1
             # Schema); "price" nur Fallback fuer Abweichungen
             cost = to_float(e.get("cost")) or to_float(e.get("price")) or 0.0
+            # Ladetyp aus charge_info ("ac,source_wallbox" / "dc,...")
+            charge_info = str(e.get("charge_info", "") or "").lower()
+            if "dc" in charge_info:
+                charge_type = "dc"
+            elif "ac" in charge_info:
+                charge_type = "ac"
+            else:
+                charge_type = ""
             if sm_id in existing_ids:
                 # Bereits vorhanden: fehlende/kaputte Werte nachtragen
                 existing = next((s for s in state.get("sessions", [])
@@ -710,6 +720,9 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
                     percent = to_float(e.get("percent"))
                     if percent is not None and existing.get("end_soc") is None:
                         existing["end_soc"] = round(percent)
+                        changed = True
+                    if charge_type and existing.get("charge_type") != charge_type:
+                        existing["charge_type"] = charge_type
                         changed = True
                     if changed:
                         updated += 1
@@ -758,6 +771,7 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
                 "duration_minutes": duration,
                 "kwh": round(qty, 2),
                 "measured": True,
+                "charge_type": charge_type,
                 "total_cost": round(cost, 2),
                 "note": note,
                 "sm_id": sm_id,
