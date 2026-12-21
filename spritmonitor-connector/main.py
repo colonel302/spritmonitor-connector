@@ -1249,7 +1249,9 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
             if s.get("id") == session_id:
                 s["total_cost"] = cost
                 s["note"] = note
-                s["status"] = "cost_set"
+                # War der Eintrag schon auf Spritmonitor, gilt er jetzt
+                # als "changed" — er weicht dann von Spritmonitor ab.
+                s["status"] = "changed" if s.get("status") == "uploaded" else "cost_set"
                 break
         save_state(state)
     elif action == "delete_session":
@@ -1269,6 +1271,8 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
                 s["start_odometer"] = odo
                 s["end_odometer"] = odo
                 s["odo_manual"] = manual and odo > 0
+                if s.get("status") == "uploaded":
+                    s["status"] = "changed"
                 save_state(state)
                 break
         else:
@@ -1285,6 +1289,8 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
                 if s.get("id") == session_id:
                     s["charge_type"] = ctype
                     s["charge_type_manual"] = True
+                    if s.get("status") == "uploaded":
+                        s["status"] = "changed"
                     save_state(state)
                     break
             else:
@@ -1295,7 +1301,8 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
         # kein Feld auf Spritmonitor)
         session_id = cmd.get("session_id")
         try:
-            soc_val = round(float(cmd.get("start_soc")))
+            # Kommastellen erlaubt (z. B. 50.7) — eine Nachkommastelle
+            soc_val = round(float(str(cmd.get("start_soc", "")).replace(",", ".")), 1)
         except (TypeError, ValueError):
             result = {"status": "error", "message": "ungueltiger Start-SOC"}
             soc_val = None
@@ -1303,6 +1310,8 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
             for s in state.get("sessions", []):
                 if s.get("id") == session_id:
                     s["start_soc"] = soc_val
+                    if s.get("status") == "uploaded":
+                        s["status"] = "changed"
                     save_state(state)
                     break
             else:
