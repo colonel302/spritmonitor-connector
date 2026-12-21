@@ -573,6 +573,8 @@
             return d.toLocaleDateString('de-DE', {day: '2-digit', month: '2-digit'});
         });
         const kwhData = recent.map(s => s.kwh);
+        // Durchschnitt ueber ALLE Sessions (wie KPI "Ø kWh / Session")
+        const kwhAvg = {% if total_sessions > 0 %}{{ (total_kwh / total_sessions) | round(2) }}{% else %}0{% endif %};
 
         window.kwhChart = new Chart(document.getElementById('kwhChart'), {
             type: 'bar',
@@ -584,6 +586,15 @@
                     backgroundColor: 'rgba(99, 102, 241, .75)',
                     borderRadius: 6,
                     maxBarThickness: 40
+                }, {
+                    type: 'line',
+                    label: 'Ø kWh',
+                    data: kwhData.map(() => kwhAvg),
+                    borderColor: '#10b981',
+                    borderWidth: 2,
+                    borderDash: [6, 4],
+                    pointRadius: 0,
+                    fill: false
                 }]
             },
             options: {
