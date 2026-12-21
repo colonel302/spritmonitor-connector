@@ -1,13 +1,12 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
-## v0.1.35
+## v0.1.36
 
-- Fix: Achsen- und Legendenfarben wurden beim Theme-Wechsel nicht
-  aktualisiert, da die Chart-Optionen nur bei der Erstellung ausgewertet
-  wurden — Chart-Achsen blieben im Dark Mode dunkel und damit schwer
-  lesbar. Neue Hilfsfunktion `recolorChart()` setzt Achsen-, Grid- und
-  Legendenfarben beim Theme-Wechsel explizit neu und zeichnet alle
-  Charts (kWh, Status, km) danach neu
+- Fix: `KM_BASE_VALUE` und `KM_BASE_DATE` wurden aus der `.env` nicht in
+  den Container durchgereicht, da `docker-compose.yml` die Variablen nur
+  für eine feste Liste an Umgebungsvariablen übergibt — der km-Chart
+  zeigte daher trotz Eintrag in der `.env` keinen Basispunkt. Beide
+  Variablen sind jetzt in der compose-Datei verdrahtet
 
 ---
 

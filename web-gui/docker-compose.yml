@@ -13,6 +13,10 @@ services:
       - PORT=8091
       # Zeitzone fuer die Zeitanzeige in der GUI (Standard: Europe/Berlin)
       - TIMEZONE=${TIMEZONE:-Europe/Berlin}
+      # Basiswert fuer den km-Chart "gefahrene km seit Uebergabe"
+      # (leer = kein Basispunkt)
+      - KM_BASE_VALUE=${KM_BASE_VALUE:-}
+      - KM_BASE_DATE=${KM_BASE_DATE:-}
     restart: unless-stopped
     extra_hosts:
       - "host.docker.internal:host-gateway"
