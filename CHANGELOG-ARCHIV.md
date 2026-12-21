@@ -9,6 +9,15 @@ in den Commits auf main.
 
 ## HA App (spritmonitor-connector)
 
+### v0.1.37
+
+- `import_sm`: Ladetyp `charge_type` pro Session — aus `charge_info` der
+  Spritmonitor-API beim Import (gilt für neue und vorhandene Sessions),
+  für Live-/Backfill-Sessions aus der Spitzenleistung (> 30 kW = DC);
+  Grundlage für den Ladezeit-Filter der Web-GUI
+- `import_sm`: wenn die API keine Dauer liefert, greift ein Fallback von
+  60 Minuten, damit die Ladedauer-Charts der Web-GUI nicht leer bleiben
+
 ### v0.1.36
 
 - `import_sm`: Einträge ohne Energiemenge (0 kWh) werden übersprungen —
@@ -241,6 +250,14 @@ Erstes Release:
 ---
 
 ## Web-GUI (spritmonitor-gui)
+
+### v0.1.43
+
+- Chart „Ladedauer pro Ladevorgang": filterbar nach Ladetyp
+  (Gesamt/AC/DC, Standard: Gesamt) über ein Dropdown
+- Chart „Ladeleistung vs. Dauer": Leistung wird aus `avg_power_kw`,
+  `max_power_kw` oder kWh/Dauer ermittelt — der Chart bleibt auch für
+  importierte Sessions ohne Leistungsdaten sichtbar
 
 ### v0.1.42
 

@@ -1,12 +1,10 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
-## v0.1.43
+## v0.1.44
 
-- Chart „Ladedauer pro Ladevorgang": filterbar nach Ladetyp
-  (Gesamt/AC/DC, Standard: Gesamt) über ein Dropdown
-- Chart „Ladeleistung vs. Dauer": Leistung wird aus `avg_power_kw`,
-  `max_power_kw` oder kWh/Dauer ermittelt — der Chart bleibt auch für
-  importierte Sessions ohne Leistungsdaten sichtbar
+- Chart „Ladeleistung vs. Dauer" war leer: das Datenarray enthielt
+  keine Dauer-/Leistungsfelder — werden jetzt mitgeliefert, der
+  Scatter-Chart zeigt wieder Punkte für alle Sessions
 
 ---
 
