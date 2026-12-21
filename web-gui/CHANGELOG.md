@@ -1,10 +1,10 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
-## v0.1.40
+## v0.1.41
 
-- Neuer Button „Ladehistorie von Spritmonitor laden": holt alle
-  Ladeeinträge von der Spritmonitor-List-API in die Sessions-Liste —
-  für ältere Ladevorgänge jenseits der ~10-tägigen HA-Historie
+- km-Chart: der Kauf-Basispunkt wird nur ergänzt, wenn an diesem Tag
+  keine Session existiert — zuvor erschienen bei Übereinstimmung von
+  `KM_BASE_DATE` und erster Session zwei Punkte mit demselben Datum
 
 ---
 

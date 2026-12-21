@@ -160,18 +160,25 @@ def index():
     # gueltigem km-Stand (0/leer = Sensorwert fehlte, wird uebersprungen).
     km_points: list[dict] = []
     km_base_label = ""
+    base_point = None
     if KM_BASE_VALUE > 0 and KM_BASE_DATE:
         try:
             base_dt = datetime.strptime(KM_BASE_DATE, "%Y-%m-%d").replace(tzinfo=TZ)
-            km_points.append({"ts": base_dt.isoformat(), "odo": KM_BASE_VALUE})
+            base_point = {"ts": base_dt.isoformat(), "odo": KM_BASE_VALUE}
             km_base_label = base_dt.strftime("%d.%m.%Y")
         except ValueError:
             pass
+    session_dates: set[str] = set()
     for s in sessions:
         odo = s.get("start_odometer") or s.get("end_odometer") or 0
         st = s.get("start_time", "")
         if st and odo and odo > 0:
+            session_dates.add(st[:10])
             km_points.append({"ts": st, "odo": float(odo)})
+    # Basispunkt nur ergaenzen, wenn es an diesem Tag keine Session gibt
+    # (sonst zwei Punkte mit demselben Datum im Chart)
+    if base_point and base_point["ts"][:10] not in session_dates:
+        km_points.append(base_point)
     km_points.sort(key=lambda p: p["ts"])
 
     # Nur Jahre mit echten km-Werten im Dropdown (wie beim Kosten-Filter)

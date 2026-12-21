@@ -641,12 +641,25 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
     existing_keys |= set(state.get("uploaded", []))
 
     imported = 0
+    updated = 0
     for e in entries:
         try:
             if int(e.get("fuelsortid", 0)) != 19:
                 continue  # nur Strom
             sm_id = str(e.get("id", ""))
-            if not sm_id or sm_id in existing_ids:
+            if not sm_id:
+                continue
+            # Preisfeld der List-API ist "price"; "cost" nur Fallback
+            price = to_float(e.get("price")) or to_float(e.get("cost")) or 0.0
+            if sm_id in existing_ids:
+                # Bereits vorhanden: nur fehlende Kosten nachtragen
+                existing = next((s for s in state.get("sessions", [])
+                                 if str(s.get("sm_id")) == sm_id), None)
+                if existing is not None and price and not (existing.get("total_cost") or 0):
+                    existing["total_cost"] = round(price, 2)
+                    updated += 1
+                    log(f"Import: Kosten {price:.2f} EUR fuer Eintrag {sm_id} "
+                        f"nachgetragen")
                 continue
             # Datum "TT.MM.JJJJ" -> Sessionstart (Abend, wie bei Live-Sessions)
             day = datetime.strptime(str(e.get("date", "")), "%d.%m.%Y").date()
@@ -654,7 +667,7 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
             end_ts = start_ts + timedelta(minutes=30)
             odo = to_float(e.get("odometer")) or 0.0
             qty = to_float(e.get("quantity")) or 0.0
-            cost = to_float(e.get("cost")) or 0.0
+            cost = price
             note = str(e.get("note", "") or "")
             key = session_key(start_ts.isoformat(timespec="seconds"), None)
             if key in existing_keys:
@@ -687,7 +700,8 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
         except (ValueError, TypeError, KeyError) as err:
             log(f"WARNING: Importeintrag uebersprungen (unlesbar): {err}")
     save_state(state)
-    log(f"Import abgeschlossen: {imported} neue(r) Ladeeintrag/traege uebernommen.")
+    log(f"Import abgeschlossen: {imported} neue(r) Ladeeintrag/traege uebernommen, "
+        f"{updated} Kosten nachgetragen.")
 
 
 def run_history_backfill(opts: dict, state: dict, sm: SpritmonitorClient, tz: ZoneInfo) -> None:

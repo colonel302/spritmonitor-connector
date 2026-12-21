@@ -9,6 +9,34 @@ in den Commits auf main.
 
 ## HA App (spritmonitor-connector)
 
+### v0.1.33
+
+- Neuer Command `import_sm`: importiert Ladeeinträge direkt von der
+  Spritmonitor-List-API (`/vehicle/{id}/fuelings.json`, API 1.4.1) in
+  die GUI-Sessions-Liste — für ältere Ladevorgänge jenseits der
+  ~10-tägigen HA-Historie. Nur Strom-Einträge (fuelsortid 19),
+  Dedup über `sm_id` und Session-Key, Status `uploaded`
+
+### v0.1.32
+
+- Neuer Command `import_last`: übernimmt die letzte Ladesession aus der
+  HA-Historie (~7 Tage) als GUI-Session, ohne Upload
+
+### v0.1.31
+
+- `odo_manual`-Flag: manuell gesetzter km-Stand einer Session bleibt
+  bei späteren Sensor-Syncs erhalten
+
+### v0.1.30
+
+- Neuer Command `set_odometer`: km-Stand pro Session manuell setzen
+  (nur Web-GUI-Chart, wird nicht zu Spritmonitor übertragen)
+
+### v0.1.29
+
+- Status-Farbschema (grün uploaded / blau nicht gesendet / gelb
+  fehlende Daten / rot Fehler); Fehler-Status bei upload-Fehlschlag
+
 ### v0.1.28
 
 - Gemessene Energie: neue Option `energy_entity` (zaehlender kWh-Sensor,
@@ -187,6 +215,47 @@ Erstes Release:
 ---
 
 ## Web-GUI (spritmonitor-gui)
+
+### v0.1.40
+
+- Neuer Button „Ladehistorie von Spritmonitor laden": holt alle
+  Ladeeinträge von der Spritmonitor-List-API in die Sessions-Liste —
+  für ältere Ladevorgänge jenseits der ~10-tägigen HA-Historie
+
+### v0.1.39
+
+- Chart umbenannt in „Gefahrene km seit Kauf"; überflüssige
+  Differenz-Serie entfernt; Button „Letzte Ladung importieren (7 Tage)"
+
+### v0.1.38
+
+- Geglättete Kurve im km-Chart (monotone Interpolation)
+
+### v0.1.37
+
+- km-Eingabefeld pro Session-Karte (alimentiert den km-Chart, kein
+  Spritmonitor-Feld)
+
+### v0.1.36
+
+- docker-compose gibt `KM_BASE_VALUE`/`KM_BASE_DATE` aus der `.env`
+  an den Container weiter
+
+### v0.1.35
+
+- Chart-Achsen-/Legendenfarben werden beim Theme-Wechsel aktualisiert
+  (`recolorChart()`); dunkler Text auf dunklem Hintergrund behoben
+
+### v0.1.34
+
+- km-Chart „Gefahrene km" mit Jahres-Filter; Basiswert konfigurierbar
+  über `.env` (`KM_BASE_VALUE`/`KM_BASE_DATE`), keine hartcodierten
+  Fahrzeugwerte
+
+### v0.1.33
+
+- Cache-Control `no-store` gegen veraltete zwischengespeicherte Seiten
+  nach Deploys
 
 ### v0.1.32
 
