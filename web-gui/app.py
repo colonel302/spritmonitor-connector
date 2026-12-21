@@ -242,6 +242,26 @@ def set_odometer(session_id):
     return redirect(url_for("index"))
 
 
+@app.route("/session/<session_id>/soc", methods=["POST"])
+def set_soc(session_id):
+    """Setzt den Start-SOC fuer eine Session (nur Anzeige in der
+    Web-GUI, kein Feld auf Spritmonitor)."""
+    soc = request.form.get("start_soc", "")
+
+    result = api_request("/command", method="POST", payload={
+        "action": "set_soc",
+        "session_id": session_id,
+        "start_soc": soc,
+    })
+
+    if result.get("status") == "queued":
+        flash(f"Start-SOC für Session {session_id} gesetzt", "success")
+    else:
+        flash(f"Fehler: {result.get('error', 'unbekannt')}", "error")
+
+    return redirect(url_for("index"))
+
+
 @app.route("/session/<session_id>/upload", methods=["POST"])
 def upload_session(session_id):
     """Uebertraegt eine Session mit ECHTEN Werten (kWh, Preis) zu Spritmonitor.

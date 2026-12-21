@@ -1228,6 +1228,24 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
                 break
         else:
             result = {"status": "error", "message": f"Session {session_id} nicht gefunden"}
+    elif action == "set_soc":
+        # Start-SOC manuell setzen (Anzeige der Session in der Web-GUI,
+        # kein Feld auf Spritmonitor)
+        session_id = cmd.get("session_id")
+        try:
+            soc_val = round(float(cmd.get("start_soc")))
+        except (TypeError, ValueError):
+            result = {"status": "error", "message": "ungueltiger Start-SOC"}
+            soc_val = None
+        if soc_val is not None:
+            for s in state.get("sessions", []):
+                if s.get("id") == session_id:
+                    s["start_soc"] = soc_val
+                    save_state(state)
+                    break
+            else:
+                result = {"status": "error",
+                          "message": f"Session {session_id} nicht gefunden"}
     elif action == "sync":
         # History-Backfill fuer einen bestimmten Zeitraum starten
         start = parse_user_dt(cmd.get("start", ""), tz)
