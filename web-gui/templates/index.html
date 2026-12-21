@@ -353,6 +353,12 @@
                         <i class="bi bi-download"></i> Letzte Ladung importieren (7 Tage)
                     </button>
                 </form>
+                <form method="post" action="{{ url_for('import_sm') }}" class="mt-2">
+                    <button type="submit" class="btn btn-sm btn-outline-success"
+                            title="Holt alle Ladeeinträge von Spritmonitor und nimmt sie in die Liste auf — für ältere Ladevorgänge jenseits der HA-Historie">
+                        <i class="bi bi-cloud-download"></i> Ladehistorie von Spritmonitor laden
+                    </button>
+                </form>
             </div>
         </div>
 

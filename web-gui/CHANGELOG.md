@@ -1,15 +1,10 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
-## v0.1.39
+## v0.1.40
 
-- Chart „Gefahrene km seit Übergabe" umbenannt in „Gefahrene km seit
-  Kauf" (überschrift, Labels, Kommentare, `.env.example`)
-- Zweite Datenreihe „Gefahrene km (Differenz)" aus v0.1.38 entfernt —
-  sie lieferte dieselben Werte wie die Hauptkurve; Glättung (monotone
-  Interpolation) bleibt bestehen
-- Neuer Button „Letzte Ladung importieren (7 Tage)": holt die letzte
-  Ladung aus der HA-History in die Sessions-Liste (ohne Upload zu
-  Spritmonitor)
+- Neuer Button „Ladehistorie von Spritmonitor laden": holt alle
+  Ladeeinträge von der Spritmonitor-List-API in die Sessions-Liste —
+  für ältere Ladevorgänge jenseits der ~10-tägigen HA-Historie
 
 ---
 

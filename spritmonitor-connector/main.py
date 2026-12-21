@@ -346,6 +346,20 @@ class SpritmonitorClient:
             raise RuntimeError(f"Spritmonitor lehnte ab: {json.dumps(result.get('errormessages', {}))}")
         return result
 
+    def list_fuelings(self, vehicle_id: int, tank_id: int = 0, offset: int = 0, limit: int = 50) -> list:
+        """Listet Lade-/Tank-Eintraege (API 1.4.1: /vehicle/{id}/fuelings.json,
+        sortiert nach Datum absteigend). tank_id=0 => alle Tanks."""
+        if tank_id:
+            url = f"{SM_API}/vehicle/{vehicle_id}/tank/{tank_id}/fuelings.json"
+        else:
+            url = f"{SM_API}/vehicle/{vehicle_id}/fuelings.json"
+        data = self._check(self._request(url, {"offset": offset, "limit": limit}))
+        if isinstance(data, list):
+            return data
+        if isinstance(data, dict):
+            return data.get("fuelings", [])
+        return []
+
     def resolve_vehicle_tank(self, vehicle_id: int, tank_id: int) -> tuple[int, int]:
         if vehicle_id and tank_id:
             return vehicle_id, tank_id
@@ -594,6 +608,86 @@ def _remember_session_for_gui(state: dict, session: dict) -> None:
     sessions = state.setdefault("sessions", [])
     if not any(s.get("id") == session.get("id") for s in sessions):
         sessions.append(session)
+
+
+def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: ZoneInfo) -> None:
+    """Importiert Ladeeinträge von Spritmonitor in die GUI-Sessions-Liste.
+
+    Liest /vehicle/{id}/fuelings.json (List-Endpoint, API 1.4.1) und
+    nimmt Einträge mit fuelsortid 19 (Strom) auf. Die HA-History reicht
+    nur ~10 Tage zurück; ältere Ladevorgänge (z. B. 12.10.–20.12.) lassen
+    sich nur über die Spritmonitor-Liste rekonstruieren. Einträge, die
+    bereits existieren (uploaded oder pending), werden übersprungen.
+    """
+    if not sm:
+        log("WARNING: import_sm_fuelings ohne Spritmonitor-Client — uebersprungen")
+        return
+    vid = opts.get("_sm_vehicle")
+    tank_id = opts.get("_sm_tank", 0)
+    if not vid:
+        log("WARNING: import_sm_fuelings ohne Fahrzeug-Konfiguration — uebersprungen")
+        return
+
+    log("Import: hole Ladeeinträge von Spritmonitor ...")
+    try:
+        entries = sm.list_fuelings(vid, tank_id)
+    except (RuntimeError, urllib.error.URLError, OSError, json.JSONDecodeError) as err:
+        log(f"WARNING: Import fehlgeschlagen: {err}")
+        return
+
+    existing_ids = {str(s.get("sm_id")) for s in state.get("sessions", []) if s.get("sm_id")}
+    existing_keys = {session_key(s.get("start_time", ""), s.get("start_soc"))
+                     for s in state.get("sessions", [])}
+    existing_keys |= set(state.get("uploaded", []))
+
+    imported = 0
+    for e in entries:
+        try:
+            if int(e.get("fuelsortid", 0)) != 19:
+                continue  # nur Strom
+            sm_id = str(e.get("id", ""))
+            if not sm_id or sm_id in existing_ids:
+                continue
+            # Datum "TT.MM.JJJJ" -> Sessionstart (Abend, wie bei Live-Sessions)
+            day = datetime.strptime(str(e.get("date", "")), "%d.%m.%Y").date()
+            start_ts = datetime.combine(day, datetime.min.time().replace(hour=18), tzinfo=tz)
+            end_ts = start_ts + timedelta(minutes=30)
+            odo = to_float(e.get("odometer")) or 0.0
+            qty = to_float(e.get("quantity")) or 0.0
+            cost = to_float(e.get("cost")) or 0.0
+            note = str(e.get("note", "") or "")
+            key = session_key(start_ts.isoformat(timespec="seconds"), None)
+            if key in existing_keys:
+                log(f"Import: {key} uebersprungen (bereits vorhanden)")
+                continue
+            session = {
+                "id": session_clientid(key)[:12],
+                "start_time": start_ts.isoformat(timespec="seconds"),
+                "end_time": end_ts.isoformat(timespec="seconds"),
+                "start_soc": None,
+                "end_soc": None,
+                "start_odometer": odo,
+                "end_odometer": odo,
+                "odo_manual": True,
+                "max_power_kw": 0.0,
+                "avg_power_kw": 0.0,
+                "duration_minutes": 30,
+                "kwh": round(qty, 2),
+                "measured": True,
+                "total_cost": round(cost, 2),
+                "note": note,
+                "sm_id": sm_id,
+                "status": "uploaded",
+                "clientid": session_clientid(key),
+            }
+            state.setdefault("sessions", []).append(session)
+            imported += 1
+            log(f"Import: Ladeeintrag {sm_id} vom {day.strftime('%d.%m.%Y')} "
+                f"uebernommen ({qty:.2f} kWh, {cost:.2f} EUR)")
+        except (ValueError, TypeError, KeyError) as err:
+            log(f"WARNING: Importeintrag uebersprungen (unlesbar): {err}")
+    save_state(state)
+    log(f"Import abgeschlossen: {imported} neue(r) Ladeeintrag/traege uebernommen.")
 
 
 def run_history_backfill(opts: dict, state: dict, sm: SpritmonitorClient, tz: ZoneInfo) -> None:
@@ -1055,6 +1149,13 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
         threading.Thread(
             target=run_history_backfill,
             args=(opts_last, state, sm, tz),
+            daemon=True).start()
+    elif action == "import_sm":
+        # Ladeeinträge von Spritmonitor in die GUIliste holen (List-Endpoint)
+        result["status"] = "queued"
+        threading.Thread(
+            target=import_sm_fuelings,
+            args=(opts, state, sm, tz),
             daemon=True).start()
     elif action == "upload_session":
         # Echte Werte (kWh, Preis) aus der Web-GUI: Der Eintrag wird JETZT

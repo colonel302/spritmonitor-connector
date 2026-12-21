@@ -310,6 +310,21 @@ def import_last():
     return redirect(url_for("index"))
 
 
+@app.route("/import_sm", methods=["POST"])
+def import_sm():
+    """Holt Ladeeinträge von Spritmonitor in die GUIliste."""
+    result = api_request("/command", method="POST", payload={
+        "action": "import_sm",
+    })
+
+    if result.get("status") == "queued":
+        flash("Import der Ladeeinträge von Spritmonitor gestartet", "success")
+    else:
+        flash(f"Fehler: {result.get('error', 'unbekannt')}", "error")
+
+    return redirect(url_for("index"))
+
+
 @app.route("/sync", methods=["POST"])
 def sync():
     """Startet einen historischen Sync fuer einen Zeitraum."""
