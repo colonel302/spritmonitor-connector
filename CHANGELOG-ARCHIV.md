@@ -9,6 +9,18 @@ in den Commits auf main.
 
 ## HA App (spritmonitor-connector)
 
+### v0.1.36
+
+- `import_sm`: Einträge ohne Energiemenge (0 kWh) werden übersprungen —
+  Platzhalter-/Anmelde-Einträge auf Spritmonitor erscheinen nicht mehr
+  als Ladevorgang (z. B. der 0-kWh-Eintrag vom 12.10.)
+- `import_sm`: die Bereinigung entfernt zusätzlich vorhandene Sessions
+  ohne kWh aus dem State
+- `import_sm`: für bereits importierte Sessions werden Ladedauer
+  (`charging_duration`), Ladeleistung (`charging_power`) und End-SOC
+  (`percent`) aus der API nachgezogen — frühere Importe mit pauschalen
+  30 Minuten lassen sich so ohne erneuten Abbruch korrigieren
+
 ### v0.1.35
 
 - `import_sm`: Ladedauer aus dem API-Feld `charging_duration` übernommen
@@ -229,6 +241,21 @@ Erstes Release:
 ---
 
 ## Web-GUI (spritmonitor-gui)
+
+### v0.1.42
+
+- Neuer Chart „Ladedauer pro Ladevorgang (letzte 14)": Balken mit
+  gestrichelter grüner Ø-Linie, Dauer als h/min beschriftet
+- Neuer Chart „Ladeleistung vs. Dauer (letzte 14)": Scatter-Diagramm
+  (Dauer × Ø-Leistung) zur Einordnung der Ladevorgänge
+
+### v0.1.41
+
+- km-Chart: der Kauf-Basispunkt wird nur ergänzt, wenn an diesem Tag
+  keine Session existiert — zuvor erschienen bei Übereinstimmung von
+  `KM_BASE_DATE` und erster Session zwei Punkte mit demselben Datum
+- kWh-Chart: gestrichelte grüne Durchschnittslinie über alle Sessions
+  (identisch mit der KPI „Ø kWh / Session“)
 
 ### v0.1.40
 
