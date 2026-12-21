@@ -641,8 +641,12 @@
             { ts: "{{ p.ts }}", odo: {{ p.odo }} },
             {% endfor %}
         ];
+        // Gefahrene km je Punkt = Differenz zum Vorgaenger (erster
+        // Punkt: 0), damit die Kurve den Verlauf ab der Uebergabe zeigt.
+        const kmDriven = kmPoints.map((p, i) => i === 0 ? 0 : Math.max(0, p.odo - kmPoints[i - 1].odo));
         const kmBase = {{ km_base_value }};
         let kmVisible = kmPoints;
+        let kmDrivenVisible = kmDriven;
         window.kmChart = new Chart(document.getElementById('kmChart'), {
             type: 'line',
             data: {
@@ -653,16 +657,28 @@
                     borderColor: '#6366f1',
                     backgroundColor: 'rgba(99, 102, 241, .15)',
                     fill: true,
-                    tension: 0.25,
+                    tension: 0.4,
+                    cubicInterpolationMode: 'monotone',
                     pointRadius: 4,
                     pointBackgroundColor: '#6366f1'
+                }, {
+                    label: 'Gefahrene km (Differenz)',
+                    data: [],
+                    borderColor: '#10b981',
+                    backgroundColor: 'rgba(16, 185, 129, .15)',
+                    fill: false,
+                    tension: 0.4,
+                    cubicInterpolationMode: 'monotone',
+                    pointRadius: 3,
+                    pointBackgroundColor: '#10b981',
+                    borderDash: [6, 4]
                 }]
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
                 plugins: {
-                    legend: { display: false },
+                    legend: { display: true, position: 'bottom', labels: { color: textColor(), boxWidth: 12 } },
                     tooltip: {
                         callbacks: {
                             label: (ctx) => {
@@ -688,6 +704,15 @@
             kmVisible = (year === 'all')
                 ? kmPoints
                 : kmPoints.filter(p => new Date(p.ts).getFullYear() === parseInt(year, 10));
+            // Gefahrene km je Punkt als Differenz zum Vorgaenger —
+            // beim Jahresfilter bleibt der letzte Wert des Vorjahres
+            // als Referenz stehen, damit die Differenz stimmt.
+            const idx = year === 'all'
+                ? kmPoints.map(p => kmPoints.indexOf(p))
+                : kmPoints.map((p, i) => i).filter(i => new Date(kmPoints[i].ts).getFullYear() === parseInt(year, 10));
+            kmDrivenVisible = idx.map(i => i === 0 || kmPoints[i - 1].odo <= 0
+                ? 0
+                : Math.max(0, kmPoints[i].odo - kmPoints[i - 1].odo));
             window.kmChart.data.labels = kmVisible.map(p => {
                 const d = new Date(p.ts);
                 return year === 'all'
@@ -696,6 +721,7 @@
             });
             window.kmChart.data.datasets[0].data = kmVisible.map(p =>
                 Math.round((p.odo - kmBase) * 10) / 10);
+            window.kmChart.data.datasets[1].data = kmDrivenVisible;
             window.kmChart.update();
         }
         updateKmChart();

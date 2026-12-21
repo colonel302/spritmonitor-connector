@@ -1,10 +1,10 @@
 # Changelog — HA App (spritmonitor-connector)
 
-## v0.1.30
+## v0.1.31
 
-- Neuer Command `set_odometer`: km-Stand einer Session manuell setzen
-  oder entfernen (0/leer) — wird nur im km-Chart der Web-GUI verwendet,
-  da die Spritmonitor-API kein km-Feld fuer Ladeeinträge kennt
+- Command `set_odometer` akzeptiert `odo_manual`: ein manuell gesetzter
+  km-Stand ueberschreibt Sensor-Werte auch bei spaeterem Backfill oder
+  Re-Scan der Session
 
 ---
 

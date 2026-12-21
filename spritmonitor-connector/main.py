@@ -1004,12 +1004,16 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
     elif action == "set_odometer":
         # km-Stand manuell setzen (nur fuer den km-Chart der Web-GUI,
         # kein Feld auf Spritmonitor). 0/leer entfernt den Wert.
+        # odo_manual = True: Wert uebersteuert die Sensor-Werte auch
+        # bei einem spaeteren Backfill/Re-Scan.
         session_id = cmd.get("session_id")
         odo = float(cmd.get("odometer", 0) or 0)
+        manual = bool(cmd.get("odo_manual", False))
         for s in state.get("sessions", []):
             if s.get("id") == session_id:
                 s["start_odometer"] = odo
                 s["end_odometer"] = odo
+                s["odo_manual"] = manual and odo > 0
                 save_state(state)
                 break
         else:

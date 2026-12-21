@@ -224,6 +224,7 @@ def set_odometer(session_id):
         "action": "set_odometer",
         "session_id": session_id,
         "odometer": odo,
+        "odo_manual": True,
     })
 
     if result.get("status") == "queued":
