@@ -9,6 +9,14 @@ in den Commits auf main.
 
 ## HA App (spritmonitor-connector)
 
+### v0.1.35
+
+- `import_sm`: Ladedauer aus dem API-Feld `charging_duration` übernommen
+  statt pauschal 30 Minuten; `charging_power` und `percent` ebenso
+- `import_sm`: Dedup über Tag + kWh vorhandener Sessions; bereinigt
+  vorhandene Duplikate beim Importstart
+- Preisfeld: API-Schema liefert `cost`, `price` nur Fallback
+
 ### v0.1.34
 
 - `import_sm` wertet das Preisfeld `price` der Spritmonitor-List-API

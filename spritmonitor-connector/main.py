@@ -648,6 +648,12 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
     for s in sessions:
         st = str(s.get("start_time", ""))
         day_kwh = (st[:10], round(to_float(s.get("kwh")) or 0.0, 2))
+        if day_kwh[1] <= 0:
+            # Sessions ohne kWh sind keine echten Ladevorgaenge (z. B.
+            # Platzhalter-/Anmelde-Eintrag auf Spritmonitor)
+            removed += 1
+            log(f"Bereinigung: Session ohne kWh entfernt — {st[:10]}")
+            continue
         if day_kwh in seen_day_kwh:
             removed += 1
             log(f"Bereinigung: Duplikat entfernt — {st[:10]}, "
@@ -686,6 +692,12 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
             odo = to_float(e.get("odometer")) or 0.0
             qty = to_float(e.get("quantity")) or 0.0
             note = str(e.get("note", "") or "")
+            # Eintraege ohne Energiemenge (0 kWh) sind Platzhalter wie
+            # z. B. ein Anmelde-Eintrag — keine echten Ladevorgaenge
+            if qty <= 0:
+                log(f"Import: Eintrag {sm_id} vom {day.strftime('%d.%m.%Y')} "
+                    f"uebersprungen (0 kWh, kein echter Ladevorgang)")
+                continue
             # Dedup gegen vorhandene Sessions (Tag + kWh): erfasst auch
             # GUI-Sessions ohne sm_id (zuvor nur sm_id/Session-Key geprueft)
             day_kwh = (day.isoformat(), round(qty, 2))

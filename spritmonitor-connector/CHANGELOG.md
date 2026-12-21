@@ -1,18 +1,12 @@
 # Changelog — HA App (spritmonitor-connector)
 
-## v0.1.35
+## v0.1.36
 
-- `import_sm`: Ladedauer wird aus dem API-Feld `charging_duration`
-  übernommen statt pauschal 30 Minuten anzunehmen; `charging_power`
-  und `percent` (End-Ladestand) werden ebenso übernommen
-- `import_sm`: Deduplizierung prüft zusätzlich Tag + kWh vorhandener
-  Sessions — erfasst damit auch über die GUI angelegte Sessions ohne
-  `sm_id`, die der Import bisher nicht erkennen konnte
-- `import_sm`: bereinigt beim Start vorhandene Duplikate (gleicher Tag
-  + gleiche kWh, erster Eintrag bleibt) — behebt doppelt erscheinende
-  Sessions aus früheren Importen und damit verfälschte Ø-€/kWh-KPI
-- Preisfeld: API-Schema liefert `cost` (bezugter Betrag), `price` nur
-  noch Fallback
+- `import_sm`: Einträge ohne Energiemenge (0 kWh) werden übersprungen —
+  Platzhalter-/Anmelde-Einträge auf Spritmonitor erscheinen nicht mehr
+  als Ladevorgang (z. B. der 0-kWh-Eintrag vom 12.10.)
+- `import_sm`: die Bereinigung entfernt zusätzlich vorhandene Sessions
+  ohne kWh aus dem State
 
 ---
 
