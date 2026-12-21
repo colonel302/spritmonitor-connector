@@ -490,9 +490,9 @@
             localStorage.setItem('theme', next);
             updateIcon();
             // Charts neu faerben
-            if (window.kwhChart) { window.kwhChart.update(); }
-            if (window.statusChart) { window.statusChart.update(); }
-            if (window.kmChart) { window.kmChart.update(); }
+            recolorChart(window.kwhChart);
+            recolorChart(window.statusChart);
+            recolorChart(window.kmChart);
         });
 
         function updateIcon() {
@@ -514,6 +514,21 @@
         const isDark = () => html.getAttribute('data-bs-theme') === 'dark';
         const gridColor = () => isDark() ? 'rgba(148,163,184,.15)' : 'rgba(0,0,0,.08)';
         const textColor = () => isDark() ? '#e2e8f0' : '#334155';
+
+        // Farben eines Charts neu setzen und neu zeichnen — noetig beim
+        // Theme-Wechsel, weil die Optionen nur bei Erstellung ausgewertet
+        // werden und chart.update() sie nicht selbst neu berechnet.
+        function recolorChart(chart) {
+            if (!chart) return;
+            const g = gridColor(), t = textColor();
+            Object.values(chart.options.scales || {}).forEach(scale => {
+                if (scale.grid) scale.grid.color = g;
+                if (scale.ticks) scale.ticks.color = t;
+            });
+            const legend = chart.options.plugins && chart.options.plugins.legend;
+            if (legend && legend.labels) legend.labels.color = t;
+            chart.update();
+        }
 
         // Charts (Chart.js) — nur wenn Sessions vorhanden
         {% if sessions %}
