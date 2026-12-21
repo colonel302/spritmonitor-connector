@@ -9,6 +9,11 @@ in den Commits auf main.
 
 ## HA App (spritmonitor-connector)
 
+### v0.1.39
+
+- Neuer Command `set_soc`: Start-SOC einer Session manuell setzen
+  (nur Web-GUI-Anzeige, kein Feld auf Spritmonitor)
+
 ### v0.1.38
 
 - `import_sm`: Ladetyp wird bei fehlendem `charge_info` aus der
@@ -258,6 +263,14 @@ Erstes Release:
 ---
 
 ## Web-GUI (spritmonitor-gui)
+
+### v0.1.45
+
+- Neue Eingabefelder „SOC“ pro Session: Start-SOC manuell nachtragen
+  (nur Web-GUI-Anzeige, kein Spritmonitor-Feld)
+- Session-Karte zeigt „–“ statt „None“ für fehlenden Start-/End-SOC
+- Ø-Leistung auf der Session-Karte weicht auf kWh ÷ Dauer aus, wenn
+  die API keine Ladeleistung liefert
 
 ### v0.1.44
 
