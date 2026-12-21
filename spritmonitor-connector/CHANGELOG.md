@@ -1,10 +1,11 @@
 # Changelog — HA App (spritmonitor-connector)
 
-## v0.1.31
+## v0.1.32
 
-- Command `set_odometer` akzeptiert `odo_manual`: ein manuell gesetzter
-  km-Stand ueberschreibt Sensor-Werte auch bei spaeterem Backfill oder
-  Re-Scan der Session
+- Neuer Command `import_last`: letzte(n) Ladung/Ladungen aus der
+  HA-History (Standard: 7 Tage) in die GUI-Sessions-Liste holen —
+  ohne Upload zu Spritmonitor, Status pending (echte Werte anschließend
+  über die Web-GUI eintragen)
 
 ---
 

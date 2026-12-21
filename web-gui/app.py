@@ -36,7 +36,7 @@ try:
 except Exception:  # noqa: BLE001
     TZ = ZoneInfo("UTC")
 
-# Basiswert fuer den km-Chart ("gefahrene km seit Uebergabe").
+# Basiswert fuer den km-Chart ("gefahrene km seit Kauf").
 # Keine hart kodierten Fahrzeugwerte: Konfiguration nur per .env
 # (KM_BASE_VALUE / KM_BASE_DATE); KM_BASE_VALUE=0 oder leer deaktiviert
 # den Basispunkt.
@@ -155,8 +155,8 @@ def index():
                 pass
     years = sorted(years, reverse=True)
 
-    # Datenpunkte fuer den km-Chart ("gefahrene km seit Uebergabe"):
-    # Basispunkt (Uebergabe) + Odometer-Werte aus allen Sessions mit
+    # Datenpunkte fuer den km-Chart ("gefahrene km seit Kauf"):
+    # Basispunkt (Kauf) + Odometer-Werte aus allen Sessions mit
     # gueltigem km-Stand (0/leer = Sensorwert fehlte, wird uebersprungen).
     km_points: list[dict] = []
     km_base_label = ""
@@ -285,6 +285,25 @@ def delete_session(session_id):
 
     if result.get("status") == "queued":
         flash(f"Session {session_id} geloescht", "success")
+    else:
+        flash(f"Fehler: {result.get('error', 'unbekannt')}", "error")
+
+    return redirect(url_for("index"))
+
+
+@app.route("/import_last", methods=["POST"])
+def import_last():
+    """Holt die letzte(n) Ladung aus der HA-History in die GUIliste
+    (ohne Upload zu Spritmonitor)."""
+    days = request.form.get("days", "7")
+
+    result = api_request("/command", method="POST", payload={
+        "action": "import_last",
+        "days": days,
+    })
+
+    if result.get("status") == "queued":
+        flash(f"Import der letzten Ladungen ({days} Tage) gestartet", "success")
     else:
         flash(f"Fehler: {result.get('error', 'unbekannt')}", "error")
 

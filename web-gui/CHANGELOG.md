@@ -1,13 +1,15 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
-## v0.1.38
+## v0.1.39
 
-- km-Chart „Gefahrene km seit Übergabe" als geglättete Kurve
-  (monotone Interpolation) mit zweiter Datenreihe „Gefahrene km
-  (Differenz)" — die Differenz zum vorherigen km-Stand pro Punkt,
-  Jahresfilter bleibt konsistent
-- km-Stand-Feld pro Session sendet jetzt `odo_manual`, damit der
-  eingetragene Wert auch bei späteren Syncs erhalten bleibt
+- Chart „Gefahrene km seit Übergabe" umbenannt in „Gefahrene km seit
+  Kauf" (überschrift, Labels, Kommentare, `.env.example`)
+- Zweite Datenreihe „Gefahrene km (Differenz)" aus v0.1.38 entfernt —
+  sie lieferte dieselben Werte wie die Hauptkurve; Glättung (monotone
+  Interpolation) bleibt bestehen
+- Neuer Button „Letzte Ladung importieren (7 Tage)": holt die letzte
+  Ladung aus der HA-History in die Sessions-Liste (ohne Upload zu
+  Spritmonitor)
 
 ---
 

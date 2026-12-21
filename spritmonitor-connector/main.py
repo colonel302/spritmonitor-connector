@@ -1035,6 +1035,27 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
         else:
             result["status"] = "error"
             result["message"] = "ungueltiger Zeitraum oder kein Spritmonitor-Client"
+    elif action == "import_last":
+        # Letzte(n) Ladung aus der HA-History in die GUIliste holen —
+        # Backfill nur fuer ein kurzes finales Fenster, ohne Upload zu
+        # Spritmonitor (Status pending, echte Werte aus der Web-GUI).
+        try:
+            days = max(1, int(cmd.get("days", 7) or 7))
+        except (TypeError, ValueError):
+            days = 7
+        end = datetime.now(tz)
+        start = end - timedelta(days=days)
+        opts_last = dict(opts)
+        opts_last["history_start"] = start.strftime("%Y-%m-%d %H:%M")
+        opts_last["history_end"] = end.strftime("%Y-%m-%d %H:%M")
+        opts_last["auto_upload"] = False
+        result["status"] = "queued"
+        result["start"] = start.isoformat()
+        result["end"] = end.isoformat()
+        threading.Thread(
+            target=run_history_backfill,
+            args=(opts_last, state, sm, tz),
+            daemon=True).start()
     elif action == "upload_session":
         # Echte Werte (kWh, Preis) aus der Web-GUI: Der Eintrag wird JETZT
         # erstellt — ein Update bestehender Eintraege gibt es in der API nicht.
