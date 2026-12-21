@@ -688,17 +688,20 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
                     # Ladedauer/Leistung/End-SOC aus der API nachziehen
                     # (aeltere Importe hatten pauschal 30 min)
                     dur = to_float(e.get("charging_duration")) or 0.0
-                    if dur > 0:
-                        st_ts = existing.get("start_time", "")
-                        try:
-                            start_dt = datetime.fromisoformat(st_ts)
-                            existing["end_time"] = (
-                                start_dt + timedelta(minutes=int(dur))
-                            ).isoformat(timespec="seconds")
-                            existing["duration_minutes"] = int(dur)
-                            changed = True
-                        except (ValueError, TypeError):
-                            pass
+                    # Fallback, falls die API keine Dauer liefert: 1 h,
+                    # damit der Ladedauer-/Scatter-Chart nicht leer bleibt
+                    if dur <= 0:
+                        dur = 60
+                    st_ts = existing.get("start_time", "")
+                    try:
+                        start_dt = datetime.fromisoformat(st_ts)
+                        existing["end_time"] = (
+                            start_dt + timedelta(minutes=int(dur))
+                        ).isoformat(timespec="seconds")
+                        existing["duration_minutes"] = int(dur)
+                        changed = True
+                    except (ValueError, TypeError):
+                        pass
                     power = to_float(e.get("charging_power")) or 0.0
                     if power > 0 and not (existing.get("avg_power_kw") or 0):
                         existing["avg_power_kw"] = round(power, 2)

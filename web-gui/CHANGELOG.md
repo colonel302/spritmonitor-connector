@@ -10,7 +10,10 @@
 - Neuer Chart „Ladedauer pro Ladevorgang (letzte 14)": Balken mit
   gestrichelter grüner Ø-Linie, Dauer als h/min beschriftet
 - Neuer Chart „Ladeleistung vs. Dauer (letzte 14)": Scatter-Diagramm
-  (Dauer × Ø-Leistung) zur Einordnung der Ladevorgänge
+  (Dauer × Ø-Leistung) zur Einordnung der Ladevorgänge; Leistung wird
+  aus `avg_power_kw`, `max_power_kw` oder kWh/Dauer ermittelt — der
+  Chart bleibt auch für importierte Sessions ohne Leistungsdaten
+  sichtbar
 
 ---
 

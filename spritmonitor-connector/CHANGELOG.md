@@ -10,7 +10,9 @@
 - `import_sm`: für bereits importierte Sessions werden Ladedauer
   (`charging_duration`), Ladeleistung (`charging_power`) und End-SOC
   (`percent`) aus der API nachgezogen — frühere Importe mit pauschalen
-  30 Minuten lassen sich so ohne erneuten Abbruch korrigieren
+  30 Minuten lassen sich so ohne erneuten Abbruch korrigieren.
+  Liefert die API keine Dauer, greift ein Fallback von 60 Minuten,
+  damit die Ladedauer-Charts der Web-GUI nicht leer bleiben
 
 ---
 

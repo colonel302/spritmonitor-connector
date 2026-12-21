@@ -684,11 +684,16 @@
             }
         });
 
-        // Ladeleistung vs. Dauer (Scatter, letzte 14) — zeigt, ob
-        // kleine Ladungen schneller / grosse langsamer liefen
+        // Ladeleistung vs. Dauer (Scatter, letzte 14) — Leistung
+        // bevorzugt avg_power_kw, sonst max_power_kw, sonst aus kWh/Dauer
         const scatterData = recent
-            .filter(s => (s.avg_power_kw || 0) > 0 && s.duration_minutes)
-            .map(s => ({ x: s.duration_minutes, y: s.avg_power_kw, d: s.start_time }));
+            .filter(s => s.duration_minutes)
+            .map(s => {
+                let p = s.avg_power_kw || s.max_power_kw || 0;
+                if (!p && s.kwh) p = s.kwh / (s.duration_minutes / 60);
+                return { x: s.duration_minutes, y: Math.round(p * 10) / 10, d: s.start_time };
+            })
+            .filter(p => p.y > 0);
         window.powerChart = new Chart(document.getElementById('powerChart'), {
             type: 'scatter',
             data: {
