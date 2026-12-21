@@ -1001,6 +1001,19 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
         session_id = cmd.get("session_id")
         state["sessions"] = [s for s in state.get("sessions", []) if s.get("id") != session_id]
         save_state(state)
+    elif action == "set_odometer":
+        # km-Stand manuell setzen (nur fuer den km-Chart der Web-GUI,
+        # kein Feld auf Spritmonitor). 0/leer entfernt den Wert.
+        session_id = cmd.get("session_id")
+        odo = float(cmd.get("odometer", 0) or 0)
+        for s in state.get("sessions", []):
+            if s.get("id") == session_id:
+                s["start_odometer"] = odo
+                s["end_odometer"] = odo
+                save_state(state)
+                break
+        else:
+            result = {"status": "error", "message": f"Session {session_id} nicht gefunden"}
     elif action == "sync":
         # History-Backfill fuer einen bestimmten Zeitraum starten
         start = parse_user_dt(cmd.get("start", ""), tz)

@@ -448,6 +448,23 @@
                               </p>
                             {% endif %}
 
+                            <!-- km-Stand (nur Web-GUI-Chart, kein Spritmonitor-Feld) -->
+                            <form method="post" action="{{ url_for('set_odometer', session_id=session.id) }}"
+                                  class="row g-2 mb-2">
+                                <div class="col-8">
+                                    <input type="number" step="1" min="0" class="form-control form-control-sm"
+                                           name="odometer" placeholder="km-Stand (optional)"
+                                           value="{{ '%d'|format(session.start_odometer or session.end_odometer) if (session.start_odometer or session.end_odometer) else '' }}"
+                                           title="Tacho-Stand waehrend dieser Ladung — wird im km-Chart verwendet">
+                                </div>
+                                <div class="col-4">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary w-100"
+                                            title="km-Stand für den km-Chart setzen">
+                                        <i class="bi bi-speedometer2"></i> km
+                                    </button>
+                                </div>
+                            </form>
+
                             <!-- Loeschen -->
                             <form method="post" action="{{ url_for('delete_session', session_id=session.id) }}"
                                   onsubmit="return confirm('Session wirklich löschen?');">

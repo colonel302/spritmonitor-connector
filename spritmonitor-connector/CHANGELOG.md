@@ -1,10 +1,10 @@
 # Changelog — HA App (spritmonitor-connector)
 
-## v0.1.29
+## v0.1.30
 
-- Status „error" bei fehlgeschlagenem Spritmonitor-Upload (Auto-Upload,
-  Backfill und GUI-Uebertragung) — in der Web-GUI als rot sichtbar,
-  erneuter Versuch ueber das Upload-Formular moeglich
+- Neuer Command `set_odometer`: km-Stand einer Session manuell setzen
+  oder entfernen (0/leer) — wird nur im km-Chart der Web-GUI verwendet,
+  da die Spritmonitor-API kein km-Feld fuer Ladeeinträge kennt
 
 ---
 

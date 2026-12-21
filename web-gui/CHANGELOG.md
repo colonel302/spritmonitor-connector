@@ -1,12 +1,11 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
-## v0.1.36
+## v0.1.37
 
-- Fix: `KM_BASE_VALUE` und `KM_BASE_DATE` wurden aus der `.env` nicht in
-  den Container durchgereicht, da `docker-compose.yml` die Variablen nur
-  für eine feste Liste an Umgebungsvariablen übergibt — der km-Chart
-  zeigte daher trotz Eintrag in der `.env` keinen Basispunkt. Beide
-  Variablen sind jetzt in der compose-Datei verdrahtet
+- km-Stand pro Session direkt in der Web-GUI eintragbar: neues Feld
+  „km-Stand" an jeder Session-Karte (bestehender Wert vorbelegt,
+  0/leer entfernt ihn). Werte fließen in den Chart „Gefahrene km seit
+  Übergabe" — kein Spritmonitor-Feld, da die API keines kennt
 
 ---
 

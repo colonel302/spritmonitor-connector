@@ -214,6 +214,26 @@ def set_cost(session_id):
     return redirect(url_for("index"))
 
 
+@app.route("/session/<session_id>/odometer", methods=["POST"])
+def set_odometer(session_id):
+    """Setzt den km-Stand fuer eine Session (nur Web-GUI-Chart,
+    kein Feld auf Spritmonitor)."""
+    odo = float(request.form.get("odometer", 0) or 0)
+
+    result = api_request("/command", method="POST", payload={
+        "action": "set_odometer",
+        "session_id": session_id,
+        "odometer": odo,
+    })
+
+    if result.get("status") == "queued":
+        flash(f"km-Stand für Session {session_id} gesetzt", "success")
+    else:
+        flash(f"Fehler: {result.get('error', 'unbekannt')}", "error")
+
+    return redirect(url_for("index"))
+
+
 @app.route("/session/<session_id>/upload", methods=["POST"])
 def upload_session(session_id):
     """Uebertraegt eine Session mit ECHTEN Werten (kWh, Preis) zu Spritmonitor.
