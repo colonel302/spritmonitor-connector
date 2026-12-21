@@ -314,11 +314,68 @@ def upload_session(session_id):
         if outcome.get("nonce") == nonce:
             break
     if outcome.get("status") == "uploaded":
-        flash(f"Session {session_id} zu Spritmonitor übertraggen: "
+        flash(f"Session {session_id} zu Spritmonitor übertragen: "
               f"{kwh:.2f} kWh, {price:.2f} EUR", "success")
     else:
         flash(f"Übertragung fehlgeschlagen: "
               f"{outcome.get('message', outcome.get('status', 'unbekannt'))}", "error")
+    return redirect(url_for("index"))
+
+
+@app.route("/upload_all", methods=["POST"])
+def upload_all():
+    """Uebertraegt mehrere Sessions in einem Rutsch zu Spritmonitor.
+
+    Pro Karte werden die eingetragenen Werte (kwh, price, stationname,
+    note) einzeln als upload_session-Kommando gesendet; fuer jede Karte
+    wird auf das Connector-Ergebnis gewartet, bis alle durch sind.
+    """
+    ids = request.form.getlist("session_id")
+    kwhs = request.form.getlist("kwh")
+    prices = request.form.getlist("price")
+    stations = request.form.getlist("stationname")
+    notes = request.form.getlist("note")
+    ok = 0
+    failed: list[str] = []
+    for i, sid in enumerate(ids):
+        try:
+            kwh = float(kwhs[i] or 0)
+            price = float(prices[i] or 0)
+        except (ValueError, IndexError):
+            failed.append(f"{sid}: ungueltige Werte")
+            continue
+        if kwh <= 0:
+            failed.append(f"{sid}: keine gueltige kWh-Menge")
+            continue
+        nonce = uuid.uuid4().hex
+        result = api_request("/command", method="POST", payload={
+            "action": "upload_session",
+            "session_id": sid,
+            "kwh": kwh,
+            "price": price,
+            "note": notes[i] if i < len(notes) else "",
+            "stationname": stations[i] if i < len(stations) else "",
+            "nonce": nonce,
+        })
+        if result.get("status") != "queued":
+            failed.append(f"{sid}: {result.get('error', 'unbekannt')}")
+            continue
+        outcome: dict = {"status": "pending"}
+        for _ in range(20):
+            time.sleep(1)
+            outcome = api_request("/command_result")
+            if outcome.get("nonce") == nonce:
+                break
+        if outcome.get("status") == "uploaded":
+            ok += 1
+        else:
+            failed.append(f"{sid}: {outcome.get('message', outcome.get('status', 'unbekannt'))}")
+    if ok:
+        flash(f"{ok} Session(s) zu Spritmonitor übertragen", "success")
+    if failed:
+        flash(f"Fehler bei {len(failed)} Session(s): " + "; ".join(failed), "error")
+    if not ok and not failed:
+        flash("Keine Sessions zum Übertragen übermittelt", "error")
     return redirect(url_for("index"))
 
 
