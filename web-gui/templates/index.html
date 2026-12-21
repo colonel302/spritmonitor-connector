@@ -294,6 +294,35 @@
         </div>
         {% endif %}
 
+        <!-- km-Chart: gefahrene km seit Uebergabe (eigenes Gesamt/Jahr-Dropdown,
+             nur Jahre mit Werten) — gleiche Hoehe wie die anderen Charts -->
+        {% if km_points %}
+        <div class="row g-3 mb-4">
+            <div class="col-12">
+                <div class="panel chart-panel p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                        <h6 class="mb-0">
+                            <i class="bi bi-speedometer2"></i> Gefahrene km seit Übergabe
+                            {% if km_base_label %}
+                            <span class="text-body-secondary fw-normal small">
+                                (Basis: {{ '%d' | format(km_base_value) }} km am {{ km_base_label }})
+                            </span>
+                            {% endif %}
+                        </h6>
+                        <select id="kmYearFilter" class="form-select form-select-sm w-auto"
+                                onchange="updateKmChart()" title="Zeitraum wählen">
+                            <option value="all">Gesamt</option>
+                            {% for year in km_years %}
+                            <option value="{{ year }}">{{ year }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="chart-container"><canvas id="kmChart"></canvas></div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
         <!-- Sync-Bereich (Glass) -->
         <div class="card glass sync-card mb-4 border-0">
             <div class="card-body">
@@ -463,6 +492,7 @@
             // Charts neu faerben
             if (window.kwhChart) { window.kwhChart.update(); }
             if (window.statusChart) { window.statusChart.update(); }
+            if (window.kmChart) { window.kmChart.update(); }
         });
 
         function updateIcon() {
@@ -480,11 +510,13 @@
             document.getElementById('end').value = `${today}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
         });
 
-        // Charts (Chart.js) — nur wenn Sessions vorhanden
-        {% if sessions %}
+        // Chart-Helfer (Dark-Mode-faehig) — fuer alle Charts, auch ohne Sessions
         const isDark = () => html.getAttribute('data-bs-theme') === 'dark';
         const gridColor = () => isDark() ? 'rgba(148,163,184,.15)' : 'rgba(0,0,0,.08)';
         const textColor = () => isDark() ? '#e2e8f0' : '#334155';
+
+        // Charts (Chart.js) — nur wenn Sessions vorhanden
+        {% if sessions %}
 
         // kWh pro Session (letzte 14, aelteste zuerst)
         const recent = [
@@ -567,6 +599,74 @@
             });
             document.getElementById('costKPIValue').textContent = sum.toFixed(2) + ' €';
         }
+        {% endif %}
+
+        // km-Chart: gefahrene km seit Uebergabe (Basis: KM_BASE_VALUE),
+        // filterbar per Dropdown Gesamt/Jahr — nur Jahre mit Werten
+        {% if km_points %}
+        const kmPoints = [
+            {% for p in km_points %}
+            { ts: "{{ p.ts }}", odo: {{ p.odo }} },
+            {% endfor %}
+        ];
+        const kmBase = {{ km_base_value }};
+        let kmVisible = kmPoints;
+        window.kmChart = new Chart(document.getElementById('kmChart'), {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'km seit Übergabe',
+                    data: [],
+                    borderColor: '#6366f1',
+                    backgroundColor: 'rgba(99, 102, 241, .15)',
+                    fill: true,
+                    tension: 0.25,
+                    pointRadius: 4,
+                    pointBackgroundColor: '#6366f1'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => {
+                                const p = kmVisible[ctx.dataIndex];
+                                const odo = p ? Math.round(p.odo).toLocaleString('de-DE') : '—';
+                                return `${ctx.parsed.y.toLocaleString('de-DE')} km gefahren (Tacho: ${odo} km)`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: { grid: { color: gridColor() }, ticks: { color: textColor() } },
+                    y: {
+                        grid: { color: gridColor() },
+                        ticks: { color: textColor(), callback: (v) => Number(v).toLocaleString('de-DE') + ' km' },
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+        function updateKmChart() {
+            const year = document.getElementById('kmYearFilter').value;
+            kmVisible = (year === 'all')
+                ? kmPoints
+                : kmPoints.filter(p => new Date(p.ts).getFullYear() === parseInt(year, 10));
+            window.kmChart.data.labels = kmVisible.map(p => {
+                const d = new Date(p.ts);
+                return year === 'all'
+                    ? d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit' })
+                    : d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+            });
+            window.kmChart.data.datasets[0].data = kmVisible.map(p =>
+                Math.round((p.odo - kmBase) * 10) / 10);
+            window.kmChart.update();
+        }
+        updateKmChart();
         {% endif %}
 
         // KennzeichenCSS rendern (wenn Library geladen)

@@ -36,6 +36,16 @@ try:
 except Exception:  # noqa: BLE001
     TZ = ZoneInfo("UTC")
 
+# Basiswert fuer den km-Chart ("gefahrene km seit Uebergabe").
+# Keine hart kodierten Fahrzeugwerte: Konfiguration nur per .env
+# (KM_BASE_VALUE / KM_BASE_DATE); KM_BASE_VALUE=0 oder leer deaktiviert
+# den Basispunkt.
+try:
+    KM_BASE_VALUE = float(os.environ.get("KM_BASE_VALUE", "") or 0)
+except ValueError:
+    KM_BASE_VALUE = 0.0
+KM_BASE_DATE = os.environ.get("KM_BASE_DATE", "") or None
+
 # Version aus VERSION-Datei lesen (fuer Footer-Anzeige)
 def get_version() -> str:
     try:
@@ -145,9 +155,42 @@ def index():
                 pass
     years = sorted(years, reverse=True)
 
+    # Datenpunkte fuer den km-Chart ("gefahrene km seit Uebergabe"):
+    # Basispunkt (Uebergabe) + Odometer-Werte aus allen Sessions mit
+    # gueltigem km-Stand (0/leer = Sensorwert fehlte, wird uebersprungen).
+    km_points: list[dict] = []
+    km_base_label = ""
+    if KM_BASE_VALUE > 0 and KM_BASE_DATE:
+        try:
+            base_dt = datetime.strptime(KM_BASE_DATE, "%Y-%m-%d").replace(tzinfo=TZ)
+            km_points.append({"ts": base_dt.isoformat(), "odo": KM_BASE_VALUE})
+            km_base_label = base_dt.strftime("%d.%m.%Y")
+        except ValueError:
+            pass
+    for s in sessions:
+        odo = s.get("start_odometer") or s.get("end_odometer") or 0
+        st = s.get("start_time", "")
+        if st and odo and odo > 0:
+            km_points.append({"ts": st, "odo": float(odo)})
+    km_points.sort(key=lambda p: p["ts"])
+
+    # Nur Jahre mit echten km-Werten im Dropdown (wie beim Kosten-Filter)
+    km_years = set()
+    for p in km_points:
+        try:
+            dt = datetime.fromisoformat(p["ts"].replace("Z", "+00:00"))
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=TZ)
+            km_years.add(dt.astimezone(TZ).year)
+        except (ValueError, TypeError):
+            pass
+    km_years = sorted(km_years, reverse=True)
+
     return render_template("index.html", sessions=sessions, now=datetime.now(TZ),
                            to_local=to_local, vehicle=vehicle, years=years,
-                           dur_parts=dur_parts, version=get_version())
+                           dur_parts=dur_parts, version=get_version(),
+                           km_points=km_points, km_years=km_years,
+                           km_base_value=KM_BASE_VALUE, km_base_label=km_base_label)
 
 
 @app.route("/session/<session_id>/cost", methods=["POST"])
