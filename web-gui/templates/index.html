@@ -438,6 +438,9 @@
                         <p class="small text-body-secondary mb-2">
                             <i class="bi bi-battery-half"></i>
                             SOC: {% if session.start_soc is not none %}{{ session.start_soc }}%{% else %}–{% endif %} → {% if session.end_soc is not none %}{{ session.end_soc }}%{% else %}–{% endif %}
+                            {% if session.charge_type %}
+                              <span class="badge text-bg-secondary ms-1" title="Ladetyp{% if session.charge_type_manual %} (manuell gesetzt){% endif %}">{{ session.charge_type|upper }}{% if session.charge_type_manual %} ✎{% endif %}</span>
+                            {% endif %}
                         </p>
 
                         {% if session.total_cost %}
@@ -497,6 +500,24 @@
                                 bitte durch die echten geladenen kWh ersetzen.
                               </p>
                             {% endif %}
+
+                            <!-- Ladetyp AC/DC (manuell; ueberschreibt die automatische Ableitung) -->
+                            <form method="post" action="{{ url_for('set_charge_type', session_id=session.id) }}"
+                                  class="row g-2 mb-2">
+                                <div class="col-8">
+                                    <select name="charge_type" class="form-select form-select-sm"
+                                            title="Ladetyp dieser Session">
+                                        <option value="ac" {% if session.charge_type == 'ac' %}selected{% endif %}>AC</option>
+                                        <option value="dc" {% if session.charge_type == 'dc' %}selected{% endif %}>DC</option>
+                                    </select>
+                                </div>
+                                <div class="col-4">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary w-100"
+                                            title="Ladetyp setzen">
+                                        <i class="bi bi-lightning-charge"></i> Typ
+                                    </button>
+                                </div>
+                            </form>
 
                             <!-- Start-SOC (nur Web-GUI-Anzeige, kein Spritmonitor-Feld) -->
                             <form method="post" action="{{ url_for('set_soc', session_id=session.id) }}"

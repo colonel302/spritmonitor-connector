@@ -429,10 +429,10 @@ class SpritmonitorClient:
                      quantity: float | None = None, price: float | None = None,
                      stationname: str = "", location: str = "") -> int:
         end_dt = datetime.fromisoformat(session["end_time"]).astimezone(tz)
-        # AC/DC automatisch erkennen: Spitzenleistung > 30 kW = DC (Schnellader).
-        # 30 kW waehlt, damit ein 22-kW-AC-Lader (Drehstrom) als AC gilt und
-        # echte DC-Schnellader (>50 kW) als DC.
-        current_type = "dc" if session.get("max_power_kw", 0) > 30.0 else "ac"
+        # AC/DC automatisch erkennen: Spitzenleistung ueber 23 kW = DC
+        # (Schnellader). 23 waehlt, weil AC mit Drehstrom maximal 22 kW
+        # faehrt — alles darueber ist DC.
+        current_type = "dc" if session.get("max_power_kw", 0) > 23.0 else "ac"
         # Echte Werte aus der Web-GUI uebersteuern die SOC-Schaetzung
         qty = session["kwh"] if quantity is None else quantity
         pr = round(session["kwh"] * price_per_kwh, 2) if price is None else round(price, 2)
@@ -572,7 +572,7 @@ def build_session(start_time: datetime, end_time: datetime, start_soc, end_soc,
         "duration_minutes": duration_minutes,
         "kwh": kwh,
         # Ladetyp ableiten: > 30 kW = DC (Schnellader), sonst AC
-        "charge_type": "dc" if max_power > 30.0 else "ac",
+        "charge_type": "dc" if max_power > 23.0 else "ac",
     }
 
 
@@ -680,14 +680,14 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
             cost = to_float(e.get("cost")) or to_float(e.get("price")) or 0.0
             # Ladetyp: bevorzugt charge_info der API; wenn sie fehlt (z. B.
             # manuell angelegte Eintraege), aus der Leistung ableiten:
-            # > 30 kW = DC, sonst AC
+            # ueber 23 kW = DC, sonst AC (Drehstrom-AC faehrt max. 22 kW)
             charge_info = str(e.get("charge_info", "") or "").lower()
             power = to_float(e.get("charging_power")) or 0.0
             if "dc" in charge_info:
                 charge_type = "dc"
             elif "ac" in charge_info:
                 charge_type = "ac"
-            elif power > 30.0:
+            elif power > 23.0:
                 charge_type = "dc"
             else:
                 charge_type = "ac"
@@ -741,7 +741,8 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
                 if percent is not None and existing.get("end_soc") is None:
                     existing["end_soc"] = round(percent)
                     changed = True
-                if existing.get("charge_type") != charge_type:
+                if existing.get("charge_type") != charge_type \
+                        and not existing.get("charge_type_manual"):
                     existing["charge_type"] = charge_type
                     changed = True
                 if changed:
@@ -1228,6 +1229,23 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
                 break
         else:
             result = {"status": "error", "message": f"Session {session_id} nicht gefunden"}
+    elif action == "set_charge_type":
+        # Ladetyp manuell setzen (ac/dc) — ueberschreibt die automatische
+        # Ableitung und wird beim naechsten Import nicht mehr ueberschrieben
+        session_id = cmd.get("session_id")
+        ctype = str(cmd.get("charge_type", "")).lower()
+        if ctype not in ("ac", "dc"):
+            result = {"status": "error", "message": "ungueltiger Ladetyp"}
+        else:
+            for s in state.get("sessions", []):
+                if s.get("id") == session_id:
+                    s["charge_type"] = ctype
+                    s["charge_type_manual"] = True
+                    save_state(state)
+                    break
+            else:
+                result = {"status": "error",
+                          "message": f"Session {session_id} nicht gefunden"}
     elif action == "set_soc":
         # Start-SOC manuell setzen (Anzeige der Session in der Web-GUI,
         # kein Feld auf Spritmonitor)

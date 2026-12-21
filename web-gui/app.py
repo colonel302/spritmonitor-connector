@@ -242,6 +242,26 @@ def set_odometer(session_id):
     return redirect(url_for("index"))
 
 
+@app.route("/session/<session_id>/charge_type", methods=["POST"])
+def set_charge_type(session_id):
+    """Setzt den Ladetyp (AC/DC) manuell fuer eine Session; die manuelle
+    Wahl wird beim Import nicht ueberschrieben."""
+    ctype = request.form.get("charge_type", "")
+
+    result = api_request("/command", method="POST", payload={
+        "action": "set_charge_type",
+        "session_id": session_id,
+        "charge_type": ctype,
+    })
+
+    if result.get("status") == "queued":
+        flash(f"Ladetyp für Session {session_id} gesetzt: {ctype.upper()}", "success")
+    else:
+        flash(f"Fehler: {result.get('error', 'unbekannt')}", "error")
+
+    return redirect(url_for("index"))
+
+
 @app.route("/session/<session_id>/soc", methods=["POST"])
 def set_soc(session_id):
     """Setzt den Start-SOC fuer eine Session (nur Anzeige in der
