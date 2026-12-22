@@ -454,42 +454,49 @@
                             </div>
                         </div>
 
-                        <p class="small text-body-secondary mb-2">
-                            <i class="bi bi-battery-half"></i>
-                            SOC: <span class="soc-start">{% if session.start_soc is not none %}{{ session.start_soc }}%{% else %}–{% endif %}</span> → <span class="soc-end">{% if session.end_soc is not none %}{{ session.end_soc }}%{% else %}–{% endif %}</span>
-                            {% if session.charge_type %}
-                              <span class="badge text-bg-secondary ms-1" title="Ladetyp{% if session.charge_type_manual %} (manuell gesetzt){% endif %}">{{ session.charge_type|upper }}{% if session.charge_type_manual %} ✎{% endif %}</span>
-                            {% endif %}
-                        </p>
-
-                        {% if session.stationname or (session.start_odometer or session.end_odometer) %}
-                        <p class="small text-body-secondary mb-2 d-flex align-items-center gap-3 flex-wrap">
-                            {% if session.stationname %}
-                            <span class="d-inline-flex align-items-center gap-1 station-wrap">
-                                {% set logo = station_logo(session.stationname) %}
-                                {% if logo %}
-                                <img class="station-logo" src="{{ logo }}" alt=""
-                                     width="16" height="16"
-                                     onerror="this.style.display='none'">
+                        <!-- Zeile 2: SOC + Ladetyp, rechts daeneben km -->
+                        <p class="small text-body-secondary mb-2 d-flex justify-content-between align-items-center gap-2">
+                            <span class="d-inline-flex align-items-center gap-1">
+                                <i class="bi bi-battery-half"></i>
+                                SOC: <span class="soc-start">{% if session.start_soc is not none %}{{ session.start_soc }}%{% else %}–{% endif %}</span> → <span class="soc-end">{% if session.end_soc is not none %}{{ session.end_soc }}%{% else %}–{% endif %}</span>
+                                {% if session.charge_type %}
+                                <span class="badge text-bg-secondary" title="Ladetyp{% if session.charge_type_manual %} (manuell gesetzt){% endif %}">{{ session.charge_type|upper }}{% if session.charge_type_manual %} ✎{% endif %}</span>
                                 {% endif %}
-                                <span class="station-name">{{ session.stationname }}</span>
                             </span>
-                            {% endif %}
                             {% if session.start_odometer or session.end_odometer %}
-                            <span class="km-wrap"><i class="bi bi-speedometer2"></i>
+                            <span class="km-wrap text-nowrap"><i class="bi bi-speedometer2"></i>
                                 {{ '%d'|format(session.start_odometer or session.end_odometer) }} km</span>
                             {% endif %}
                         </p>
+
+                        <!-- Zeile 3: Anbieter mit Logo links, Gesamtpreis + Ø €/kWh rechts -->
+                        {% if session.stationname or session.total_cost %}
+                        <p class="small text-body-secondary mb-2 d-flex justify-content-between align-items-center gap-2">
+                            <span class="d-inline-flex align-items-center gap-1 station-wrap">
+                                {% if session.stationname %}
+                                    {% set logo = station_logo(session.stationname) %}
+                                    {% if logo %}
+                                    <img class="station-logo" src="{{ logo }}" alt=""
+                                         width="16" height="16"
+                                         onerror="this.style.display='none'">
+                                    {% endif %}
+                                    <span class="station-name">{{ session.stationname }}</span>
+                                {% else %}
+                                    <span>&nbsp;</span>
+                                {% endif %}
+                            </span>
+                            {% if session.total_cost %}
+                            <span class="fw-bold text-success text-nowrap">
+                                <i class="bi bi-currency-euro"></i> {{ '%.2f'|format(session.total_cost) }} €
+                                {% if session.kwh and session.kwh > 0 %}
+                                <span class="fw-normal text-body-secondary">· Ø {{ '%.3f'|format(session.total_cost / session.kwh) }} €/kWh</span>
+                                {% endif %}
+                            </span>
+                            {% endif %}
+                        </p>
                         {% endif %}
 
-                        {% if session.total_cost %}
-                          <p class="mb-2 fs-5 fw-bold text-success">
-                            <i class="bi bi-currency-euro"></i> {{ '%.2f'|format(session.total_cost) }} €
-                            {% if session.kwh and session.kwh > 0 %}
-                              <span class="fs-6 fw-normal text-body-secondary">· Ø {{ '%.3f'|format(session.total_cost / session.kwh) }} €/kWh</span>
-                            {% endif %}
-                          </p>
-                        {% endif %}
+                        <!-- Zeile 4: Notizen -->
                         {% if session.note %}
                           <p class="small text-body-secondary mb-2"><i class="bi bi-stickies"></i> {{ session.note }}</p>
                         {% endif %}
