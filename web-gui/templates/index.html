@@ -440,7 +440,7 @@
 
                         <p class="small text-body-secondary mb-2">
                             <i class="bi bi-battery-half"></i>
-                            SOC: {% if session.start_soc is not none %}{{ session.start_soc }}%{% else %}–{% endif %} → {% if session.end_soc is not none %}{{ session.end_soc }}%{% else %}–{% endif %}
+                            SOC: <span class="soc-start">{% if session.start_soc is not none %}{{ session.start_soc }}%{% else %}–{% endif %}</span> → <span class="soc-end">{% if session.end_soc is not none %}{{ session.end_soc }}%{% else %}–{% endif %}</span>
                             {% if session.charge_type %}
                               <span class="badge text-bg-secondary ms-1" title="Ladetyp{% if session.charge_type_manual %} (manuell gesetzt){% endif %}">{{ session.charge_type|upper }}{% if session.charge_type_manual %} ✎{% endif %}</span>
                             {% endif %}
@@ -517,7 +517,7 @@
 
                             <!-- Ladetyp AC/DC (manuell; ueberschreibt die automatische Ableitung) -->
                             <form method="post" action="{{ url_for('set_charge_type', session_id=session.id) }}"
-                                  class="row g-2 mb-2">
+                                  data-ajax class="row g-2 mb-2">
                                 <div class="col-8">
                                     <select name="charge_type" class="form-select form-select-sm"
                                             title="Ladetyp dieser Session">
@@ -533,18 +533,24 @@
                                 </div>
                             </form>
 
-                            <!-- Start-SOC (nur Web-GUI-Anzeige, kein Spritmonitor-Feld) -->
+                            <!-- Start- und Ziel-SOC (Ziel-SOC wird beim Upload als `percent` mitgesendet) -->
                             <form method="post" action="{{ url_for('set_soc', session_id=session.id) }}"
-                                  class="row g-2 mb-2">
-                                <div class="col-8">
+                                  data-ajax class="row g-2 mb-2">
+                                <div class="col-5">
                                     <input type="number" step="0.1" min="0" max="100" class="form-control form-control-sm"
                                            name="start_soc" placeholder="Start-SOC (%)"
                                            value="{{ session.start_soc if session.start_soc is not none else '' }}"
                                            title="Ladestand zu Beginn dieser Ladung">
                                 </div>
                                 <div class="col-4">
+                                    <input type="number" step="0.1" min="0" max="100" class="form-control form-control-sm"
+                                           name="end_soc" placeholder="Ziel-SOC (%)"
+                                           value="{{ session.end_soc if session.end_soc is not none else '' }}"
+                                           title="Ladestand am Ende dieser Ladung — wird beim Upload als percent an Spritmonitor gesendet">
+                                </div>
+                                <div class="col-3">
                                     <button type="submit" class="btn btn-sm btn-outline-secondary w-100"
-                                            title="Start-SOC für die Session setzen">
+                                            title="SOC-Werte für die Session setzen">
                                         <i class="bi bi-battery-half"></i> SOC
                                     </button>
                                 </div>
@@ -552,7 +558,7 @@
 
                             <!-- km-Stand (nur Web-GUI-Chart, kein Spritmonitor-Feld) -->
                             <form method="post" action="{{ url_for('set_odometer', session_id=session.id) }}"
-                                  class="row g-2 mb-2">
+                                  data-ajax class="row g-2 mb-2">
                                 <div class="col-8">
                                     <input type="number" step="1" min="0" class="form-control form-control-sm"
                                            name="odometer" placeholder="km-Stand (optional)"
@@ -632,6 +638,85 @@
                 resizeTimer = setTimeout(apply, 200);
             });
             apply();
+        })();
+    </script>
+    <script>
+        // Speichern ohne Seiten-Reload: die Wert-Formulare (Ladetyp,
+        // SOC, km) werden per fetch als JSON gesendet; Feedback kommt
+        // als Toast, das Status-Badge und die SOC-Anzeige werden
+        // direkt in der Karte aktualisiert. Formulare ohne
+        // data-ajax (Upload, Loeschen, Sync) bleiben normale POSTs.
+        (function () {
+            const STATUS_LABELS = {
+                pending: 'nicht gesendet', cost_set: 'nicht gesendet',
+                uploaded: 'uploaded', changed: 'geaendert',
+                missing: 'fehlende Daten', error: 'Fehler'
+            };
+            function toast(message, category) {
+                let box = document.getElementById('toastBox');
+                if (!box) {
+                    box = document.createElement('div');
+                    box.id = 'toastBox';
+                    box.className = 'toast-container position-fixed top-0 start-50 translate-middle-x p-3';
+                    box.style.zIndex = '1080';
+                    document.body.appendChild(box);
+                }
+                const el = document.createElement('div');
+                el.className = 'alert shadow py-2 px-3 mb-2 ' +
+                    (category === 'error' ? 'alert-danger' : 'alert-success');
+                el.setAttribute('role', 'alert');
+                el.textContent = message;
+                box.appendChild(el);
+                setTimeout(() => el.remove(), 4000);
+            }
+            function updateBadge(item, status) {
+                if (!item || !STATUS_LABELS[status]) return;
+                const badge = item.querySelector('.card-title ~ .badge, .d-flex .badge');
+                if (!badge) return;
+                badge.className = 'badge badge-' + status;
+                badge.textContent = STATUS_LABELS[status];
+            }
+            document.querySelectorAll('form[data-ajax]').forEach(form => {
+                form.addEventListener('submit', async ev => {
+                    ev.preventDefault();
+                    const btn = form.querySelector('button[type="submit"]');
+                    const item = form.closest('.session-item');
+                    const oldHtml = btn ? btn.innerHTML : '';
+                    if (btn) {
+                        btn.disabled = true;
+                        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+                    }
+                    try {
+                        const resp = await fetch(form.action, {
+                            method: 'POST',
+                            body: new FormData(form),
+                            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                        });
+                        const data = await resp.json();
+                        if (data.status === 'ok' || data.status === 'uploaded') {
+                            toast(data.message || 'Gespeichert', 'success');
+                            updateBadge(item, data.session_status);
+                            const sIn = form.querySelector('[name="start_soc"]');
+                            const eIn = form.querySelector('[name="end_soc"]');
+                            if (sIn && eIn && item) {
+                                item.querySelector('.soc-start').textContent =
+                                    sIn.value ? sIn.value + '%' : '–';
+                                item.querySelector('.soc-end').textContent =
+                                    eIn.value ? eIn.value + '%' : '–';
+                            }
+                        } else {
+                            toast(data.message || data.status || 'Unbekannter Fehler', 'error');
+                        }
+                    } catch (err) {
+                        toast('Verbindungsfehler: ' + err, 'error');
+                    } finally {
+                        if (btn) {
+                            btn.disabled = false;
+                            btn.innerHTML = oldHtml;
+                        }
+                    }
+                });
+            });
         })();
     </script>
     <script>

@@ -17,7 +17,7 @@ import urllib.request
 import urllib.error
 from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
-from flask import Flask, render_template, request, redirect, url_for, flash
+from flask import Flask, render_template, request, redirect, url_for, flash, jsonify
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "change-me-in-production")
@@ -232,6 +232,13 @@ def send_command_and_wait(payload: dict, timeout_s: int = 20) -> dict:
     return outcome
 
 
+def wants_json() -> bool:
+    """True, wenn der Aufrufer per fetch/JS kommt (AJAX) — dann wird das
+    Connector-Ergebnis als JSON zurueckgegeben statt per Redirect+Flash."""
+    return (request.headers.get("X-Requested-With") == "XMLHttpRequest"
+            or "application/json" in (request.headers.get("Accept") or ""))
+
+
 @app.route("/session/<session_id>/cost", methods=["POST"])
 def set_cost(session_id):
     """Setzt den Gesamtbetrag fuer eine Session."""
@@ -245,6 +252,8 @@ def set_cost(session_id):
         "note": note,
     })
 
+    if wants_json():
+        return jsonify(outcome)
     if outcome.get("status") == "ok":
         flash(f"Kosten fuer Session {session_id} gesetzt: {cost:.2f} EUR", "success")
     else:
@@ -266,6 +275,8 @@ def set_odometer(session_id):
         "odo_manual": True,
     })
 
+    if wants_json():
+        return jsonify(outcome)
     if outcome.get("status") == "ok":
         flash(f"km-Stand für Session {session_id} gesetzt", "success")
     else:
@@ -286,6 +297,8 @@ def set_charge_type(session_id):
         "charge_type": ctype,
     })
 
+    if wants_json():
+        return jsonify(outcome)
     if outcome.get("status") == "ok":
         flash(f"Ladetyp für Session {session_id} gesetzt: {ctype.upper()}", "success")
     else:
@@ -296,18 +309,22 @@ def set_charge_type(session_id):
 
 @app.route("/session/<session_id>/soc", methods=["POST"])
 def set_soc(session_id):
-    """Setzt den Start-SOC fuer eine Session (nur Anzeige in der
-    Web-GUI, kein Feld auf Spritmonitor)."""
+    """Setzt Start- und Ziel-SOC fuer eine Session. Der Ziel-SOC wird
+    beim Upload nach Spritmonitor als `percent` mitgesendet."""
     soc = request.form.get("start_soc", "")
+    end_soc = request.form.get("end_soc", "")
 
     outcome = send_command_and_wait({
         "action": "set_soc",
         "session_id": session_id,
         "start_soc": soc,
+        "end_soc": end_soc,
     })
 
+    if wants_json():
+        return jsonify(outcome)
     if outcome.get("status") == "ok":
-        flash(f"Start-SOC für Session {session_id} gesetzt", "success")
+        flash(f"SOC für Session {session_id} gesetzt", "success")
     else:
         flash(f"Fehler: {outcome.get('message', outcome.get('status', 'unbekannt'))}", "error")
 

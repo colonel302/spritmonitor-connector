@@ -1292,28 +1292,46 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
                     s["charge_type_manual"] = True
                     if s.get("status") == "uploaded":
                         s["status"] = "changed"
+                    result = {"status": "ok", "session_status": s.get("status")}
                     save_state(state)
                     break
             else:
                 result = {"status": "error",
                           "message": f"Session {session_id} nicht gefunden"}
     elif action == "set_soc":
-        # Start-SOC manuell setzen (Anzeige der Session in der Web-GUI,
-        # kein Feld auf Spritmonitor)
+        # Start- und Ziel-SOC manuell setzen (Anzeige der Session in der
+        # Web-GUI; der Ziel-SOC wird beim Upload nach Spritmonitor als
+        # `percent` mitgesendet)
         session_id = cmd.get("session_id")
+        raw_start = str(cmd.get("start_soc") or "").strip()
+        raw_end = str(cmd.get("end_soc") or "").strip()
+
+        def parse_soc(raw: str) -> float:
+            # Kommastellen erlaubt (z. B. 50,7) — eine Nachkommastelle, 0-100
+            val = round(float(raw.replace(",", ".")), 1)
+            if not 0.0 <= val <= 100.0:
+                raise ValueError(raw)
+            return val
+
+        soc_val = end_val = None
         try:
-            # Kommastellen erlaubt (z. B. 50.7) — eine Nachkommastelle
-            soc_val = round(float(str(cmd.get("start_soc", "")).replace(",", ".")), 1)
+            soc_val = parse_soc(raw_start) if raw_start else None
+            end_val = parse_soc(raw_end) if raw_end else None
         except (TypeError, ValueError):
-            result = {"status": "error", "message": "ungueltiger Start-SOC"}
-            soc_val = None
-        if soc_val is not None:
+            result = {"status": "error",
+                      "message": "ungueltiger SOC (0-100, max. 1 Nachkommastelle)"}
+        if result.get("status") != "error" and soc_val is None and end_val is None:
+            result = {"status": "error", "message": "kein SOC uebergeben"}
+        if result.get("status") != "error":
             for s in state.get("sessions", []):
                 if s.get("id") == session_id:
-                    s["start_soc"] = soc_val
-                    # Kein "changed"-Status: der Start-SOC ist nur ein
-                    # lokales GUI-Feld (Spritmonitor zeigt/kent ihn nicht)
-                    # und wird nie hochgeladen.
+                    if soc_val is not None:
+                        s["start_soc"] = soc_val
+                    if end_val is not None:
+                        s["end_soc"] = end_val
+                    # Kein "changed"-Status: SOC-Felder sind lokale
+                    # GUI-Eingaben und werden nicht automatisch hochgeladen.
+                    result = {"status": "ok", "session_status": s.get("status")}
                     save_state(state)
                     break
             else:
@@ -1381,6 +1399,11 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
             result = {"status": "error", "message": "Session ist bereits auf Spritmonitor"}
         elif kwh <= 0:
             result = {"status": "error", "message": "keine gueltige kWh-Menge uebergeben"}
+        elif session.get("end_soc") is None:
+            # add_charging sendet `percent` = End-SOC — ohne Wert wuerde
+            # der Upload mit einem unklaren Fehler abbrechen
+            result = {"status": "error",
+                      "message": "Ziel-SOC fehlt — bitte zuerst in der Web-GUI eintragen"}
         else:
             try:
                 attrs = build_attributes(opts, datetime.fromisoformat(session["end_time"]))
