@@ -319,9 +319,9 @@
                         <h6 class="mb-0"><i class="bi bi-clock-history"></i> Ladedauer pro Ladevorgang (letzte 14)</h6>
                         <select id="durTypeFilter" class="form-select form-select-sm w-auto"
                                 onchange="updateDurChart()" title="Ladetyp wählen">
-                            <option value="all" selected>Gesamt</option>
-                            <option value="ac">AC</option>
-                            <option value="dc">DC</option>
+                            <option value="all" selected>AC/DC</option>
+                            <option value="ac">🟢 AC</option>
+                            <option value="dc">🟠 DC</option>
                         </select>
                     </div>
                     <div class="chart-container"><canvas id="durChart"></canvas></div>
@@ -344,7 +344,7 @@
                         <div class="d-flex gap-2">
                             <select id="topProviderFilter" class="form-select form-select-sm w-auto"
                                     onchange="renderTop5()" title="Anbieter wählen">
-                                <option value="all" selected>Gesamt</option>
+                                <option value="all" selected>Alle</option>
                             </select>
                             <select id="topYearFilter" class="form-select form-select-sm w-auto"
                                     onchange="renderTop5()" title="Jahr wählen">
@@ -537,7 +537,7 @@
                                 <i class="bi bi-battery-half"></i>
                                 SOC: <span class="soc-start">{% if session.start_soc is not none %}{{ session.start_soc }}%{% else %}–{% endif %}</span> → <span class="soc-end">{% if session.end_soc is not none %}{{ session.end_soc }}%{% else %}–{% endif %}</span>
                                 {% if session.charge_type %}
-                                <span class="badge text-bg-secondary" title="Ladetyp{% if session.charge_type_manual %} (manuell gesetzt){% endif %}">{{ session.charge_type|upper }}{% if session.charge_type_manual %} ✎{% endif %}</span>
+                                <span class="badge {% if session.charge_type == 'dc' %}text-bg-warning{% else %}text-bg-success{% endif %}" title="Ladetyp{% if session.charge_type_manual %} (manuell gesetzt){% endif %} — Farbschema: gruen = AC, orange = DC">{{ session.charge_type|upper }}{% if session.charge_type_manual %} ✎{% endif %}</span>
                                 {% endif %}
                             </span>
                             {% if session.start_odometer or session.end_odometer %}
@@ -720,7 +720,7 @@
         {% set known_stations = ['Home', 'EnBW', 'Mercedes', 'Aldi Nord', 'Kaufland', 'Lidl', 'Electra', 'Freshmile', 'Allego', 'Ionity', 'Fastned', 'Tesla', 'Aral pulse', 'Shell', 'Esso', 'TotalEnergies', 'ATU', 'Eneo', 'EWE'] %}
         {% set used_stations = sessions|map(attribute='stationname')|select|list %}
         {% for name in (known_stations + used_stations)|unique %}
-        <option value="{{ name }}">
+        <option value="{{ name }}"></option>
         {% endfor %}
     </datalist>
     <script>
@@ -1081,7 +1081,8 @@
         });
 
         // Ladedauer pro Session (letzte 14, aelteste zuerst) — filterbar
-        // nach Ladetyp (AC/DC/Gesamt) uebers Dropdown
+        // nach Ladetyp uebers Dropdown; Balken farblich nach Typ:
+        // gruen = AC, orange = DC (Farbschema wie ueberall in der GUI)
         const durSessions = [
             {% for s in sessions[-14:] | reverse %}
             {
@@ -1157,6 +1158,9 @@
                     : d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
             });
             window.durChart.data.datasets[0].data = durData;
+            // Balken nach Ladetyp faerben: gruen = AC, orange = DC
+            window.durChart.data.datasets[0].backgroundColor = visible.map(s =>
+                s.type === 'dc' ? 'rgba(249, 115, 22, .75)' : 'rgba(16, 185, 129, .75)');
             window.durChart.data.datasets[1].data = durData.map(() => avg);
             window.durChart.update();
         }
