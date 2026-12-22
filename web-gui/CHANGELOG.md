@@ -1,16 +1,19 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
-## v0.1.49
+## v0.1.50
 
-- **Speichern ohne Seiten-Reload:** Ladetyp, SOC und km werden per
-  `fetch` im Hintergrund gespeichert — Feedback als Toast, Status-Badge
-  und SOC-Anzeige werden direkt in der Karte aktualisiert; der
-  Bearbeitungsbereich bleibt offen für weitere Änderungen
-- **Ziel-SOC-Feld** pro Session-Karte (neben dem Start-SOC); wird beim
-  Upload als `percent` an Spritmonitor mitgesendet
-- **Bearbeitungsmodus per Stift:** Ladetyp-, SOC- und km-Felder sind
-  standardmäßig versteckt und werden über den Stift neben dem
-  Status-Badge ein-/ausgeklappt — spart Platz auf der Karte
+- **Anbieter und km-Stand wieder auf der Karte:** Info-Zeile unter der
+  SOC-Zeile zeigt den gespeicherten Anbieter (mit Logo) und den
+  km-Stand — jeweils nur wenn Wert vorhanden
+- **Anbieter-Logos** über Anbieter→Domain-Zuordnung
+  (EnBW, Allego, Ionity, Fastned, Tesla, Aral, Shell, Esso,
+  TotalEnergies, ATU, Eneo, EWE); unbekannte Anbieter zeigen nur den
+  Namen
+- **Anbieter im Bearbeitungsmodus** änderbar (neues Feld, speichert
+  ohne Reload); das Upload-Formular wird mit dem gespeicherten
+  Anbieter vorbefüllt
+- Dauerwert („2 h 26 min“) bleibt einspanig (kleinere Schrift,
+  `text-nowrap`) — alle Ladekarten sehen gleich aus
 
 ---
 
