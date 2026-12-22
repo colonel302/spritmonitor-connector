@@ -143,9 +143,12 @@
         .session-metrics { gap: 0.25rem; }
         .session-metrics .metric-value { font-size: 1.15rem; font-weight: 700; white-space: nowrap; }
         .session-metrics .metric-label { font-size: 0.75rem; white-space: nowrap; }
+        /* Anbieter-Zeile: gleiche Schriftgroesse wie die Kennzahlen-Werte */
+        .station-row { font-size: 1.15rem; }
         @media (max-width: 575.98px) {
             .session-metrics { gap: 0.125rem; }
             .session-metrics .metric-value { font-size: 0.85rem; }
+            .station-row { font-size: 0.85rem; }
         }
         /* Reduced transparency / Kontrast */
         @media (prefers-contrast: more) {
@@ -471,13 +474,13 @@
 
                         <!-- Zeile 3: Anbieter mit Logo links, Gesamtpreis + Ø €/kWh rechts -->
                         {% if session.stationname or session.total_cost %}
-                        <p class="small text-body-secondary mb-2 d-flex justify-content-between align-items-center gap-2">
-                            <span class="d-inline-flex align-items-center gap-1 station-wrap">
+                        <p class="station-row text-body-secondary mb-2 d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                            <span class="d-inline-flex align-items-center gap-2 station-wrap">
                                 {% if session.stationname %}
                                     {% set logo = station_logo(session.stationname) %}
                                     {% if logo %}
                                     <img class="station-logo" src="{{ logo }}" alt=""
-                                         width="16" height="16"
+                                         width="20" height="20"
                                          onerror="this.style.display='none'">
                                     {% endif %}
                                     <span class="station-name">{{ session.stationname }}</span>
