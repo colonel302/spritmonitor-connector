@@ -143,8 +143,18 @@
         .session-metrics { gap: 0.25rem; }
         .session-metrics .metric-value { font-size: 1.15rem; font-weight: 700; white-space: nowrap; }
         .session-metrics .metric-label { font-size: 0.75rem; white-space: nowrap; }
-        /* Anbieter-Zeile: gleiche Schriftgroesse wie die Kennzahlen-Werte */
-        .station-row { font-size: 1.15rem; }
+        /* Anbieter-Zeile: gleiche Schriftgroesse wie die Kennzahlen-Werte;
+           3-Spalten-Grid (Anbieter | Preis mittig | leer), damit der Preis
+           immer mittig steht und alle Karten gleich hoch bleiben */
+        .station-row {
+            font-size: 1.15rem;
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .station-row .station-wrap { min-width: 0; }
+        .station-row .station-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         @media (max-width: 575.98px) {
             .session-metrics { gap: 0.125rem; }
             .session-metrics .metric-value { font-size: 0.85rem; }
@@ -472,9 +482,10 @@
                             {% endif %}
                         </p>
 
-                        <!-- Zeile 3: Anbieter mit Logo links, Gesamtpreis + Ø €/kWh rechts -->
-                        {% if session.stationname or session.total_cost %}
-                        <p class="station-row text-body-secondary mb-2 d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                        <!-- Zeile 3: Anbieter mit Logo links, Gesamtpreis mittig,
+                             rechts leerer Ausgleich — Platzhalter (unsichtbar),
+                             damit die Zeile immer gleich hoch ist -->
+                        <p class="station-row text-body-secondary mb-2">
                             <span class="d-inline-flex align-items-center gap-2 station-wrap">
                                 {% if session.stationname %}
                                     {% set logo = station_logo(session.stationname) %}
@@ -485,19 +496,21 @@
                                     {% endif %}
                                     <span class="station-name">{{ session.stationname }}</span>
                                 {% else %}
-                                    <span>&nbsp;</span>
+                                    <span class="invisible">–</span>
                                 {% endif %}
                             </span>
-                            {% if session.total_cost %}
                             <span class="fw-bold text-success text-nowrap">
+                                {% if session.total_cost %}
                                 <i class="bi bi-currency-euro"></i> {{ '%.2f'|format(session.total_cost) }} €
                                 {% if session.kwh and session.kwh > 0 %}
                                 <span class="fw-normal text-body-secondary">· Ø {{ '%.3f'|format(session.total_cost / session.kwh) }} €/kWh</span>
                                 {% endif %}
+                                {% else %}
+                                <span class="invisible">–</span>
+                                {% endif %}
                             </span>
-                            {% endif %}
+                            <span aria-hidden="true"></span>
                         </p>
-                        {% endif %}
 
                         <!-- Zeile 4: Notizen -->
                         {% if session.note %}
