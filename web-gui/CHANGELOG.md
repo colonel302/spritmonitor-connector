@@ -1,12 +1,14 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
-## v0.1.59
+## v0.1.60
 
-- **„Ladungen pro Anbieter (Top 5)“:** Das Panel zählt jetzt die
-  Ladungen pro Anbieter (statt Einzel-Ladungen): Anbieter, Anzahl
-  Ladungen, Summen-kWh und Summen-Preis, sortiert nach Anzahl.
-  Datum-Spalte entfällt, Dauer entfällt (pro Anbieter sinnlos);
-  Jahr-Filter weiterhin wirksam
+- **AC/DC-Farbschema** (De-facto-Konvention: grün = AC, orange = DC —
+  einen offiziellen Standard gibt es nicht): Ladetyp-Badge auf den
+  Karten und Balken im Ladedauer-Chart werden nach Ladetyp gefärbt
+- **Dropdown-Labels:** Anbieter-Filter „Gesamt“ → „Alle“;
+  Ladedauer-Filter „Gesamt“ → „AC/DC“ mit farbigen Kreisen (🟢 AC /
+  🟠 DC)
+- Datalist-Optionen erhalten schließende Tags
 
 ---
 
