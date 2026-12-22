@@ -434,7 +434,7 @@
                             </div>
                             <div class="col">
                                 {% set d = dur_parts(session.duration_minutes) %}
-                                <div class="fs-5 fw-bold">{{ d.main }}</div>
+                                <div class="fs-6 fw-bold text-nowrap">{{ d.main }}</div>
                                 <div class="small text-body-secondary">{{ ('(' ~ d.secs ~ ')') if d.secs else 'Dauer' }}</div>
                             </div>
                             <div class="col">
