@@ -334,6 +334,44 @@
                 </div>
             </div>
         </div>
+
+        <!-- Top 5 Ladungen pro Anbieter / Jahr (nach kWh) -->
+        <div class="row g-3 mb-4">
+            <div class="col-12">
+                <div class="panel p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                        <h6 class="mb-0"><i class="bi bi-trophy"></i> Top 5 Ladungen (nach kWh)</h6>
+                        <div class="d-flex gap-2">
+                            <select id="topProviderFilter" class="form-select form-select-sm w-auto"
+                                    onchange="renderTop5()" title="Anbieter wählen">
+                                <option value="all" selected>Gesamt</option>
+                            </select>
+                            <select id="topYearFilter" class="form-select form-select-sm w-auto"
+                                    onchange="renderTop5()" title="Jahr wählen">
+                                <option value="all" selected>Gesamt</option>
+                                {% for year in years %}
+                                <option value="{{ year }}">{{ year }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-borderless align-middle mb-0">
+                            <thead class="small text-body-secondary">
+                                <tr>
+                                    <th>Datum</th>
+                                    <th>Anbieter</th>
+                                    <th class="text-end">kWh</th>
+                                    <th class="text-end">Dauer</th>
+                                    <th class="text-end">Preis</th>
+                                </tr>
+                            </thead>
+                            <tbody id="top5Body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
         {% endif %}
 
         <!-- km-Chart: gefahrene km seit Kauf (eigenes Gesamt/Jahr-Dropdown,
@@ -552,7 +590,7 @@
                                 </div>
                                 <div class="col-12">
                                     <input type="text" class="form-control form-control-sm"
-                                           name="stationname"
+                                           name="stationname" list="stationSuggestions"
                                            value="{{ session.stationname or '' }}"
                                            placeholder="Anbieter / Ladesäule (z. B. Home, EnBW, Allego)">
                                 </div>
@@ -637,7 +675,7 @@
                                   data-ajax class="row g-2 mb-2">
                                 <div class="col-8">
                                     <input type="text" class="form-control form-control-sm"
-                                           name="stationname"
+                                           name="stationname" list="stationSuggestions"
                                            value="{{ session.stationname or '' }}"
                                            placeholder="Anbieter / Ladesaeule"
                                            title="Anbieter oder Ladesaeule dieser Session">
@@ -678,6 +716,14 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Anbieter-Vorschlaege fuer alle stationname-Eingabefelder -->
+    <datalist id="stationSuggestions">
+        {% set known_stations = ['Home', 'EnBW', 'Mercedes', 'Aldi Nord', 'Kaufland', 'Lidl', 'Electra', 'Freshmile', 'Allego', 'Ionity', 'Fastned', 'Tesla', 'Aral pulse', 'Shell', 'Esso', 'TotalEnergies', 'ATU', 'Eneo', 'EWE'] %}
+        {% set used_stations = sessions|map(attribute='stationname')|select|list %}
+        {% for name in (known_stations + used_stations)|unique %}
+        <option value="{{ name }}">
+        {% endfor %}
+    </datalist>
     <script>
         // Pagination der Session-Karten: dynamisch nach Layout —
         // maximal 2 Zeilen, pro Zeile so viele Karten, wie das Grid
@@ -935,6 +981,61 @@
             },
             {% endfor %}
         ];
+        // Alle Sessions fuer die Top-5-Karte (Anbieter-/Jahres-Filter)
+        const allSessions = [
+            {% for s in sessions %}
+            {
+                ts: "{{ s.start_time }}",
+                station: {{ (s.stationname or '')|tojson }},
+                kwh: {{ s.kwh or 0 }},
+                cost: {{ s.total_cost or 0 }},
+                dur: {{ (s.duration_minutes or 0)|round|int }}
+            },
+            {% endfor %}
+        ];
+
+        // Anbieter-Dropdown mit allen vorkommenden Anbiern befuellen
+        (function () {
+            const sel = document.getElementById('topProviderFilter');
+            if (!sel) return;
+            const stations = [...new Set(allSessions.map(s => s.station).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
+            stations.forEach(name => {
+                const opt = document.createElement('option');
+                opt.value = name.toLowerCase();
+                opt.textContent = name;
+                sel.appendChild(opt);
+            });
+        })();
+
+        // Top 5 Ladungen (nach kWh) fuer gewaehlten Anbieter + Jahr
+        function renderTop5() {
+            const prov = document.getElementById('topProviderFilter').value;
+            const year = document.getElementById('topYearFilter').value;
+            let rows = allSessions.filter(s =>
+                (prov === 'all' || (s.station || '').toLowerCase() === prov) &&
+                (year === 'all' || new Date(s.ts).getFullYear() === parseInt(year, 10)));
+            rows.sort((a, b) => b.kwh - a.kwh);
+            rows = rows.slice(0, 5);
+            const body = document.getElementById('top5Body');
+            if (!body) return;
+            if (!rows.length) {
+                body.innerHTML = '<tr><td colspan="5" class="text-body-secondary">Keine Ladungen fuer diese Auswahl</td></tr>';
+                return;
+            }
+            body.innerHTML = rows.map(s => {
+                const d = new Date(s.ts);
+                const date = d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+                const h = Math.floor(s.dur / 60), m = s.dur % 60;
+                const dur = (h ? h + ' h ' : '') + m + ' min';
+                const price = s.cost ? s.cost.toFixed(2).replace('.', ',') + ' €' : '–';
+                return '<tr><td>' + date + '</td><td>' + (s.station || '–') + '</td>' +
+                       '<td class="text-end">' + s.kwh.toFixed(1) + '</td>' +
+                       '<td class="text-end">' + dur + '</td>' +
+                       '<td class="text-end">' + price + '</td></tr>';
+            }).join('');
+        }
+        renderTop5();
+
         const labels = recent.map(s => {
             const d = new Date(s.start_time);
             return d.toLocaleDateString('de-DE', {day: '2-digit', month: '2-digit'});

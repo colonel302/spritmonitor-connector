@@ -353,6 +353,7 @@ STATION_LOGOS = {
     "atu": "atu.de",
     "eneo": "eneo.com",
     "ewe": "ewe.de",
+    "mercedes": "mercedes-benz.de",
 }
 
 
