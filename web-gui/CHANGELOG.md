@@ -1,11 +1,14 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
-## v0.1.53
+## v0.1.54
 
-- **Anbieter-Zeile in Kennzahlen-Groesse:** Anbieter-Name,
-  Gesamtpreis und Ø €/kWh erscheinen jetzt in derselben
-  Schriftgröße wie die kWh-Werte der ersten Zeile (1,15rem, unter
-  576 px: 0,85rem); das Anbieter-Logo wurde auf 20 px vergrößert
+- **Anbieter-Zeile:** Anbieter mit Logo und Ø €/kWh stehen jetzt
+  nebeneinander (linksbündig)
+- **Gesamtpreis eigene Zeile:** zentriert, fett, in der ursprünglichen
+  großen Größe (1,25rem)
+- **Platzhalter:** Fehlender Anbieter oder Preis wird durch einen
+  unsichtbaren Platzhalter ersetzt — alle Ladekarten bleiben gleich
+  hoch; lange Anbiernamen werden mit „…“ abgeschnitten
 
 ---
 
