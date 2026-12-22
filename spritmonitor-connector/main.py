@@ -1271,8 +1271,9 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
                 s["start_odometer"] = odo
                 s["end_odometer"] = odo
                 s["odo_manual"] = manual and odo > 0
-                if s.get("status") == "uploaded":
-                    s["status"] = "changed"
+                # Kein "changed"-Status: der km-Stand wird nur lokal
+                # gefuehrt (Chart) und ist kein editierbares Feld auf
+                # Spritmonitor — eine Korrektur dort passiert manuell.
                 save_state(state)
                 break
         else:
@@ -1310,8 +1311,9 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
             for s in state.get("sessions", []):
                 if s.get("id") == session_id:
                     s["start_soc"] = soc_val
-                    if s.get("status") == "uploaded":
-                        s["status"] = "changed"
+                    # Kein "changed"-Status: der Start-SOC ist nur ein
+                    # lokales GUI-Feld (Spritmonitor zeigt/kent ihn nicht)
+                    # und wird nie hochgeladen.
                     save_state(state)
                     break
             else:
