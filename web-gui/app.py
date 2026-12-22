@@ -336,6 +336,12 @@ def set_soc(session_id):
 # Nur sicher bekannte Domains; unbekannte Anbieter bekommen kein Logo.
 STATION_LOGOS = {
     "enbw": "enbw.de",
+    "aldi nord": "aldi-nord.de",
+    "aldi": "aldi-nord.de",
+    "kaufland": "kaufland.de",
+    "lidl": "lidl.de",
+    "electra": "go-electra.com",
+    "freshmile": "freshmile.com",
     "allego": "allego.eu",
     "ionity": "ionity.eu",
     "fastned": "fastned.nl",
