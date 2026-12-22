@@ -1,11 +1,11 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
-## v0.1.52
+## v0.1.53
 
-- **Ladekarten-Struktur neu:** Zeile 2 zeigt SOC + Ladetyp links und
-  den km-Stand rechts daneben; Zeile 3 zeigt den Anbieter mit Logo
-  links und Gesamtpreis inkl. Ø €/kWh rechts; Notizen folgen darunter.
-  Der separate große Preis-Block entfällt
+- **Anbieter-Zeile in Kennzahlen-Groesse:** Anbieter-Name,
+  Gesamtpreis und Ø €/kWh erscheinen jetzt in derselben
+  Schriftgröße wie die kWh-Werte der ersten Zeile (1,15rem, unter
+  576 px: 0,85rem); das Anbieter-Logo wurde auf 20 px vergrößert
 
 ---
 
