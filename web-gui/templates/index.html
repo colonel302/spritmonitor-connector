@@ -144,21 +144,17 @@
         .session-metrics .metric-value { font-size: 1.15rem; font-weight: 700; white-space: nowrap; }
         .session-metrics .metric-label { font-size: 0.75rem; white-space: nowrap; }
         /* Anbieter-Zeile: gleiche Schriftgroesse wie die Kennzahlen-Werte;
-           3-Spalten-Grid (Anbieter | Preis mittig | leer), damit der Preis
-           immer mittig steht und alle Karten gleich hoch bleiben */
-        .station-row {
-            font-size: 1.15rem;
-            display: grid;
-            grid-template-columns: 1fr auto 1fr;
-            align-items: center;
-            gap: 0.5rem;
-        }
+           Anbieter + Ø €/kWh linksbuendig, Platzhalter fuer gleiche Hoehe */
+        .station-row { font-size: 1.15rem; }
         .station-row .station-wrap { min-width: 0; }
         .station-row .station-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        /* Gesamtpreis-Zeile: zentriert in der urspruenglichen grossen Groesse */
+        .cost-row { font-size: 1.25rem; }
         @media (max-width: 575.98px) {
             .session-metrics { gap: 0.125rem; }
             .session-metrics .metric-value { font-size: 0.85rem; }
             .station-row { font-size: 0.85rem; }
+            .cost-row { font-size: 1rem; }
         }
         /* Reduced transparency / Kontrast */
         @media (prefers-contrast: more) {
@@ -482,10 +478,10 @@
                             {% endif %}
                         </p>
 
-                        <!-- Zeile 3: Anbieter mit Logo links, Gesamtpreis mittig,
-                             rechts leerer Ausgleich — Platzhalter (unsichtbar),
-                             damit die Zeile immer gleich hoch ist -->
-                        <p class="station-row text-body-secondary mb-2">
+                        <!-- Zeile 3: Anbieter mit Logo + Ø €/kWh nebeneinander;
+                             Platzhalter (unsichtbar), damit alle Karten
+                             gleich hoch bleiben -->
+                        <p class="station-row text-body-secondary mb-1 d-flex align-items-center gap-2">
                             <span class="d-inline-flex align-items-center gap-2 station-wrap">
                                 {% if session.stationname %}
                                     {% set logo = station_logo(session.stationname) %}
@@ -499,17 +495,18 @@
                                     <span class="invisible">–</span>
                                 {% endif %}
                             </span>
-                            <span class="fw-bold text-success text-nowrap">
-                                {% if session.total_cost %}
-                                <i class="bi bi-currency-euro"></i> {{ '%.2f'|format(session.total_cost) }} €
-                                {% if session.kwh and session.kwh > 0 %}
-                                <span class="fw-normal text-body-secondary">· Ø {{ '%.3f'|format(session.total_cost / session.kwh) }} €/kWh</span>
-                                {% endif %}
-                                {% else %}
-                                <span class="invisible">–</span>
-                                {% endif %}
-                            </span>
-                            <span aria-hidden="true"></span>
+                            {% if session.total_cost and session.kwh and session.kwh > 0 %}
+                            <span class="text-nowrap">· Ø {{ '%.3f'|format(session.total_cost / session.kwh) }} €/kWh</span>
+                            {% endif %}
+                        </p>
+
+                        <!-- Zeile 4: Gesamtpreis zentriert, grosse urspruengliche Groesse -->
+                        <p class="cost-row fw-bold text-success text-center mb-2">
+                            {% if session.total_cost %}
+                            <i class="bi bi-currency-euro"></i> {{ '%.2f'|format(session.total_cost) }} €
+                            {% else %}
+                            <span class="invisible">–</span>
+                            {% endif %}
                         </p>
 
                         <!-- Zeile 4: Notizen -->
