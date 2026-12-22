@@ -418,7 +418,13 @@
                     <div class="card-body d-flex flex-column">
                         <div class="d-flex justify-content-between align-items-start mb-2">
                             <h6 class="card-title mb-0 fw-bold">{{ to_local(session.start_time) }}</h6>
-                            <span class="badge badge-{{ session.status }}">{{ {'pending': 'nicht gesendet', 'cost_set': 'nicht gesendet', 'uploaded': 'uploaded', 'changed': 'geaendert', 'missing': 'fehlende Daten', 'error': 'Fehler'}.get(session.status, session.status) }}</span>
+                            <div class="d-flex align-items-center gap-1">
+                                <span class="badge badge-{{ session.status }}">{{ {'pending': 'nicht gesendet', 'cost_set': 'nicht gesendet', 'uploaded': 'uploaded', 'changed': 'geaendert', 'missing': 'fehlende Daten', 'error': 'Fehler'}.get(session.status, session.status) }}</span>
+                                <button type="button" class="btn btn-sm btn-outline-secondary btn-edit py-0 px-1"
+                                        title="Werte bearbeiten (Ladetyp, SOC, km)" aria-expanded="false">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                            </div>
                         </div>
 
                         <div class="row text-center my-3">
@@ -515,6 +521,8 @@
                               </p>
                             {% endif %}
 
+                            <!-- Bearbeitungsbereich (per Stift ein-/ausgeklappt) -->
+                            <div class="edit-section d-none">
                             <!-- Ladetyp AC/DC (manuell; ueberschreibt die automatische Ableitung) -->
                             <form method="post" action="{{ url_for('set_charge_type', session_id=session.id) }}"
                                   data-ajax class="row g-2 mb-2">
@@ -572,6 +580,7 @@
                                     </button>
                                 </div>
                             </form>
+                            </div>
 
                             <!-- Loeschen -->
                             <form method="post" action="{{ url_for('delete_session', session_id=session.id) }}"
@@ -762,6 +771,25 @@
                 btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Übertrage…';
                 document.body.appendChild(bulk);
                 bulk.submit();
+            });
+        })();
+    </script>
+    <script>
+        // Bearbeitungsmodus: der Stift neben dem Status-Badge klappt die
+        // Wert-Felder (Ladetyp, SOC, km) pro Karte ein/aus — standardmaessig
+        // versteckt, um Platz zu sparen.
+        (function () {
+            document.addEventListener('click', ev => {
+                const btn = ev.target.closest('.btn-edit');
+                if (!btn) return;
+                const item = btn.closest('.session-item');
+                const section = item && item.querySelector('.edit-section');
+                if (!section) return;
+                const hidden = section.classList.toggle('d-none');
+                btn.setAttribute('aria-expanded', String(!hidden));
+                btn.innerHTML = hidden ? '<i class="bi bi-pencil"></i>' : '<i class="bi bi-x-lg"></i>';
+                btn.title = hidden ? 'Werte bearbeiten (Ladetyp, SOC, km)' : 'Schliessen';
+                if (!hidden) section.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             });
         })();
     </script>
