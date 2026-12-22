@@ -9,6 +9,14 @@ in den Commits auf main.
 
 ## HA App (spritmonitor-connector)
 
+### v0.1.43
+
+- Neuer Command `set_station`: Anbieter/Ladesäule einer Session lokal
+  setzen (wird beim Upload als `stationname` an Spritmonitor
+  übergeben)
+- `upload_session` speichert den übergebenen Anbieter jetzt auch auf
+  der Session — bisher ging er nur an Spritmonitor verloren
+
 ### v0.1.42
 
 - `set_soc` akzeptiert jetzt zusätzlich den **Ziel-SOC** (`end_soc`):
@@ -299,6 +307,16 @@ Erstes Release:
 ---
 
 ## Web-GUI (spritmonitor-gui)
+
+### v0.1.60
+
+- **AC/DC-Farbschema** (De-facto-Konvention: grün = AC, orange = DC —
+  einen offiziellen Standard gibt es nicht): Ladetyp-Badge auf den
+  Karten und Balken im Ladedauer-Chart werden nach Ladetyp gefärbt
+- **Dropdown-Labels:** Anbieter-Filter „Gesamt“ → „Alle“;
+  Ladedauer-Filter „Gesamt“ → „AC/DC“ mit farbigen Kreisen (🟢 AC /
+  🟠 DC)
+- Datalist-Optionen erhalten schließende Tags
 
 ### v0.1.59
 

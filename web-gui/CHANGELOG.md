@@ -1,14 +1,11 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
-## v0.1.60
+## v0.1.61
 
-- **AC/DC-Farbschema** (De-facto-Konvention: grün = AC, orange = DC —
-  einen offiziellen Standard gibt es nicht): Ladetyp-Badge auf den
-  Karten und Balken im Ladedauer-Chart werden nach Ladetyp gefärbt
-- **Dropdown-Labels:** Anbieter-Filter „Gesamt“ → „Alle“;
-  Ladedauer-Filter „Gesamt“ → „AC/DC“ mit farbigen Kreisen (🟢 AC /
-  🟠 DC)
-- Datalist-Optionen erhalten schließende Tags
+- Das farbige Ladetyp-Badge (grün AC / orange DC) wird nach dem
+  Speichern direkt in der Karte aktualisiert — kein Reload nötig;
+  Ladetyp-Korrekturen sind reine lokale Felder (kein Upload-Zwang,
+  kein „geändert“-Status)
 
 ---
 
