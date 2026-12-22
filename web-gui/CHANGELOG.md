@@ -1,14 +1,16 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
-## v0.1.48
+## v0.1.49
 
-- **Fehler werden nicht mehr verschluckt:** alle Setz-Kommandos
-  (Kosten, km, Ladetyp, Start-SOC) warten jetzt auf das echte
-  Connector-Ergebnis (Nonce-Polling) — vorher wurde „queued" als
-  Erfolg geflasht, auch wenn das Add-on das Kommando später ablehnte
-  (z. B. „ungueltiger Start-SOC" oder altes Add-on ohne `set_soc`)
-- Zahleneingaben verstehen deutsches Komma (`50,7` = `50.7`) — bei
-  Start-SOC, km, Kosten, kWh und Preis
+- **Speichern ohne Seiten-Reload:** Ladetyp, SOC und km werden per
+  `fetch` im Hintergrund gespeichert — Feedback als Toast, Status-Badge
+  und SOC-Anzeige werden direkt in der Karte aktualisiert; der
+  Bearbeitungsbereich bleibt offen für weitere Änderungen
+- **Ziel-SOC-Feld** pro Session-Karte (neben dem Start-SOC); wird beim
+  Upload als `percent` an Spritmonitor mitgesendet
+- **Bearbeitungsmodus per Stift:** Ladetyp-, SOC- und km-Felder sind
+  standardmäßig versteckt und werden über den Stift neben dem
+  Status-Badge ein-/ausgeklappt — spart Platz auf der Karte
 
 ---
 

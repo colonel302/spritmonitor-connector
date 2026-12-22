@@ -9,6 +9,14 @@ in den Commits auf main.
 
 ## HA App (spritmonitor-connector)
 
+### v0.1.41
+
+- Bearbeitung von Start-SOC und km-Stand setzt den Status einer
+  Session NICHT mehr auf `changed` — beide Felder sind rein lokal
+  (Spritmonitor kennt den Start-SOC nicht, km-Korrekturen dort laufen
+  manuell). Das Badge bleibt Änderungen vorbehalten, die tatsächlich
+  auf Spritmonitor übertragen werden (Preis, Ladetyp)
+
 ### v0.1.40
 
 - **AC/DC-Schwelle 30 → 23 kW** (Drehstrom-AC maximal 22 kW; eine
@@ -280,6 +288,16 @@ Erstes Release:
 ---
 
 ## Web-GUI (spritmonitor-gui)
+
+### v0.1.48
+
+- **Fehler werden nicht mehr verschluckt:** alle Setz-Kommandos
+  (Kosten, km, Ladetyp, Start-SOC) warten jetzt auf das echte
+  Connector-Ergebnis (Nonce-Polling) — vorher wurde „queued" als
+  Erfolg geflasht, auch wenn das Add-on das Kommando später ablehnte
+  (z. B. „ungueltiger Start-SOC" oder altes Add-on ohne `set_soc`)
+- Zahleneingaben verstehen deutsches Komma (`50,7` = `50.7`) — bei
+  Start-SOC, km, Kosten, kWh und Preis
 
 ### v0.1.47
 
