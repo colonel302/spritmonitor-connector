@@ -982,7 +982,7 @@
             {% endfor %}
         ];
         // Alle Sessions fuer die Top-5-Karte (Anbieter-/Jahres-Filter)
-        const allSessions = [
+        const top5Data = [
             {% for s in sessions %}
             {
                 ts: "{{ s.start_time }}",
@@ -998,7 +998,7 @@
         (function () {
             const sel = document.getElementById('topProviderFilter');
             if (!sel) return;
-            const stations = [...new Set(allSessions.map(s => s.station).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
+            const stations = [...new Set(top5Data.map(s => s.station).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
             stations.forEach(name => {
                 const opt = document.createElement('option');
                 opt.value = name.toLowerCase();
@@ -1011,7 +1011,7 @@
         function renderTop5() {
             const prov = document.getElementById('topProviderFilter').value;
             const year = document.getElementById('topYearFilter').value;
-            let rows = allSessions.filter(s =>
+            let rows = top5Data.filter(s =>
                 (prov === 'all' || (s.station || '').toLowerCase() === prov) &&
                 (year === 'all' || new Date(s.ts).getFullYear() === parseInt(year, 10)));
             rows.sort((a, b) => b.kwh - a.kwh);
