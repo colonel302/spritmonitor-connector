@@ -200,23 +200,55 @@ def index():
                            km_base_value=KM_BASE_VALUE, km_base_label=km_base_label)
 
 
+def parse_float(value, default: float = 0.0) -> float:
+    """Parst eine Zahl aus einem Formularfeld — deutschliches Komma
+    (50,7) wird als Punkt interpretiert."""
+    try:
+        return float(str(value if value is not None else "").replace(",", ".") or default)
+    except (TypeError, ValueError):
+        return default
+
+
+def send_command_and_wait(payload: dict, timeout_s: int = 20) -> dict:
+    """Sendet ein Kommando an den Connector und wartet auf das ECHTE
+    Ergebnis (Connector validiert erst im Hauptloop — ein "queued" ohne
+    Ergebnis-Pollingblendet spaetere Ablehnungen ueber!).
+
+    Liefert das Ergebnis-Objekt; bei Zeitueberschreitung
+    {"status": "pending"}.
+    """
+    nonce = uuid.uuid4().hex
+    payload = dict(payload)
+    payload["nonce"] = nonce
+    result = api_request("/command", method="POST", payload=payload)
+    if result.get("status") != "queued":
+        return {"status": "error", "message": result.get("error", "unbekannt")}
+    outcome: dict = {"status": "pending"}
+    for _ in range(timeout_s):
+        time.sleep(1)
+        outcome = api_request("/command_result")
+        if outcome.get("nonce") == nonce:
+            return outcome
+    return outcome
+
+
 @app.route("/session/<session_id>/cost", methods=["POST"])
 def set_cost(session_id):
     """Setzt den Gesamtbetrag fuer eine Session."""
-    cost = float(request.form.get("cost", 0))
+    cost = parse_float(request.form.get("cost", 0))
     note = request.form.get("note", "")
 
-    result = api_request("/command", method="POST", payload={
+    outcome = send_command_and_wait({
         "action": "set_cost",
         "session_id": session_id,
         "cost": cost,
         "note": note,
     })
 
-    if result.get("status") == "queued":
+    if outcome.get("status") == "ok":
         flash(f"Kosten fuer Session {session_id} gesetzt: {cost:.2f} EUR", "success")
     else:
-        flash(f"Fehler: {result.get('error', 'unbekannt')}", "error")
+        flash(f"Fehler: {outcome.get('message', outcome.get('status', 'unbekannt'))}", "error")
 
     return redirect(url_for("index"))
 
@@ -225,19 +257,19 @@ def set_cost(session_id):
 def set_odometer(session_id):
     """Setzt den km-Stand fuer eine Session (nur Web-GUI-Chart,
     kein Feld auf Spritmonitor)."""
-    odo = float(request.form.get("odometer", 0) or 0)
+    odo = parse_float(request.form.get("odometer", 0) or 0)
 
-    result = api_request("/command", method="POST", payload={
+    outcome = send_command_and_wait({
         "action": "set_odometer",
         "session_id": session_id,
         "odometer": odo,
         "odo_manual": True,
     })
 
-    if result.get("status") == "queued":
+    if outcome.get("status") == "ok":
         flash(f"km-Stand für Session {session_id} gesetzt", "success")
     else:
-        flash(f"Fehler: {result.get('error', 'unbekannt')}", "error")
+        flash(f"Fehler: {outcome.get('message', outcome.get('status', 'unbekannt'))}", "error")
 
     return redirect(url_for("index"))
 
@@ -248,16 +280,16 @@ def set_charge_type(session_id):
     Wahl wird beim Import nicht ueberschrieben."""
     ctype = request.form.get("charge_type", "")
 
-    result = api_request("/command", method="POST", payload={
+    outcome = send_command_and_wait({
         "action": "set_charge_type",
         "session_id": session_id,
         "charge_type": ctype,
     })
 
-    if result.get("status") == "queued":
+    if outcome.get("status") == "ok":
         flash(f"Ladetyp für Session {session_id} gesetzt: {ctype.upper()}", "success")
     else:
-        flash(f"Fehler: {result.get('error', 'unbekannt')}", "error")
+        flash(f"Fehler: {outcome.get('message', outcome.get('status', 'unbekannt'))}", "error")
 
     return redirect(url_for("index"))
 
@@ -268,16 +300,16 @@ def set_soc(session_id):
     Web-GUI, kein Feld auf Spritmonitor)."""
     soc = request.form.get("start_soc", "")
 
-    result = api_request("/command", method="POST", payload={
+    outcome = send_command_and_wait({
         "action": "set_soc",
         "session_id": session_id,
         "start_soc": soc,
     })
 
-    if result.get("status") == "queued":
+    if outcome.get("status") == "ok":
         flash(f"Start-SOC für Session {session_id} gesetzt", "success")
     else:
-        flash(f"Fehler: {result.get('error', 'unbekannt')}", "error")
+        flash(f"Fehler: {outcome.get('message', outcome.get('status', 'unbekannt'))}", "error")
 
     return redirect(url_for("index"))
 
@@ -289,30 +321,18 @@ def upload_session(session_id):
     Der Connector erstellt den Eintrag dabei einmalig mit diesen Werten —
     ein Update bestehender Eintraege gibt es in der API nicht.
     """
-    kwh = float(request.form.get("kwh", 0) or 0)
-    price = float(request.form.get("price", 0) or 0)
+    kwh = parse_float(request.form.get("kwh", 0) or 0)
+    price = parse_float(request.form.get("price", 0) or 0)
     note = request.form.get("note", "")
     stationname = request.form.get("stationname", "")
-    nonce = uuid.uuid4().hex
-    result = api_request("/command", method="POST", payload={
+    outcome = send_command_and_wait({
         "action": "upload_session",
         "session_id": session_id,
         "kwh": kwh,
         "price": price,
         "note": note,
         "stationname": stationname,
-        "nonce": nonce,
     })
-    if result.get("status") != "queued":
-        flash(f"Fehler: {result.get('error', 'unbekannt')}", "error")
-        return redirect(url_for("index"))
-    # Auf das Ergebnis warten (Connector verarbeitet Kommandos jetzt sofort)
-    outcome: dict = {"status": "pending"}
-    for _ in range(20):
-        time.sleep(1)
-        outcome = api_request("/command_result")
-        if outcome.get("nonce") == nonce:
-            break
     if outcome.get("status") == "uploaded":
         flash(f"Session {session_id} zu Spritmonitor übertragen: "
               f"{kwh:.2f} kWh, {price:.2f} EUR", "success")
@@ -338,34 +358,22 @@ def upload_all():
     ok = 0
     failed: list[str] = []
     for i, sid in enumerate(ids):
-        try:
-            kwh = float(kwhs[i] or 0)
-            price = float(prices[i] or 0)
-        except (ValueError, IndexError):
+        if i >= len(kwhs) or i >= len(prices):
             failed.append(f"{sid}: ungueltige Werte")
             continue
+        kwh = parse_float(kwhs[i])
+        price = parse_float(prices[i])
         if kwh <= 0:
             failed.append(f"{sid}: keine gueltige kWh-Menge")
             continue
-        nonce = uuid.uuid4().hex
-        result = api_request("/command", method="POST", payload={
+        outcome = send_command_and_wait({
             "action": "upload_session",
             "session_id": sid,
             "kwh": kwh,
             "price": price,
             "note": notes[i] if i < len(notes) else "",
             "stationname": stations[i] if i < len(stations) else "",
-            "nonce": nonce,
         })
-        if result.get("status") != "queued":
-            failed.append(f"{sid}: {result.get('error', 'unbekannt')}")
-            continue
-        outcome: dict = {"status": "pending"}
-        for _ in range(20):
-            time.sleep(1)
-            outcome = api_request("/command_result")
-            if outcome.get("nonce") == nonce:
-                break
         if outcome.get("status") == "uploaded":
             ok += 1
         else:
