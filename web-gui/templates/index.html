@@ -137,6 +137,16 @@
         /* KPI-Reihe: gleiche Hoehe fuer alle Karten (auch mit Dropdown) */
         .kpi-row { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; }
         .kpi-row .panel { flex: 1 1 180px; display: flex; flex-direction: column; justify-content: center; min-height: 120px; }
+        /* Kennzahlen-Zeile der Ladekarten: alle Werte gleich groes,
+           eng beieinander, eine Zeile; auf sehr schmalen Screens
+           leicht verkleinert, damit nichts umbricht */
+        .session-metrics { gap: 0.25rem; }
+        .session-metrics .metric-value { font-size: 1.15rem; font-weight: 700; white-space: nowrap; }
+        .session-metrics .metric-label { font-size: 0.75rem; white-space: nowrap; }
+        @media (max-width: 575.98px) {
+            .session-metrics { gap: 0.125rem; }
+            .session-metrics .metric-value { font-size: 0.85rem; }
+        }
         /* Reduced transparency / Kontrast */
         @media (prefers-contrast: more) {
             .glass { background: var(--bs-body-bg); backdrop-filter: none; }
@@ -427,20 +437,20 @@
                             </div>
                         </div>
 
-                        <div class="row text-center my-3">
-                            <div class="col">
-                                <div class="fs-4 fw-bold">{{ '%.1f'|format(session.kwh) }}</div>
-                                <div class="small text-body-secondary">kWh</div>
+                        <div class="d-flex text-center my-3 session-metrics">
+                            <div class="flex-fill">
+                                <div class="metric-value">{{ '%.1f'|format(session.kwh) }}</div>
+                                <div class="metric-label text-body-secondary">kWh</div>
                             </div>
-                            <div class="col">
+                            <div class="flex-fill">
                                 {% set d = dur_parts(session.duration_minutes) %}
-                                <div class="fs-6 fw-bold text-nowrap">{{ d.main }}</div>
-                                <div class="small text-body-secondary">{{ ('(' ~ d.secs ~ ')') if d.secs else 'Dauer' }}</div>
+                                <div class="metric-value">{{ d.main }}</div>
+                                <div class="metric-label text-body-secondary">{{ ('(' ~ d.secs ~ ')') if d.secs else 'Dauer' }}</div>
                             </div>
-                            <div class="col">
+                            <div class="flex-fill">
                                 {% set avg_kw = session.avg_power_kw or ((session.kwh / (session.duration_minutes / 60)) if (session.kwh and session.duration_minutes) else 0) %}
-                                <div class="fs-4 fw-bold">{{ '%.1f'|format(avg_kw) }}</div>
-                                <div class="small text-body-secondary">Ø kW</div>
+                                <div class="metric-value">{{ '%.1f'|format(avg_kw) }}</div>
+                                <div class="metric-label text-body-secondary">Ø kW</div>
                             </div>
                         </div>
 
