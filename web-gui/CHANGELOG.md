@@ -1,15 +1,11 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
-## v0.1.57
+## v0.1.58
 
-- **Anbieter-Vorschläge:** beide Anbieter-Eingabefelder (Upload und
-  Bearbeitung) zeigen eine Autocomplete-Liste mit bekannten Anbietern
-  (Home, EnBW, Mercedes, Aldi Nord, Kaufland, Lidl, …) plus allen
-  bereits in Sessions verwendeten Namen
-- **Neues Panel „Top 5 Ladungen (nach kWh)“:** filterbar nach Anbieter
-  und Jahr (je „Gesamt“); Tabelle mit Datum, Anbieter, kWh, Dauer und
-  Preis der fünf größten Ladungen
-- **Mercedes** als Anbieter mit Logo ergänzt (mercedes-benz.de)
+- **Fix:** Das Top-5-Datenarray hieß `allSessions` wie schon der
+  bestehende Kosten-Filter im selben Script-Block — der dopperte
+  `const`-Namensraum löste einen SyntaxError aus, der Dark-Mode-Toggle
+  und alle Charts mitriss. Umbenannt in `top5Data`
 
 ---
 
