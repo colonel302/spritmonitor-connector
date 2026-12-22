@@ -299,16 +299,22 @@
         <!-- Charts (nur wenn Sessions vorhanden) — beide Panels exakt gleich hoch -->
         {% if sessions %}
         <div class="row g-3 mb-4">
-            <div class="col-lg-7">
+            <div class="col-lg-4">
                 <div class="panel chart-panel p-3">
                     <h6 class="mb-2"><i class="bi bi-bar-chart"></i> kWh pro Ladevorgang (letzte 14)</h6>
                     <div class="chart-container"><canvas id="kwhChart"></canvas></div>
                 </div>
             </div>
-            <div class="col-lg-5">
+            <div class="col-lg-4">
                 <div class="panel chart-panel p-3">
                     <h6 class="mb-2"><i class="bi bi-pie-chart"></i> Status-Verteilung</h6>
                     <div class="chart-container"><canvas id="statusChart"></canvas></div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="panel chart-panel p-3">
+                    <h6 class="mb-2"><i class="bi bi-lightning-charge"></i> Ladeverteilung AC/DC</h6>
+                    <div class="chart-container"><canvas id="typeChart"></canvas></div>
                 </div>
             </div>
         </div>
@@ -963,6 +969,7 @@
             // Charts neu faerben
             recolorChart(window.kwhChart);
             recolorChart(window.statusChart);
+            recolorChart(window.typeChart);
             recolorChart(window.kmChart);
             recolorChart(window.durChart);
             recolorChart(window.powerChart);
@@ -1281,6 +1288,41 @@
                 maintainAspectRatio: false,
                 cutout: '65%',
                 plugins: { legend: { position: 'bottom', labels: { color: textColor() } } }
+            }
+        });
+
+        // Ladeverteilung AC/DC (Donut) — gleiches Farbschema wie ueberall:
+        // gruen = AC, orange = DC
+        const typeCounts = { ac: 0, dc: 0 };
+        {% for s in sessions %}
+        {% if s.charge_type in ('ac', 'dc') %}typeCounts["{{ s.charge_type }}"] += 1;{% endif %}
+        {% endfor %}
+        window.typeChart = new Chart(document.getElementById('typeChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['AC', 'DC'],
+                datasets: [{
+                    data: [typeCounts.ac, typeCounts.dc],
+                    backgroundColor: ['rgba(16, 185, 129, .85)', 'rgba(249, 115, 22, .85)'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '65%',
+                plugins: {
+                    legend: { position: 'bottom', labels: { color: textColor() } },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => {
+                                const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                                const pct = total ? Math.round(ctx.parsed / total * 100) : 0;
+                                return `${ctx.label}: ${ctx.parsed} Ladung(en) (${pct} %)`;
+                            }
+                        }
+                    }
+                }
             }
         });
 
