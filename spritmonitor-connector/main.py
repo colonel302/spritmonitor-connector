@@ -1337,6 +1337,20 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
             else:
                 result = {"status": "error",
                           "message": f"Session {session_id} nicht gefunden"}
+    elif action == "set_station":
+        # Anbieter/Ladesaeule der Session setzen (lokales Feld; wird beim
+        # Upload als stationname an Spritmonitor uebergeben)
+        session_id = cmd.get("session_id")
+        name = str(cmd.get("stationname", "")).strip()
+        for s in state.get("sessions", []):
+            if s.get("id") == session_id:
+                s["stationname"] = name
+                result = {"status": "ok", "session_status": s.get("status")}
+                save_state(state)
+                break
+        else:
+            result = {"status": "error",
+                      "message": f"Session {session_id} nicht gefunden"}
     elif action == "sync":
         # History-Backfill fuer einen bestimmten Zeitraum starten
         start = parse_user_dt(cmd.get("start", ""), tz)
@@ -1415,6 +1429,9 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
                 session["status"] = "uploaded"
                 session["kwh"] = kwh
                 session["total_cost"] = price
+                station = str(cmd.get("stationname", "")).strip()
+                if station:
+                    session["stationname"] = station
                 if note:
                     session["note"] = note
                 state.setdefault("uploaded", []).append(

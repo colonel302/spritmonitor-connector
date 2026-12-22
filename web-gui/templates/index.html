@@ -452,6 +452,26 @@
                             {% endif %}
                         </p>
 
+                        {% if session.stationname or (session.start_odometer or session.end_odometer) %}
+                        <p class="small text-body-secondary mb-2 d-flex align-items-center gap-3 flex-wrap">
+                            {% if session.stationname %}
+                            <span class="d-inline-flex align-items-center gap-1 station-wrap">
+                                {% set logo = station_logo(session.stationname) %}
+                                {% if logo %}
+                                <img class="station-logo" src="{{ logo }}" alt=""
+                                     width="16" height="16"
+                                     onerror="this.style.display='none'">
+                                {% endif %}
+                                <span class="station-name">{{ session.stationname }}</span>
+                            </span>
+                            {% endif %}
+                            {% if session.start_odometer or session.end_odometer %}
+                            <span class="km-wrap"><i class="bi bi-speedometer2"></i>
+                                {{ '%d'|format(session.start_odometer or session.end_odometer) }} km</span>
+                            {% endif %}
+                        </p>
+                        {% endif %}
+
                         {% if session.total_cost %}
                           <p class="mb-2 fs-5 fw-bold text-success">
                             <i class="bi bi-currency-euro"></i> {{ '%.2f'|format(session.total_cost) }} €
@@ -503,6 +523,7 @@
                                 <div class="col-12">
                                     <input type="text" class="form-control form-control-sm"
                                            name="stationname"
+                                           value="{{ session.stationname or '' }}"
                                            placeholder="Anbieter / Ladesäule (z. B. Home, EnBW, Allego)">
                                 </div>
                                 <div class="col-12">
@@ -577,6 +598,24 @@
                                     <button type="submit" class="btn btn-sm btn-outline-secondary w-100"
                                             title="km-Stand für den km-Chart setzen">
                                         <i class="bi bi-speedometer2"></i> km
+                                    </button>
+                                </div>
+                            </form>
+
+                            <!-- Anbieter / Ladesaeule (lokales Feld; wird beim Upload mitgesendet) -->
+                            <form method="post" action="{{ url_for('set_station', session_id=session.id) }}"
+                                  data-ajax class="row g-2 mb-2">
+                                <div class="col-8">
+                                    <input type="text" class="form-control form-control-sm"
+                                           name="stationname"
+                                           value="{{ session.stationname or '' }}"
+                                           placeholder="Anbieter / Ladesaeule"
+                                           title="Anbieter oder Ladesaeule dieser Session">
+                                </div>
+                                <div class="col-4">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary w-100"
+                                            title="Anbieter für die Session setzen">
+                                        <i class="bi bi-shop"></i> Anbieter
                                     </button>
                                 </div>
                             </form>

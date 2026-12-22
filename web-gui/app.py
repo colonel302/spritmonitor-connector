@@ -196,6 +196,7 @@ def index():
     return render_template("index.html", sessions=sessions, now=datetime.now(TZ),
                            to_local=to_local, vehicle=vehicle, years=years,
                            dur_parts=dur_parts, version=get_version(),
+                           station_logo=station_logo,
                            km_points=km_points, km_years=km_years,
                            km_base_value=KM_BASE_VALUE, km_base_label=km_base_label)
 
@@ -328,6 +329,60 @@ def set_soc(session_id):
     else:
         flash(f"Fehler: {outcome.get('message', outcome.get('status', 'unbekannt'))}", "error")
 
+    return redirect(url_for("index"))
+
+
+# Anbieter -> Domain fuer die Logo-Anzeige (Google-Favicon-Service).
+# Nur sicher bekannte Domains; unbekannte Anbieter bekommen kein Logo.
+STATION_LOGOS = {
+    "enbw": "enbw.de",
+    "allego": "allego.eu",
+    "ionity": "ionity.eu",
+    "fastned": "fastned.nl",
+    "tesla": "tesla.com",
+    "aral": "aral-pulse.de",
+    "shell": "shell.de",
+    "esso": "esso.de",
+    "total": "totalenergies.de",
+    "atu": "atu.de",
+    "eneo": "eneo.com",
+    "ewe": "ewe.de",
+}
+
+
+def station_logo(name: str) -> str:
+    """Favicon-URL fuer einen Ladetanbieter; leer wenn unbekannt —
+    die Karte blendet das Logo dann aus."""
+    key = (name or "").strip().lower()
+    domain = STATION_LOGOS.get(key)
+    if not domain:
+        for known, dom in STATION_LOGOS.items():
+            if known in key:
+                domain = dom
+                break
+    if not domain:
+        return ""
+    return f"https://www.google.com/s2/favicons?domain={domain}&sz=64"
+
+
+@app.route("/session/<session_id>/station", methods=["POST"])
+def set_station(session_id):
+    """Setzt den Anbieter / die Ladesaeule fuer eine Session (lokales
+    Feld; wird beim Upload als stationname an Spritmonitor gesendet)."""
+    name = request.form.get("stationname", "")
+
+    outcome = send_command_and_wait({
+        "action": "set_station",
+        "session_id": session_id,
+        "stationname": name,
+    })
+
+    if wants_json():
+        return jsonify(outcome)
+    if outcome.get("status") == "ok":
+        flash(f"Anbieter für Session {session_id} gesetzt", "success")
+    else:
+        flash(f"Fehler: {outcome.get('message', outcome.get('status', 'unbekannt'))}", "error")
     return redirect(url_for("index"))
 
 
