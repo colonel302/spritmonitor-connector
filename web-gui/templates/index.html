@@ -335,12 +335,12 @@
             </div>
         </div>
 
-        <!-- Top 5 Ladungen pro Anbieter / Jahr (nach kWh) -->
+        <!-- Top 5 Anbieter nach Anzahl Ladungen (Jahr-Filter) -->
         <div class="row g-3 mb-4">
             <div class="col-12">
                 <div class="panel p-3">
                     <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
-                        <h6 class="mb-0"><i class="bi bi-trophy"></i> Top 5 Ladungen (nach kWh)</h6>
+                        <h6 class="mb-0"><i class="bi bi-trophy"></i> Ladungen pro Anbieter (Top 5)</h6>
                         <div class="d-flex gap-2">
                             <select id="topProviderFilter" class="form-select form-select-sm w-auto"
                                     onchange="renderTop5()" title="Anbieter wählen">
@@ -359,10 +359,9 @@
                         <table class="table table-sm table-borderless align-middle mb-0">
                             <thead class="small text-body-secondary">
                                 <tr>
-                                    <th>Datum</th>
                                     <th>Anbieter</th>
+                                    <th class="text-end">Ladungen</th>
                                     <th class="text-end">kWh</th>
-                                    <th class="text-end">Dauer</th>
                                     <th class="text-end">Preis</th>
                                 </tr>
                             </thead>
@@ -1007,30 +1006,35 @@
             });
         })();
 
-        // Top 5 Ladungen (nach kWh) fuer gewaehlten Anbieter + Jahr
+        // Top 5 Anbieter nach Anzahl Ladungen (nach Jahr gefiltert)
         function renderTop5() {
             const prov = document.getElementById('topProviderFilter').value;
             const year = document.getElementById('topYearFilter').value;
-            let rows = top5Data.filter(s =>
+            const filtered = top5Data.filter(s =>
                 (prov === 'all' || (s.station || '').toLowerCase() === prov) &&
                 (year === 'all' || new Date(s.ts).getFullYear() === parseInt(year, 10)));
-            rows.sort((a, b) => b.kwh - a.kwh);
-            rows = rows.slice(0, 5);
+            // pro Anbieter gruppieren und zaehlen
+            const groups = new Map();
+            filtered.forEach(s => {
+                const key = (s.station || '').toLowerCase() || '–';
+                if (!groups.has(key)) groups.set(key, { name: s.station || '–', count: 0, kwh: 0, cost: 0 });
+                const g = groups.get(key);
+                g.count += 1;
+                g.kwh += s.kwh;
+                g.cost += s.cost;
+            });
+            let rows = [...groups.values()].sort((a, b) => b.count - a.count).slice(0, 5);
             const body = document.getElementById('top5Body');
             if (!body) return;
             if (!rows.length) {
-                body.innerHTML = '<tr><td colspan="5" class="text-body-secondary">Keine Ladungen fuer diese Auswahl</td></tr>';
+                body.innerHTML = '<tr><td colspan="4" class="text-body-secondary">Keine Ladungen fuer diese Auswahl</td></tr>';
                 return;
             }
-            body.innerHTML = rows.map(s => {
-                const d = new Date(s.ts);
-                const date = d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
-                const h = Math.floor(s.dur / 60), m = s.dur % 60;
-                const dur = (h ? h + ' h ' : '') + m + ' min';
-                const price = s.cost ? s.cost.toFixed(2).replace('.', ',') + ' €' : '–';
-                return '<tr><td>' + date + '</td><td>' + (s.station || '–') + '</td>' +
-                       '<td class="text-end">' + s.kwh.toFixed(1) + '</td>' +
-                       '<td class="text-end">' + dur + '</td>' +
+            body.innerHTML = rows.map(g => {
+                const price = g.cost ? g.cost.toFixed(2).replace('.', ',') + ' €' : '–';
+                return '<tr><td>' + g.name + '</td>' +
+                       '<td class="text-end">' + g.count + '</td>' +
+                       '<td class="text-end">' + g.kwh.toFixed(1) + '</td>' +
                        '<td class="text-end">' + price + '</td></tr>';
             }).join('');
         }
