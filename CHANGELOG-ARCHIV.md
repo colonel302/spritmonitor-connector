@@ -9,6 +9,14 @@ in den Commits auf main.
 
 ## HA App (spritmonitor-connector)
 
+### v0.1.44
+
+- `set_charge_type` setzt bei einer Ladetyp-Korrektur nicht mehr den
+  Status `changed` — wie Start-SOC und km-Stand ist jetzt auch der
+  Ladetyp eine rein lokale Korrektur (er wird nur beim Upload nach
+  Spritmonitor mitgesendet, und dort lässt sich ein Eintrag ohnehin
+  nicht mehr editieren)
+
 ### v0.1.43
 
 - Neuer Command `set_station`: Anbieter/Ladesäule einer Session lokal
@@ -307,6 +315,13 @@ Erstes Release:
 ---
 
 ## Web-GUI (spritmonitor-gui)
+
+### v0.1.61
+
+- Das farbige Ladetyp-Badge (grün AC / orange DC) wird nach dem
+  Speichern direkt in der Karte aktualisiert — kein Reload nötig;
+  Ladetyp-Korrekturen sind reine lokale Felder (kein Upload-Zwang,
+  kein „geändert“-Status)
 
 ### v0.1.60
 
