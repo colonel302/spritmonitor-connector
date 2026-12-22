@@ -1015,7 +1015,8 @@
                 kwh: {{ s.kwh if s.kwh is not none else 0 }},
                 duration_minutes: {{ s.get('duration_minutes') if s.get('duration_minutes') is not none else 'null' }},
                 avg_power_kw: {{ s.get('avg_power_kw') if s.get('avg_power_kw') is not none else 'null' }},
-                max_power_kw: {{ s.get('max_power_kw') if s.get('max_power_kw') is not none else 'null' }}
+                max_power_kw: {{ s.get('max_power_kw') if s.get('max_power_kw') is not none else 'null' }},
+                type: "{{ s.get('charge_type') if s.get('charge_type') else '' }}"
             },
             {% endfor %}
         ];
@@ -1206,13 +1207,14 @@
         updateDurChart();
 
         // Ladeleistung vs. Dauer (Scatter, letzte 14) — Leistung
-        // bevorzugt avg_power_kw, sonst max_power_kw, sonst aus kWh/Dauer
+        // bevorzugt avg_power_kw, sonst max_power_kw, sonst aus kWh/Dauer;
+        // Punkte nach Ladetyp gefaerbt (gruen = AC, orange = DC)
         const scatterData = recent
             .filter(s => s.duration_minutes)
             .map(s => {
                 let p = s.avg_power_kw || s.max_power_kw || 0;
                 if (!p && s.kwh) p = s.kwh / (s.duration_minutes / 60);
-                return { x: s.duration_minutes, y: Math.round(p * 10) / 10, d: s.start_time };
+                return { x: s.duration_minutes, y: Math.round(p * 10) / 10, d: s.start_time, type: s.type };
             })
             .filter(p => p.y > 0);
         window.powerChart = new Chart(document.getElementById('powerChart'), {
@@ -1221,7 +1223,8 @@
                 datasets: [{
                     label: 'Ladevorgaenge',
                     data: scatterData,
-                    backgroundColor: 'rgba(99, 102, 241, .75)',
+                    backgroundColor: scatterData.map(p =>
+                        p.type === 'dc' ? 'rgba(249, 115, 22, .75)' : 'rgba(16, 185, 129, .75)'),
                     pointRadius: 6,
                     pointHoverRadius: 8
                 }]
