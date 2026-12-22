@@ -717,22 +717,24 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
                     existing["total_cost"] = round(cost, 2)
                     changed = True
                 # Ladedauer/Leistung/End-SOC aus der API nachziehen
-                # (aeltere Importe hatten pauschal 30 min)
+                # (aeltere Importe hatten pauschal 30 min) — manuell
+                # gesetzte Dauer bleibt erhalten (duration_manual)
                 dur = to_float(e.get("charging_duration")) or 0.0
                 # Fallback, falls die API keine Dauer liefert: 1 h,
                 # damit der Ladedauer-/Scatter-Chart nicht leer bleibt
                 if dur <= 0:
                     dur = 60
                 st_ts = existing.get("start_time", "")
-                try:
-                    start_dt = datetime.fromisoformat(st_ts)
-                    existing["end_time"] = (
-                        start_dt + timedelta(minutes=int(dur))
-                    ).isoformat(timespec="seconds")
-                    existing["duration_minutes"] = int(dur)
-                    changed = True
-                except (ValueError, TypeError):
-                    pass
+                if not existing.get("duration_manual"):
+                    try:
+                        start_dt = datetime.fromisoformat(st_ts)
+                        existing["end_time"] = (
+                            start_dt + timedelta(minutes=int(dur))
+                        ).isoformat(timespec="seconds")
+                        existing["duration_minutes"] = int(dur)
+                        changed = True
+                    except (ValueError, TypeError):
+                        pass
                 if power > 0 and not (existing.get("avg_power_kw") or 0):
                     existing["avg_power_kw"] = round(power, 2)
                     existing["max_power_kw"] = round(power, 2)
@@ -1348,6 +1350,56 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
                 s["stationname"] = name
                 result = {"status": "ok", "session_status": s.get("status")}
                 save_state(state)
+                break
+        else:
+            result = {"status": "error",
+                      "message": f"Session {session_id} nicht gefunden"}
+    elif action == "set_duration":
+        # Ladedauer manuell setzen (Minuten oder "H:MM"). Rein lokale
+        # Korrektur wie Ladetyp/SOC/km: kein "changed"-Status; die Dauer
+        # geht nur beim Upload als charging_duration an Spritmonitor.
+        session_id = cmd.get("session_id")
+        raw = str(cmd.get("duration", "")).strip().replace(",", ".")
+        dur_val = None
+        try:
+            if ":" in raw:
+                parts = raw.split(":")
+                if len(parts) != 2:
+                    raise ValueError(raw)
+                dur_val = float(parts[0]) * 60 + float(parts[1])
+            else:
+                dur_val = float(raw)
+        except (TypeError, ValueError):
+            dur_val = None
+        if dur_val is None or not 0 < dur_val <= 1440:
+            result = {"status": "error",
+                      "message": "ungueltige Ladedauer (Minuten oder H:MM, 1-1440)"}
+        else:
+            dur_val = round(dur_val, 1)
+            for s in state.get("sessions", []):
+                if s.get("id") == session_id:
+                    s["duration_minutes"] = dur_val
+                    s["duration_manual"] = True
+                    # Ø-Leistung aus der neuen Dauer neu berechnen
+                    if s.get("kwh") and dur_val > 0:
+                        s["avg_power_kw"] = round(s["kwh"] / (dur_val / 60.0), 1)
+                    result = {"status": "ok", "session_status": s.get("status")}
+                    save_state(state)
+                    break
+            else:
+                result = {"status": "error",
+                          "message": f"Session {session_id} nicht gefunden"}
+    elif action == "reset_changed":
+        # "changed"-Status zuruecksetzen (Aenderungs-Warnung verwerfen):
+        # der Status geht von "changed" zurueck auf "uploaded". Die Werte
+        # selbst bleiben erhalten — nur die Warnung verschwindet.
+        session_id = cmd.get("session_id")
+        for s in state.get("sessions", []):
+            if s.get("id") == session_id:
+                if s.get("status") == "changed":
+                    s["status"] = "uploaded"
+                    save_state(state)
+                result = {"status": "ok", "session_status": s.get("status")}
                 break
         else:
             result = {"status": "error",

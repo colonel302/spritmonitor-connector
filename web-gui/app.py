@@ -372,6 +372,46 @@ def station_logo(name: str) -> str:
     return f"https://www.google.com/s2/favicons?domain={domain}&sz=64"
 
 
+@app.route("/session/<session_id>/duration", methods=["POST"])
+def set_duration(session_id):
+    """Setzt die Ladedauer fuer eine Session (Minuten oder H:MM).
+    Rein lokale Korrektur; wird nur beim Upload als charging_duration
+    an Spritmonitor gesendet."""
+    dur = request.form.get("duration", "")
+
+    outcome = send_command_and_wait({
+        "action": "set_duration",
+        "session_id": session_id,
+        "duration": dur,
+    })
+
+    if wants_json():
+        return jsonify(outcome)
+    if outcome.get("status") == "ok":
+        flash(f"Ladedauer für Session {session_id} gesetzt", "success")
+    else:
+        flash(f"Fehler: {outcome.get('message', outcome.get('status', 'unbekannt'))}", "error")
+    return redirect(url_for("index"))
+
+
+@app.route("/session/<session_id>/reset_changed", methods=["POST"])
+def reset_changed(session_id):
+    """Setzt den 'changed'-Status einer Session zurueck auf 'uploaded'
+    (Aenderungs-Warnung verwerfen; die Werte bleiben erhalten)."""
+    outcome = send_command_and_wait({
+        "action": "reset_changed",
+        "session_id": session_id,
+    })
+
+    if wants_json():
+        return jsonify(outcome)
+    if outcome.get("status") == "ok":
+        flash(f"Änderung für Session {session_id} zurückgesetzt", "success")
+    else:
+        flash(f"Fehler: {outcome.get('message', outcome.get('status', 'unbekannt'))}", "error")
+    return redirect(url_for("index"))
+
+
 @app.route("/session/<session_id>/station", methods=["POST"])
 def set_station(session_id):
     """Setzt den Anbieter / die Ladesaeule fuer eine Session (lokales

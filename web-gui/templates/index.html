@@ -556,11 +556,18 @@
                               <!-- Werte nach dem Upload geaendert: die API kann
                                    Eintraege nicht korrigieren, ein erneuter
                                    Upload erzeugt einen NEUEN Eintrag -->
-                              <p class="small text-warning mb-2">
+                              <p class="small text-warning mb-2 changed-warning">
                                 <i class="bi bi-exclamation-triangle"></i> Werte nach dem Upload geaendert —
                                 ein erneuter Upload erstellt einen <strong>neuen</strong> Eintrag auf
                                 Spritmonitor; den alten bitte dort manuell löschen.
                               </p>
+                              <form method="post" action="{{ url_for('reset_changed', session_id=session.id) }}"
+                                    data-ajax class="mb-2 changed-warning">
+                                <button type="submit" class="btn btn-sm btn-outline-warning w-100"
+                                        title="Die Aenderungs-Warnung verwerfen (Werte bleiben erhalten)">
+                                    <i class="bi bi-arrow-counterclockwise"></i> Änderung zurücksetzen
+                                </button>
+                              </form>
                             {% endif %}
                             {% if session.status in ('uploaded', 'changed') %}
                               <!-- Bereits auf Spritmonitor: Link zur Fahrzeugseite -->
@@ -648,6 +655,24 @@
                                     <button type="submit" class="btn btn-sm btn-outline-secondary w-100"
                                             title="SOC-Werte für die Session setzen">
                                         <i class="bi bi-battery-half"></i> SOC
+                                    </button>
+                                </div>
+                            </form>
+
+                            <!-- Ladedauer (Minuten oder H:MM; rein lokale Korrektur) -->
+                            <form method="post" action="{{ url_for('set_duration', session_id=session.id) }}"
+                                  data-ajax class="row g-2 mb-2">
+                                <div class="col-8">
+                                    <input type="text" class="form-control form-control-sm"
+                                           name="duration"
+                                           value="{{ session.duration_minutes|round|int if session.duration_minutes else '' }}"
+                                           placeholder="Ladedauer (Min. oder H:MM)"
+                                           title="Ladedauer dieser Session — z. B. 95 oder 1:35">
+                                </div>
+                                <div class="col-4">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary w-100"
+                                            title="Ladedauer für die Session setzen">
+                                        <i class="bi bi-clock-history"></i> Dauer
                                     </button>
                                 </div>
                             </form>
@@ -836,6 +861,10 @@
                                     tb.className = 'badge type-badge ' +
                                         (ctIn.value === 'dc' ? 'text-bg-warning' : 'text-bg-success');
                                 }
+                            }
+                            // "Aenderung zuruecksetzen": Warnung + Button entfernen
+                            if (form.action.includes('reset_changed') && item) {
+                                item.querySelectorAll('.changed-warning').forEach(el => el.remove());
                             }
                         } else {
                             toast(data.message || data.status || 'Unbekannter Fehler', 'error');
