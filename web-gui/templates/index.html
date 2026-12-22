@@ -537,7 +537,7 @@
                                 <i class="bi bi-battery-half"></i>
                                 SOC: <span class="soc-start">{% if session.start_soc is not none %}{{ session.start_soc }}%{% else %}–{% endif %}</span> → <span class="soc-end">{% if session.end_soc is not none %}{{ session.end_soc }}%{% else %}–{% endif %}</span>
                                 {% if session.charge_type %}
-                                <span class="badge {% if session.charge_type == 'dc' %}text-bg-warning{% else %}text-bg-success{% endif %}" title="Ladetyp{% if session.charge_type_manual %} (manuell gesetzt){% endif %} — Farbschema: gruen = AC, orange = DC">{{ session.charge_type|upper }}{% if session.charge_type_manual %} ✎{% endif %}</span>
+                                <span class="badge type-badge {% if session.charge_type == 'dc' %}text-bg-warning{% else %}text-bg-success{% endif %}" title="Ladetyp{% if session.charge_type_manual %} (manuell gesetzt){% endif %} — Farbschema: gruen = AC, orange = DC">{{ session.charge_type|upper }}{% if session.charge_type_manual %} ✎{% endif %}</span>
                                 {% endif %}
                             </span>
                             {% if session.start_odometer or session.end_odometer %}
@@ -826,6 +826,16 @@
                                     sIn.value ? sIn.value + '%' : '–';
                                 item.querySelector('.soc-end').textContent =
                                     eIn.value ? eIn.value + '%' : '–';
+                            }
+                            // Ladetyp-Badge direkt in der Karte aktualisieren
+                            const ctIn = form.querySelector('[name="charge_type"]');
+                            if (ctIn && item) {
+                                const tb = item.querySelector('.type-badge');
+                                if (tb) {
+                                    tb.textContent = ctIn.value.toUpperCase() + ' ✎';
+                                    tb.className = 'badge type-badge ' +
+                                        (ctIn.value === 'dc' ? 'text-bg-warning' : 'text-bg-success');
+                                }
                             }
                         } else {
                             toast(data.message || data.status || 'Unbekannter Fehler', 'error');

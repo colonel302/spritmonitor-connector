@@ -1280,7 +1280,10 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
             result = {"status": "error", "message": f"Session {session_id} nicht gefunden"}
     elif action == "set_charge_type":
         # Ladetyp manuell setzen (ac/dc) — ueberschreibt die automatische
-        # Ableitung und wird beim naechsten Import nicht mehr ueberschrieben
+        # Ableitung und wird beim naechsten Import nicht mehr ueberschrieben.
+        # Rein lokale Korrektur: setzt NICHT den Status "changed" — der
+        # Ladetyp wird nur beim Upload nach Spritmonitor mitgesendet, und
+        # dort laesst sich ein Eintrag ohnehin nicht mehr aendern.
         session_id = cmd.get("session_id")
         ctype = str(cmd.get("charge_type", "")).lower()
         if ctype not in ("ac", "dc"):
@@ -1290,8 +1293,6 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
                 if s.get("id") == session_id:
                     s["charge_type"] = ctype
                     s["charge_type_manual"] = True
-                    if s.get("status") == "uploaded":
-                        s["status"] = "changed"
                     result = {"status": "ok", "session_status": s.get("status")}
                     save_state(state)
                     break
