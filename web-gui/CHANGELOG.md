@@ -1,10 +1,9 @@
 # Changelog — Web-GUI (spritmonitor-gui)
 
-## v0.1.55
+## v0.1.56
 
-- **Reihenfolge der Kartenzeilen:** Anbieter (links) + Ø €/kWh
-  (rechtsbündig, 2 Nachkommastellen) → zentrierter Gesamtpreis →
-  SOC + Ladetyp / km → Notizen
+- **Gesamtpreis 30 % größer:** 1,25rem → 1,625rem (auf sehr schmalen
+  Screens < 576 px bleibt er bei 1rem)
 
 ---
 
