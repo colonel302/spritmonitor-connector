@@ -155,3 +155,14 @@
 .km-stat { text-align:center; padding:.75rem .5rem; }
 .km-stat .v { font-size:1.4rem; font-weight:800; }
 .km-stat .l { font-size:.72rem; text-transform:uppercase; letter-spacing:.08em; opacity:.6; }
+
+/* Mobile-Hardening (Phase D): Cards duerfen auf schmalen Screens
+   umbrechen statt zu ueberlufen */
+@media (max-width: 575.98px) {
+    .session-metrics { flex-wrap: wrap; }
+    .session-metrics .metric-value,
+    .session-metrics .metric-label { white-space: normal; }
+    .km-wrap { white-space: normal; }
+    .session-card .d-flex { flex-wrap: wrap; }
+    .vehicle-header .d-flex { flex-wrap: wrap; }
+}

@@ -7,9 +7,9 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
     {# Self-hosted (Version A): kein CDN mehr #}
-    <link href="{{ url_for('static', filename='vendor/css/bootstrap.min.css') }}" rel="stylesheet">
-    <link href="{{ url_for('static', filename='vendor/css/bootstrap-icons.min.css') }}" rel="stylesheet">
-    <link href="{{ url_for('static', filename='css/theme.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='vendor/css/bootstrap.min.css') }}?v={{ version }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='vendor/css/bootstrap-icons.min.css') }}?v={{ version }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/theme.css') }}?v={{ version }}" rel="stylesheet">
 </head>
 <body>
     <nav class="navbar navbar-expand glass mb-4">
@@ -59,8 +59,8 @@
         </footer>
     </div>
 
-    <script src="{{ url_for('static', filename='vendor/js/bootstrap.bundle.min.js') }}"></script>
-    <script src="{{ url_for('static', filename='vendor/js/chart.umd.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='vendor/js/bootstrap.bundle.min.js') }}?v={{ version }}"></script>
+    <script src="{{ url_for('static', filename='vendor/js/chart.umd.min.js') }}?v={{ version }}"></script>
     <script>
         // CSRF-Token in alle POST-Formulare injizieren (hidden field)
         (function () {

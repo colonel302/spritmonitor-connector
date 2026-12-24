@@ -61,7 +61,9 @@ def security_headers(resp):
     """Bestehendes no-store fuer HTML (keine veralteten Seiten nach
     Deployments) + Sicherheitsheader; statische Assets cached lang."""
     if request.path.startswith("/static/"):
-        resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        # Kein 'immutable': Dateinamen sind nicht versioniert; der Browser
+        # darf per ETag/Last-Modified revalidieren (304).
+        resp.headers["Cache-Control"] = "public, max-age=86400"
     else:
         resp.headers["Cache-Control"] = "no-store, max-age=0"
     resp.headers["X-Content-Type-Options"] = "nosniff"
