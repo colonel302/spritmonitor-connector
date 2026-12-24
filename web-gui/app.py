@@ -9,8 +9,11 @@ Lauf: python app.py  (Port 8091, oder env PORT)
 
 from __future__ import annotations
 
+import getpass
 import json
 import os
+import secrets
+import sys
 import time
 import uuid
 import urllib.request
@@ -19,14 +22,60 @@ from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
 from flask import Flask, render_template, request, redirect, url_for, flash, jsonify
 
+import auth as auth_mod
+
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY", "change-me-in-production")
+
+
+def _load_secret_key() -> str:
+    """SECRET_KEY aus Env, sonst persistierte lokale Datei, sonst neu
+    generieren — kein bekannter Default-Fallback mehr (Phase-A-Befund)."""
+    env = os.environ.get("SECRET_KEY", "")
+    if env:
+        return env
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".secret_key")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            stored = fh.read().strip()
+            if stored:
+                return stored
+    except OSError:
+        pass
+    key = secrets.token_hex(32)
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(key)
+    return key
+
+
+app.secret_key = _load_secret_key()
+auth_mod.init_auth(app)
+
+
+@app.context_processor
+def _inject_globals():
+    return {"now": datetime.now(TZ), "version": get_version()}
 
 
 @app.after_request
-def no_store(resp):
-    """Verhindert veraltete zwischengespeicherte Seiten nach Deployments."""
-    resp.headers["Cache-Control"] = "no-store, max-age=0"
+def security_headers(resp):
+    """Bestehendes no-store fuer HTML (keine veralteten Seiten nach
+    Deployments) + Sicherheitsheader; statische Assets cached lang."""
+    if request.path.startswith("/static/"):
+        resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    else:
+        resp.headers["Cache-Control"] = "no-store, max-age=0"
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    resp.headers["X-Frame-Options"] = "DENY"
+    resp.headers["Referrer-Policy"] = "same-origin"
+    # Hinweis: 'unsafe-inline' fuer script/style ist eine bewusste
+    # Uebergangsregelung (Bestand hat Inline-Skripte/Style-Attribute);
+    # externe CDN-Ressourcen sind damit weiterhin vollstaendig gesperrt.
+    resp.headers["Content-Security-Policy"] = (
+        "default-src 'self'; "
+        "img-src 'self' data: https://www.spritmonitor.de; "
+        "style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; "
+        "font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'"
+    )
     return resp
 
 # Zeitzone fuer die Anzeige (Standard: Europe/Berlin)
@@ -34,7 +83,10 @@ TIMEZONE = os.environ.get("TIMEZONE", "Europe/Berlin")
 try:
     TZ = ZoneInfo(TIMEZONE)
 except Exception:  # noqa: BLE001
-    TZ = ZoneInfo("UTC")
+    try:
+        TZ = ZoneInfo("UTC")
+    except Exception:  # noqa: BLE001  (z. B. Windows ohne tzdata-Paket)
+        TZ = timezone.utc
 
 # Basiswert fuer den km-Chart ("gefahrene km seit Kauf").
 # Keine hart kodierten Fahrzeugwerte: Konfiguration nur per .env
@@ -102,12 +154,107 @@ CONNECTOR_URL = os.environ.get("CONNECTOR_URL", "http://host.docker.internal:809
 CONNECTOR_TOKEN = os.environ.get("CONNECTOR_TOKEN", "")
 
 
+def _build_mock_sessions() -> list[dict]:
+    """Fiktive Beispieldaten fuer den Dev-Mock-Modus (GUI_MOCK=1)."""
+    sessions: list[dict] = []
+    odo = 12000.0
+    base = datetime(2025, 3, 5, 8, 0, tzinfo=timezone.utc)
+    statuses = ["uploaded"] * 10 + ["cost_set", "pending", "uploaded", "pending"]
+    stations = ["Home", "Electra", "EnBW", "Aldi Nord", "Shell", "Lidl",
+                "Mercedes", "Ionity", "Home", "Kaufland", "Freshmile",
+                "Home", "Tesla", "Esso"]
+    for i in range(14):
+        dt = base + timedelta(days=27 * i)
+        odo += 350 + (i % 5) * 120
+        kwh = round(38 + (i * 7) % 25, 1)
+        dur = 45 + (i * 13) % 90
+        cost = round(kwh * (0.35 + (i % 4) * 0.03), 2) if i % 5 else 0.0
+        sessions.append({
+            "id": f"mock{i:02d}",
+            "start_time": dt.isoformat(),
+            "kwh": kwh,
+            "duration_minutes": dur,
+            "avg_power_kw": round(kwh / (dur / 60), 1),
+            "total_cost": cost,
+            "start_soc": 10 + (i * 5) % 20,
+            "end_soc": 80 + (i * 3) % 15,
+            "charge_type": "dc" if i % 3 == 0 else "ac",
+            "charge_type_manual": False,
+            "stationname": stations[i],
+            "note": "" if i % 4 else "Ladung unterwegs",
+            "status": statuses[i],
+            "start_odometer": odo - 400,
+            "end_odometer": odo,
+        })
+    sessions.reverse()
+    return sessions
+
+
+MOCK_SESSIONS = _build_mock_sessions()
+MOCK_VEHICLE = {"id": 1777912, "name": "SM CK 100E", "make": "Mercedes-Benz",
+                "model": "CLA-Klasse (Mock)", "image_url": "",
+                "config": {"transmission": 2, "power": 354}}
+
+
+def compute_km_per_charge(sessions: list[dict]) -> dict:
+    """Gefahrene km pro Ladung: Odometer-Delta aufeinanderfolgender
+    Sessions (Basispunkt aus KM_BASE_VALUE/KM_BASE_DATE wenn gesetzt).
+    Liefert Liste, Gesamt, Durchschnitt und Summen pro Jahr (neues
+    Feature, Freigabe 24.12.2026)."""
+    asc = sorted((s for s in sessions if s.get("start_time")),
+                 key=lambda s: s["start_time"])
+    points: list[tuple[str, float]] = []
+    if KM_BASE_VALUE > 0 and KM_BASE_DATE:
+        try:
+            points.append((KM_BASE_DATE, float(KM_BASE_VALUE)))
+        except ValueError:
+            pass
+    for s in asc:
+        odo = s.get("start_odometer") or s.get("end_odometer")
+        if odo:
+            points.append((s["start_time"][:10], float(odo)))
+    per: list[dict] = []
+    for (_d0, o0), (d1, o1) in zip(points, points[1:]):
+        delta = o1 - o0
+        if 0 < delta < 2000:
+            per.append({"date": d1, "km": round(delta), "year": d1[:4]})
+    total = sum(p["km"] for p in per)
+    by_year: dict[str, int] = {}
+    for p in per:
+        by_year[p["year"]] = by_year.get(p["year"], 0) + p["km"]
+    return {"per": per, "total": total,
+            "avg": round(total / len(per), 1) if per else 0.0,
+            "years": sorted(by_year, reverse=True), "by_year": by_year}
+
+
+# Dev-only Mock-Modus (GUI_MOCK=1): Beispieldaten ohne laufenden Connector,
+# fuer lokale Tests/Demos. Nicht produktiv aktiv (Env fehlt = echte API).
+MOCK = os.environ.get("GUI_MOCK", "") == "1"
+_MOCK_NONCE: dict[str, str] = {}
+
+
+def mock_response(path: str, method: str, payload: dict | None) -> dict:
+    if path == "/sessions":
+        return {"sessions": MOCK_SESSIONS}
+    if path == "/vehicle":
+        return MOCK_VEHICLE
+    if path == "/command":
+        _MOCK_NONCE["nonce"] = (payload or {}).get("nonce", uuid.uuid4().hex)
+        return {"status": "queued"}
+    if path == "/command_result":
+        return {"nonce": _MOCK_NONCE.get("nonce"), "status": "ok",
+                "message": "mock"}
+    return {"error": "mock: unbekannter Pfad"}
+
+
 def api_request(path: str, method: str = "GET", payload: dict | None = None) -> dict:
     """Sendet eine Anfrage an die Connector-API.
 
     Der Connector (HA Add-on) lauscht auf Port 8091 und erwartet POST-Kommandos
     unter /command (nicht /api/command).
     """
+    if MOCK:
+        return mock_response(path, method, payload)
     url = f"{CONNECTOR_URL}{path}"
     headers = {"Content-Type": "application/json"}
     if CONNECTOR_TOKEN:
@@ -193,12 +340,21 @@ def index():
             pass
     km_years = sorted(km_years, reverse=True)
 
+    # Gesamtsummen auch im View-Context verfuegbar (Inline-Skripte im
+    # Scripts-Block brauchen sie; includes teilen ihre {% set %} nicht)
+    total_kwh = sum(s.get("kwh") or 0 for s in sessions)
+    total_cost = sum(s.get("total_cost") or 0 for s in sessions)
+    total_sessions = len(sessions)
+
     return render_template("index.html", sessions=sessions, now=datetime.now(TZ),
+                           total_kwh=total_kwh, total_cost=total_cost,
+                           total_sessions=total_sessions,
                            to_local=to_local, vehicle=vehicle, years=years,
                            dur_parts=dur_parts, version=get_version(),
                            station_logo=station_logo,
                            km_points=km_points, km_years=km_years,
-                           km_base_value=KM_BASE_VALUE, km_base_label=km_base_label)
+                           km_base_value=KM_BASE_VALUE, km_base_label=km_base_label,
+                           km_per_charge=compute_km_per_charge(sessions))
 
 
 def parse_float(value, default: float = 0.0) -> float:
@@ -358,18 +514,9 @@ STATION_LOGOS = {
 
 
 def station_logo(name: str) -> str:
-    """Favicon-URL fuer einen Ladetanbieter; leer wenn unbekannt —
-    die Karte blendet das Logo dann aus."""
-    key = (name or "").strip().lower()
-    domain = STATION_LOGOS.get(key)
-    if not domain:
-        for known, dom in STATION_LOGOS.items():
-            if known in key:
-                domain = dom
-                break
-    if not domain:
-        return ""
-    return f"https://www.google.com/s2/favicons?domain={domain}&sz=64"
+    """Kein externer Favicon-Dienst mehr (DSGVO/Supply-Chain, Phase A):
+    immer leer — die Karte zeigt stattdessen ein lokales Initialen-Badge."""
+    return ""
 
 
 @app.route("/session/<session_id>/duration", methods=["POST"])
@@ -577,5 +724,14 @@ def sync():
 
 
 if __name__ == "__main__":
+    if "--set-password" in sys.argv:
+        pw1 = getpass.getpass("Neues Passwort: ")
+        pw2 = getpass.getpass("Passwort wiederholen: ")
+        if pw1 != pw2 or len(pw1) < 6:
+            print("Abbruch: Passwort ungleich oder zu kurz (< 6 Zeichen).")
+            sys.exit(1)
+        auth_mod.set_password(pw1)
+        print(f"Passwort-Hash geschrieben: {auth_mod.AUTH_FILE}")
+        sys.exit(0)
     port = int(os.environ.get("PORT", 8091))
     app.run(host="0.0.0.0", port=port, debug=False)
