@@ -10,6 +10,7 @@
     <link href="{{ url_for('static', filename='vendor/css/bootstrap.min.css') }}?v={{ version }}" rel="stylesheet">
     <link href="{{ url_for('static', filename='vendor/css/bootstrap-icons.min.css') }}?v={{ version }}" rel="stylesheet">
     <link href="{{ url_for('static', filename='css/theme.css') }}?v={{ version }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='vendor/kennzeichen/kennzeichen.min.css') }}?v={{ version }}" rel="stylesheet">
 </head>
 <body>
     <nav class="navbar navbar-expand glass mb-4">
@@ -61,20 +62,12 @@
 
     <script src="{{ url_for('static', filename='vendor/js/bootstrap.bundle.min.js') }}?v={{ version }}"></script>
     <script src="{{ url_for('static', filename='vendor/js/chart.umd.min.js') }}?v={{ version }}"></script>
-    <script>
-        // CSRF-Token in alle POST-Formulare injizieren (hidden field)
-        (function () {
-            const token = document.querySelector('meta[name="csrf-token"]')?.content;
-            if (!token) return;
-            document.querySelectorAll('form[method="post"], form[method="POST"]').forEach((f) => {
-                if (!f.querySelector('input[name="_csrf"]')) {
-                    const i = document.createElement('input');
-                    i.type = 'hidden'; i.name = '_csrf'; i.value = token;
-                    f.appendChild(i);
-                }
-            });
-        })();
-    </script>
+    <script src="{{ url_for('static', filename='vendor/kennzeichen/kennzeichencss.min.js') }}?v={{ version }}" defer></script>
+    
     {% block scripts %}{% endblock %}
-</body>
+    <script src="{{ url_for('static', filename='js/csrf.js') }}?v={{ version }}" defer></script>`n</body>
 </html>
+
+
+
+
