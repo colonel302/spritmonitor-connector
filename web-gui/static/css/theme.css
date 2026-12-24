@@ -1,0 +1,157 @@
+        :root {
+            --glass-bg: rgba(255, 255, 255, 0.72);
+            --glass-border: rgba(255, 255, 255, 0.35);
+            --glass-shadow: 0 8px 32px rgba(31, 38, 135, 0.12);
+            --card-radius: 1.25rem;
+            --accent: #6366f1;
+            --accent-soft: #818cf8;
+        }
+        [data-bs-theme="dark"] {
+            --glass-bg: rgba(30, 41, 59, 0.72);
+            --glass-border: rgba(148, 163, 184, 0.18);
+            --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+        }
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #e0e7ff 0%, #f0f9ff 45%, #ecfeff 100%);
+            font-variant-numeric: tabular-nums;
+        }
+        [data-bs-theme="dark"] body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0c4a6e 100%);
+        }
+        /* Glass-Chrome: Navbar + Sync-Karte */
+        .glass {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px) saturate(1.4);
+            -webkit-backdrop-filter: blur(16px) saturate(1.4);
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--glass-shadow);
+        }
+        .navbar { border-radius: 0 0 var(--card-radius) var(--card-radius); }
+        .navbar-brand { font-weight: 700; letter-spacing: -0.02em; }
+        /* Opaque Daten-Panels (Regel: Charts/Tabellen bleiben deckend) */
+        .panel {
+            background: var(--bs-body-bg);
+            border: 1px solid var(--bs-border-color);
+            border-radius: var(--card-radius);
+            box-shadow: 0 2px 12px rgba(0,0,0,.06);
+        }
+        [data-bs-theme="dark"] .panel { box-shadow: 0 2px 12px rgba(0,0,0,.3); }
+        /* KPI-Karten: 4 feste Zeilen — Dropdown, Symbol, Wert, Untertitel
+           auf identischer Hoehe ueber alle Karten (Grid) */
+        .kpi-card {
+            text-align: center; padding: 1rem .75rem;
+            display: grid;
+            grid-template-rows: 36px 30px 48px 22px;
+            row-gap: 0; align-items: center; justify-items: center;
+            min-height: 150px;
+        }
+        .kpi-slot-top { width: 100%; display: flex; justify-content: center; align-items: center; height: 36px; }
+        .kpi-slot-icon { font-size: 1.4rem; opacity: .85; line-height: 1; display: flex; align-items: center; justify-content: center; height: 30px; }
+        .kpi-slot-value { font-size: 1.7rem; font-weight: 800; line-height: 1; display: flex; align-items: center; justify-content: center; height: 48px; }
+        .kpi-slot-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; opacity: .6; display: flex; align-items: center; justify-content: center; height: 22px; }
+        /* Session-Cards */
+        .session-card {
+            border-radius: var(--card-radius);
+            border: 1px solid var(--bs-border-color);
+            background: var(--bs-body-bg);
+            transition: transform .18s ease, box-shadow .18s ease;
+            height: 100%;
+        }
+        .session-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 28px rgba(99, 102, 241, .18);
+        }
+        [data-bs-theme="dark"] .session-card:hover {
+            box-shadow: 0 12px 28px rgba(0,0,0,.5);
+        }
+        .badge-pending { background: #0ea5e9; color: #fff; }      /* blau: nicht gesendet */
+        .badge-cost_set { background: #0ea5e9; color: #fff; }
+        .badge-uploaded { background: #10b981; color: #fff; }     /* gruen */
+        .badge-changed { background: #f97316; color: #fff; }      /* orange: nach Upload geaendert */
+        .badge-missing { background: #f59e0b; color: #000; }      /* gelb: fehlende Daten */
+        .badge-error { background: #ef4444; color: #fff; }        /* rot: Fehler */
+        /* Fahrzeug-Header */
+        .vehicle-header {
+            border-radius: var(--card-radius);
+            background: linear-gradient(135deg, rgba(99, 102, 241, .92) 0%, rgba(59, 130, 246, .88) 100%);
+            color: #fff;
+            box-shadow: var(--glass-shadow);
+        }
+        [data-bs-theme="dark"] .vehicle-header {
+            background: linear-gradient(135deg, rgba(67, 56, 202, .9) 0%, rgba(30, 64, 175, .88) 100%);
+        }
+        .vehicle-header-main {
+            display: flex; align-items: stretch; gap: 1.25rem; margin-bottom: 1rem;
+        }
+        /* Spalte fuer Bild + Kennzeichen (untereinander) */
+        .vehicle-image-column {
+            display: flex; flex-direction: column; align-items: center; gap: .5rem;
+            flex-shrink: 0;
+        }
+        /* Profilbild: füllt die volle Header-Höhe */
+        .vehicle-img {
+            width: auto; min-height: 100%; object-fit: cover;
+            border-radius: .9rem; background: rgba(255,255,255,.15); padding: .4rem;
+            flex-shrink: 0; align-self: stretch;
+        }
+        .vehicle-info {
+            flex: 0 0 auto; display: flex; flex-direction: column; gap: .5rem;
+            align-items: flex-start; justify-content: center;
+        }
+        .vehicle-specs-right {
+            flex: 1; display: flex; flex-direction: column; gap: .35rem; font-size: .9rem;
+            opacity: .9; text-align: left; padding-left: 1.5rem; justify-content: center;
+        }
+        /* Kennzeichen-Style: exakt wie spritmonitor.de (SVG-basiert)
+           Hoehe 26px = 22px Inhalt + 2px Border oben + 2px Border unten
+           Breite: auto (passt sich dem Inhalt an, keine weissen Pixel) */
+        .license-plate {
+            display: inline-flex; align-items: stretch;
+            border: 2px solid black; background-color: white;
+            height: 26px; width: auto;
+            overflow: hidden; line-height: 1;
+            box-sizing: border-box;
+        }
+        .license-plate svg { display: block; height: 22px; flex-shrink: 0; }
+        .theme-toggle { cursor: pointer; transition: transform .2s ease; }
+        .theme-toggle:hover { transform: scale(1.15) rotate(15deg); }
+        .empty-state { opacity: .55; }
+        footer { opacity: .5; font-size: .8rem; }
+        /* Charts: alle gleich hoch (fixe Hoehe, unabhaengig von der KPI-Reihe) */
+        .chart-panel { height: 340px; display: flex; flex-direction: column; }
+        .chart-container { position: relative; flex: 1; min-height: 0; }
+        /* KPI-Reihe: gleiche Hoehe fuer alle Karten (auch mit Dropdown) */
+        .kpi-row { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; }
+        .kpi-row .panel { flex: 1 1 180px; display: flex; flex-direction: column; justify-content: center; min-height: 120px; }
+        /* Kennzahlen-Zeile der Ladekarten: alle Werte gleich groes,
+           eng beieinander, eine Zeile; auf sehr schmalen Screens
+           leicht verkleinert, damit nichts umbricht */
+        .session-metrics { gap: 0.25rem; }
+        .session-metrics .metric-value { font-size: 1.15rem; font-weight: 700; white-space: nowrap; }
+        .session-metrics .metric-label { font-size: 0.75rem; white-space: nowrap; }
+        /* Anbieter-Zeile: gleiche Schriftgroesse wie die Kennzahlen-Werte;
+           Anbieter + Ø €/kWh linksbuendig, Platzhalter fuer gleiche Hoehe */
+        .station-row { font-size: 1.15rem; }
+        .station-row .station-wrap { min-width: 0; }
+        .station-row .station-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        /* Gesamtpreis-Zeile: zentriert, 30 % grosser als die Kennzahlen */
+        .cost-row { font-size: 1.625rem; }
+        @media (max-width: 575.98px) {
+            .session-metrics { gap: 0.125rem; }
+            .session-metrics .metric-value { font-size: 0.85rem; }
+            .station-row { font-size: 0.85rem; }
+            .cost-row { font-size: 1rem; }
+        }
+        /* Reduced transparency / Kontrast */
+        @media (prefers-contrast: more) {
+            .glass { background: var(--bs-body-bg); backdrop-filter: none; }
+        }
+
+/* --- Neu (Version A) --- */
+.plate-sep { display:inline-block; width:2px; height:22px; background:#999; flex-shrink:0; }
+.station-initials { display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px;
+  border-radius:50%; background:var(--accent-soft); color:#fff; font-size:.7rem; font-weight:700; flex-shrink:0; }
+.km-stat { text-align:center; padding:.75rem .5rem; }
+.km-stat .v { font-size:1.4rem; font-weight:800; }
+.km-stat .l { font-size:.72rem; text-transform:uppercase; letter-spacing:.08em; opacity:.6; }

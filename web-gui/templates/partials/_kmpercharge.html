@@ -1,0 +1,24 @@
+{% if km_per_charge and km_per_charge.per %}
+<div class="row g-3 mb-4">
+    <div class="col-12">
+        <div class="panel p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                <h6 class="mb-0"><i class="bi bi-route"></i> Gefahrene km pro Ladung</h6>
+                <select id="kmChargeYearFilter" class="form-select form-select-sm w-auto"
+                        onchange="updateKmChargeStats()" title="Jahr wählen">
+                    <option value="all">Gesamt</option>
+                    {% for y in km_per_charge.years %}
+                    <option value="{{ y }}">{{ y }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="row g-2 mb-2 text-center">
+                <div class="col-4 km-stat"><div class="v">{{ km_per_charge.total }}</div><div class="l">km gesamt</div></div>
+                <div class="col-4 km-stat"><div class="v">{{ km_per_charge.avg }}</div><div class="l">Ø km pro Ladung</div></div>
+                <div class="col-4 km-stat"><div class="v" id="kmChargeYearVal">–</div><div class="l" id="kmChargeYearLabel">Jahr</div></div>
+            </div>
+            <div style="height:160px;position:relative"><canvas id="kmChargeChart"></canvas></div>
+        </div>
+    </div>
+</div>
+{% endif %}

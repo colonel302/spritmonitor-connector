@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="de" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spritmonitor Connector — Ladesessions</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
+    {# Self-hosted (Version A): kein CDN mehr #}
+    <link href="{{ url_for('static', filename='vendor/css/bootstrap.min.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='vendor/css/bootstrap-icons.min.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/theme.css') }}" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar navbar-expand glass mb-4">
+        <div class="container">
+            <span class="navbar-brand mb-0 h1">
+                <i class="bi bi-lightning-charge-fill text-warning"></i>
+                Spritmonitor Connector
+            </span>
+            <div class="d-flex align-items-center gap-3">
+                {% if auth_required and auth_logged_in() %}
+                    <a class="small text-body-secondary text-decoration-none" href="{{ url_for('auth.logout') }}">Abmelden</a>
+                {% endif %}
+                <span class="text-body-secondary small d-none d-sm-inline">
+                    {{ now.strftime('%d.%m.%Y %H:%M') }}
+                </span>
+                <i class="bi bi-moon-stars-fill theme-toggle fs-5" id="themeToggle" title="Dark Mode"></i>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container pb-5">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        {% if auth_required and not auth_logged_in() and request.endpoint != 'auth.login' %}
+          <div class="alert alert-warning">Bitte anmelden.</div>
+        {% endif %}
+        {% if not auth_required %}
+          <div class="alert alert-secondary small py-1">
+            LAN-Modus (kein Passwort gesetzt) — Schutz über Netzwerk/Reverse-Proxy.
+            Aktivieren mit <code>python app.py --set-password</code>.
+          </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+
+        <footer class="text-center mt-5">
+            Spritmonitor Connector — Web-GUI v{{ version }}
+        </footer>
+    </div>
+
+    <script src="{{ url_for('static', filename='vendor/js/bootstrap.bundle.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='vendor/js/chart.umd.min.js') }}"></script>
+    <script>
+        // CSRF-Token in alle POST-Formulare injizieren (hidden field)
+        (function () {
+            const token = document.querySelector('meta[name="csrf-token"]')?.content;
+            if (!token) return;
+            document.querySelectorAll('form[method="post"], form[method="POST"]').forEach((f) => {
+                if (!f.querySelector('input[name="_csrf"]')) {
+                    const i = document.createElement('input');
+                    i.type = 'hidden'; i.name = '_csrf'; i.value = token;
+                    f.appendChild(i);
+                }
+            });
+        })();
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
