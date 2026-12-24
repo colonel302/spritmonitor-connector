@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de" data-bs-theme="light">
+<html lang="de" data-bs-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -46,17 +46,15 @@
         {% if auth_required and not auth_logged_in() and request.endpoint != 'auth.login' %}
           <div class="alert alert-warning">Bitte anmelden.</div>
         {% endif %}
-        {% if not auth_required %}
-          <div class="alert alert-secondary small py-1">
-            LAN-Modus (kein Passwort gesetzt) — Schutz über Netzwerk/Reverse-Proxy.
-            Aktivieren mit <code>python app.py --set-password</code>.
-          </div>
-        {% endif %}
-
         {% block content %}{% endblock %}
 
         <footer class="text-center mt-5">
             Spritmonitor Connector — Web-GUI v{{ version }}
+            {% if not auth_required %}
+              {# Einmalige Erstinstallations-Entscheidung: dezenter Hinweis, kein Banner #}
+              <div class="mt-1">Hinweis: LAN-Modus ohne Passwortschutz — aktivierbar mit
+                <code>python app.py --set-password</code>.</div>
+            {% endif %}
         </footer>
     </div>
 

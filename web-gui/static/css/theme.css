@@ -1,5 +1,5 @@
         :root {
-            --glass-bg: rgba(255, 255, 255, 0.72);
+            --glass-bg: rgba(255, 255, 255, 0.55);
             --glass-border: rgba(255, 255, 255, 0.35);
             --glass-shadow: 0 8px 32px rgba(31, 38, 135, 0.12);
             --card-radius: 1.25rem;
@@ -7,7 +7,7 @@
             --accent-soft: #818cf8;
         }
         [data-bs-theme="dark"] {
-            --glass-bg: rgba(30, 41, 59, 0.72);
+            --glass-bg: rgba(30, 41, 59, 0.55);
             --glass-border: rgba(148, 163, 184, 0.18);
             --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
         }
@@ -29,14 +29,16 @@
         }
         .navbar { border-radius: 0 0 var(--card-radius) var(--card-radius); }
         .navbar-brand { font-weight: 700; letter-spacing: -0.02em; }
-        /* Opaque Daten-Panels (Regel: Charts/Tabellen bleiben deckend) */
+        /* Glas-Panels (Auftrag 24.12.: mehr Glas-Effekt; Charts/Tabellen
+           bleiben durch den hellen/transluzenten Hintergrund gut lesbar) */
         .panel {
-            background: var(--bs-body-bg);
-            border: 1px solid var(--bs-border-color);
+            background: var(--glass-bg);
+            -webkit-backdrop-filter: blur(18px) saturate(1.5);
+            backdrop-filter: blur(18px) saturate(1.5);
+            border: 1px solid var(--glass-border);
             border-radius: var(--card-radius);
-            box-shadow: 0 2px 12px rgba(0,0,0,.06);
+            box-shadow: var(--glass-shadow);
         }
-        [data-bs-theme="dark"] .panel { box-shadow: 0 2px 12px rgba(0,0,0,.3); }
         /* KPI-Karten: 4 feste Zeilen — Dropdown, Symbol, Wert, Untertitel
            auf identischer Hoehe ueber alle Karten (Grid) */
         .kpi-card {
@@ -50,11 +52,14 @@
         .kpi-slot-icon { font-size: 1.4rem; opacity: .85; line-height: 1; display: flex; align-items: center; justify-content: center; height: 30px; }
         .kpi-slot-value { font-size: 1.7rem; font-weight: 800; line-height: 1; display: flex; align-items: center; justify-content: center; height: 48px; }
         .kpi-slot-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; opacity: .6; display: flex; align-items: center; justify-content: center; height: 22px; }
-        /* Session-Cards */
+        /* Session-Cards (Glas) */
         .session-card {
             border-radius: var(--card-radius);
-            border: 1px solid var(--bs-border-color);
-            background: var(--bs-body-bg);
+            border: 1px solid var(--glass-border);
+            background: var(--glass-bg);
+            -webkit-backdrop-filter: blur(14px) saturate(1.4);
+            backdrop-filter: blur(14px) saturate(1.4);
+            box-shadow: var(--glass-shadow);
             transition: transform .18s ease, box-shadow .18s ease;
             height: 100%;
         }
@@ -178,6 +183,10 @@
 .kennzeichen .kennzeichen__seal--inspection { width: 7px; height: 7px; }
 .kennzeichen .kennzeichen__seal--registration { width: 8px; height: 8px; }
 
-/* Link im Fahrzeug-Header (blauer Hintergrund) muss lesbar sein */
-.vehicle-header a { color: #fff; opacity: .9; }
-.vehicle-header a:hover { color: #fff; opacity: 1; text-decoration: underline; }
+/* Link im Fahrzeug-Header (blauer Hintergrund) muss immer lesbar sein
+   (bestimmtheitsstark, damit kein Theme/Bootstrap zurueckfaellt) */
+.vehicle-header a,
+.vehicle-header a:link,
+.vehicle-header a:visited { color: #fff !important; opacity: .92; }
+.vehicle-header a:hover,
+.vehicle-header a:focus { color: #fff !important; opacity: 1; text-decoration: underline; }
