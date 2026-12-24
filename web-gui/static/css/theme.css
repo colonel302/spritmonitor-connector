@@ -17,7 +17,31 @@
             font-variant-numeric: tabular-nums;
         }
         [data-bs-theme="dark"] body {
-            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0c4a6e 100%);
+            background: linear-gradient(135deg, #05070f 0%, #0a0f26 50%, #06131d 100%);
+            position: relative;
+        }
+        /* Neon-Aurora (Auftrag 24.12.): vier farbige Glow-Blobs
+           (blau, lila, rosa, gruen) hinter dem Inhalt, langsam driftend */
+        [data-bs-theme="dark"] body::before {
+            content: "";
+            position: fixed;
+            inset: -22%;
+            background:
+                radial-gradient(38% 34% at 18% 22%, rgba(59, 130, 246, .46), transparent 70%),
+                radial-gradient(30% 28% at 78% 16%, rgba(168, 85, 247, .40), transparent 70%),
+                radial-gradient(34% 30% at 84% 78%, rgba(236, 72, 153, .32), transparent 70%),
+                radial-gradient(36% 32% at 20% 82%, rgba(16, 185, 129, .30), transparent 70%);
+            filter: blur(60px);
+            z-index: -1;
+            pointer-events: none;
+            animation: aurora-drift 22s ease-in-out infinite alternate;
+        }
+        @keyframes aurora-drift {
+            from { transform: translate3d(-3%, -2%, 0) scale(1); }
+            to   { transform: translate3d(3%, 3%, 0) scale(1.08); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            [data-bs-theme="dark"] body::before { animation: none; }
         }
         /* Glass-Chrome: Navbar + Sync-Karte */
         .glass {
