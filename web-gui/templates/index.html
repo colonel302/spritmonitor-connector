@@ -1,29 +1,12 @@
 {% extends "base.html" %}
+{% block title %}Übersicht{% endblock %}
 {% block content %}
 {% include "partials/_vehicle.html" %}
 {% include "partials/_kpi.html" %}
 {% include "partials/_charts.html" %}
 {% include "partials/_kmpercharge.html" %}
-{% include "partials/_sync.html" %}
-{% include "partials/_sessions.html" %}
 {% endblock %}
 {% block scripts %}
-    <!-- Anbieter-Vorschlaege fuer alle stationname-Eingabefelder -->
-    <datalist id="stationSuggestions">
-        {% set known_stations = ['Home', 'EnBW', 'Mercedes', 'Aldi Nord', 'Kaufland', 'Lidl', 'Electra', 'Freshmile', 'Allego', 'Ionity', 'Fastned', 'Tesla', 'Aral pulse', 'Shell', 'Esso', 'TotalEnergies', 'ATU', 'Eneo', 'EWE'] %}
-        {% set used_stations = sessions|map(attribute='stationname')|select|list %}
-        {% for name in (known_stations + used_stations)|unique %}
-        <option value="{{ name }}"></option>
-        {% endfor %}
-    </datalist>
-    <script src="{{ url_for('app_a_js') }}" defer></script>
-    
-    
-    
-    
-    
-
-    
+    <script src="{{ url_for('app_common_js') }}" defer></script>
+    <script src="{{ url_for('app_index_js') }}" defer></script>
 {% endblock %}
-
-

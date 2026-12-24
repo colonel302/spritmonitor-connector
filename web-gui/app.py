@@ -276,15 +276,27 @@ def api_request(path: str, method: str = "GET", payload: dict | None = None) -> 
         return {"error": str(err)}
 
 
-@app.route("/js/app-a.js")
-def app_a_js():
-    """app-a.js enthaelt Jinja-Platzhalter (Serverdaten-Injektion) und wird
-    deshalb als Template gerendert statt als statische Datei ausgeliefert
+def _serve_js(template_name: str):
+    """JS-Templates enthalten Jinja-Platzhalter (Serverdaten-Injektion) und
+    werden deshalb gerendert statt als statische Dateien ausgeliefert
     (CSP: script-src 'self' ohne unsafe-inline)."""
-    resp = make_response(render_template("js/app-a.js", **_index_context()))
+    resp = make_response(render_template(template_name, **_index_context()))
     resp.headers["Content-Type"] = "application/javascript; charset=utf-8"
     resp.headers["Cache-Control"] = "public, max-age=86400"
     return resp
+
+
+@app.route("/js/app-common.js")
+def app_common_js():
+    """Gemeinsame Skripte fuer Uebersicht UND Ladesessions-Seite
+    (Theme, Pagination, Ajax-Save, Wiring) — alle Elemente optional."""
+    return _serve_js("js/app-common.js")
+
+
+@app.route("/js/app-index.js")
+def app_index_js():
+    """Uebersicht-spezifische Skripte (Charts, Top-5, km-Auswertung)."""
+    return _serve_js("js/app-index.js")
 
 
 def _index_context():
@@ -374,8 +386,14 @@ def _index_context():
 
 @app.route("/")
 def index():
-    """Listet alle Sessions + Fahrzeugdaten."""
+    """Uebersicht: Fahrzeug, Kennzahlen, Charts, km-Auswertung."""
     return render_template("index.html", **_index_context())
+
+
+@app.route("/sessions")
+def sessions_page():
+    """Separate Seite fuer Ladesessions + Upload/Sync (Auftrag 24.12.)."""
+    return render_template("sessions_page.html", **_index_context())
 
 
 def parse_float(value, default: float = 0.0) -> float:
@@ -534,10 +552,28 @@ STATION_LOGOS = {
 }
 
 
+STATION_LOGO_DIR = "station-logos"
+
+
 def station_logo(name: str) -> str:
-    """Kein externer Favicon-Dienst mehr (DSGVO/Supply-Chain, Phase A):
-    immer leer — die Karte zeigt stattdessen ein lokales Initialen-Badge."""
-    return ""
+    """Original-Anbieter-Icons, self-hosted (static/vendor/station-logos,
+    einmalig lokal abgelegt — kein Google-Favicon-Service mehr, DSGVO/
+    Supply-Chain wie Phase C). Unbekannte Anbieter oder fehlende Datei
+    liefern "" — die Karte zeigt dann das lokale Initialen-Badge."""
+    key = (name or "").strip().lower()
+    domain = STATION_LOGOS.get(key)
+    if not domain:
+        for known, dom in STATION_LOGOS.items():
+            if known in key:
+                domain = dom
+                break
+    if not domain:
+        return ""
+    path = os.path.join(os.path.dirname(__file__), "static", "vendor",
+                        STATION_LOGO_DIR, f"{domain}.png")
+    if not os.path.exists(path):
+        return ""
+    return url_for("static", filename=f"vendor/{STATION_LOGO_DIR}/{domain}.png")
 
 
 @app.route("/session/<session_id>/duration", methods=["POST"])
