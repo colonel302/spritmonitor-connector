@@ -25,7 +25,15 @@ from flask import (Blueprint, flash, redirect, render_template, request,
                    session, url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
 
-AUTH_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".auth.json")
+def _state_dir() -> str:
+    """State-Verzeichnis fuer .auth.json/.secret_key: DATA_DIR-Env
+    (Docker-Volume ueberlebt Container-Rebuilds), sonst modulnah."""
+    env = os.environ.get("DATA_DIR", "").strip()
+    return env or os.path.dirname(os.path.abspath(__file__))
+
+
+os.makedirs(_state_dir(), exist_ok=True)
+AUTH_FILE = os.path.join(_state_dir(), ".auth.json")
 
 # Login-Rate-Limit: IP -> [Versuche-Zeitstempel]
 _LOGIN_ATTEMPTS: dict[str, list[float]] = {}

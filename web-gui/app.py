@@ -33,7 +33,9 @@ def _load_secret_key() -> str:
     env = os.environ.get("SECRET_KEY", "")
     if env:
         return env
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".secret_key")
+    data_dir = os.environ.get("DATA_DIR", "").strip() or os.path.dirname(os.path.abspath(__file__))
+    os.makedirs(data_dir, exist_ok=True)
+    path = os.path.join(data_dir, ".secret_key")
     try:
         with open(path, encoding="utf-8") as fh:
             stored = fh.read().strip()
