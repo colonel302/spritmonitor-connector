@@ -1192,10 +1192,16 @@ class ConnectorAPI(BaseHTTPRequestHandler):
             self._send_json(401, {"error": "unauthorized"})
             return
         length = int(self.headers.get("Content-Length", 0))
+        if length > 65536:  # Haertung (Phase C/D): Kommandos sind klein
+            self._send_json(413, {"error": "payload too large"})
+            return
         try:
             payload = json.loads(self.rfile.read(length).decode()) if length else {}
         except json.JSONDecodeError:
             self._send_json(400, {"error": "invalid JSON"})
+            return
+        if not isinstance(payload, dict) or not payload.get("action"):
+            self._send_json(400, {"error": "payload muss ein JSON-Objekt mit action sein"})
             return
 
         # Kommando in die Queue legen — der Hauptloop verarbeitet es.
@@ -1245,17 +1251,23 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
     action = cmd.get("action")
     if action == "set_cost":
         session_id = cmd.get("session_id")
-        cost = float(cmd.get("cost", 0))
-        note = str(cmd.get("note", ""))
-        for s in state.get("sessions", []):
-            if s.get("id") == session_id:
-                s["total_cost"] = cost
-                s["note"] = note
-                # War der Eintrag schon auf Spritmonitor, gilt er jetzt
-                # als "changed" — er weicht dann von Spritmonitor ab.
-                s["status"] = "changed" if s.get("status") == "uploaded" else "cost_set"
-                break
-        save_state(state)
+        try:
+            cost = float(str(cmd.get("cost", 0)).replace(",", "."))
+        except ValueError:
+            cost = -1.0
+        note = str(cmd.get("note", ""))[:500]
+        if cost < 0:
+            result = {"status": "error", "message": "ungueltiger cost-Wert"}
+        else:
+            for s in state.get("sessions", []):
+                if s.get("id") == session_id:
+                    s["total_cost"] = cost
+                    s["note"] = note
+                    # War der Eintrag schon auf Spritmonitor, gilt er jetzt
+                    # als "changed" — er weicht dann von Spritmonitor ab.
+                    s["status"] = "changed" if s.get("status") == "uploaded" else "cost_set"
+                    break
+            save_state(state)
     elif action == "delete_session":
         session_id = cmd.get("session_id")
         state["sessions"] = [s for s in state.get("sessions", []) if s.get("id") != session_id]
@@ -1266,20 +1278,26 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
         # odo_manual = True: Wert uebersteuert die Sensor-Werte auch
         # bei einem spaeteren Backfill/Re-Scan.
         session_id = cmd.get("session_id")
-        odo = float(cmd.get("odometer", 0) or 0)
+        try:
+            odo = float(str(cmd.get("odometer", 0) or 0).replace(",", "."))
+        except ValueError:
+            odo = -1.0
         manual = bool(cmd.get("odo_manual", False))
-        for s in state.get("sessions", []):
-            if s.get("id") == session_id:
-                s["start_odometer"] = odo
-                s["end_odometer"] = odo
-                s["odo_manual"] = manual and odo > 0
-                # Kein "changed"-Status: der km-Stand wird nur lokal
-                # gefuehrt (Chart) und ist kein editierbares Feld auf
-                # Spritmonitor — eine Korrektur dort passiert manuell.
-                save_state(state)
-                break
+        if odo < 0:
+            result = {"status": "error", "message": "ungueltiger km-Stand"}
         else:
-            result = {"status": "error", "message": f"Session {session_id} nicht gefunden"}
+            for s in state.get("sessions", []):
+                if s.get("id") == session_id:
+                    s["start_odometer"] = odo
+                    s["end_odometer"] = odo
+                    s["odo_manual"] = manual and odo > 0
+                    # Kein "changed"-Status: der km-Stand wird nur lokal
+                    # gefuehrt (Chart) und ist kein editierbares Feld auf
+                    # Spritmonitor — eine Korrektur dort passiert manuell.
+                    save_state(state)
+                    break
+            else:
+                result = {"status": "error", "message": f"Session {session_id} nicht gefunden"}
     elif action == "set_charge_type":
         # Ladetyp manuell setzen (ac/dc) — ueberschreibt die automatische
         # Ableitung und wird beim naechsten Import nicht mehr ueberschrieben.
