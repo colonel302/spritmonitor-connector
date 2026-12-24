@@ -100,15 +100,25 @@
         .badge-changed { background: #f97316; color: #fff; }      /* orange: nach Upload geaendert */
         .badge-missing { background: #f59e0b; color: #000; }      /* gelb: fehlende Daten */
         .badge-error { background: #ef4444; color: #fff; }        /* rot: Fehler */
-        /* Fahrzeug-Header */
+        /* Fahrzeug-Header: Neon-Glas (Auftrag 24.12.) — passt zum
+           Aurora-Dark-Theme, bleibt in beiden Themes kontraststark */
         .vehicle-header {
             border-radius: var(--card-radius);
-            background: linear-gradient(135deg, rgba(99, 102, 241, .92) 0%, rgba(59, 130, 246, .88) 100%);
+            background:
+                linear-gradient(135deg,
+                    rgba(59, 130, 246, .22) 0%,
+                    rgba(99, 102, 241, .16) 40%,
+                    rgba(168, 85, 247, .14) 72%,
+                    rgba(236, 72, 153, .12) 100%),
+                rgba(7, 11, 26, .55);
+            -webkit-backdrop-filter: blur(18px) saturate(1.5);
+            backdrop-filter: blur(18px) saturate(1.5);
+            border: 1px solid rgba(129, 140, 248, .35);
             color: #fff;
-            box-shadow: var(--glass-shadow);
-        }
-        [data-bs-theme="dark"] .vehicle-header {
-            background: linear-gradient(135deg, rgba(67, 56, 202, .9) 0%, rgba(30, 64, 175, .88) 100%);
+            box-shadow:
+                0 10px 40px rgba(2, 6, 23, .45),
+                0 0 55px rgba(99, 102, 241, .16),
+                0 0 90px rgba(236, 72, 153, .08);
         }
         .vehicle-header-main {
             display: flex; align-items: stretch; gap: 1.25rem; margin-bottom: 1rem;
@@ -290,6 +300,54 @@
 .btn { transition: transform .12s ease, box-shadow .12s ease, background-color .12s ease; }
 .btn:hover { transform: translateY(-1px); }
 .btn:active { transform: translateY(0); }
+
+/* Neon-Simmer beim Hover (Auftrag 24.12.): Light-Sweep ueber der
+   Card + farbiger Neon-Glow, passend zum Aurora-Theme */
+.session-card, .kpi-card { position: relative; overflow: hidden; }
+.session-card::after, .kpi-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(120deg,
+        transparent 32%,
+        rgba(255, 255, 255, .07) 44%,
+        rgba(168, 85, 247, .14) 50%,
+        rgba(59, 130, 246, .10) 56%,
+        transparent 70%);
+    transform: translateX(-130%);
+    transition: transform .65s ease;
+    pointer-events: none;
+}
+.session-card:hover::after, .kpi-card:hover::after { transform: translateX(130%); }
+.session-card:hover {
+    box-shadow:
+        0 12px 30px rgba(2, 6, 23, .45),
+        0 0 22px rgba(99, 102, 241, .30),
+        0 0 46px rgba(236, 72, 153, .14);
+}
+[data-bs-theme="light"] .session-card:hover,
+[data-bs-theme="light"] .kpi-card:hover {
+    box-shadow:
+        0 12px 28px rgba(99, 102, 241, .18),
+        0 0 18px rgba(168, 85, 247, .12);
+}
+.kpi-card:hover {
+    box-shadow:
+        0 10px 26px rgba(2, 6, 23, .35),
+        0 0 18px rgba(59, 130, 246, .22);
+}
+[data-bs-theme="light"] .kpi-card:hover {
+    box-shadow: 0 10px 24px rgba(99, 102, 241, .16), 0 0 14px rgba(14, 165, 233, .12);
+}
+.btn-primary:hover, .btn-success:hover {
+    box-shadow: 0 0 16px rgba(59, 130, 246, .45), 0 4px 14px rgba(2, 6, 23, .3);
+}
+.btn-outline-secondary:hover {
+    box-shadow: 0 0 12px rgba(148, 163, 184, .35);
+}
+@media (prefers-reduced-motion: reduce) {
+    .session-card::after, .kpi-card::after { transition: none; }
+}
 .btn:focus-visible, .form-control:focus-visible, .form-select:focus-visible,
 a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
     outline: 2px solid var(--accent-soft);
