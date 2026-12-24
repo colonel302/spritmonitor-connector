@@ -289,13 +289,43 @@
         {% for s in sessions %}
         {% if s.charge_type in ('ac', 'dc') %}typeCounts["{{ s.charge_type }}"] += 1;{% endif %}
         {% endfor %}
+
+        // Neon-Tiefe fuer Donut-Arcs (Auftrag 24.12.): weicher Schatten
+        // fuer Kontur/Trennung zum Hintergrund
+        const donutShadowPlugin = {
+            id: 'donutShadow',
+            beforeDatasetDraw(chart) {
+                const dark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+                chart.ctx.save();
+                chart.ctx.shadowBlur = dark ? 16 : 10;
+                chart.ctx.shadowColor = dark ? 'rgba(0, 0, 0, .55)' : 'rgba(0, 0, 0, .18)';
+            },
+            afterDatasetDraw(chart) { chart.ctx.restore(); }
+        };
+        Chart.register(donutShadowPlugin);
+
+        // Radiale Verlaeufe pro Arc (heller Kern -> Neon-Rand)
+        function donutGradient(ctx) {
+            const ch = ctx.chart;
+            const inner = ctx.dataIndex === 0 ? 'rgba(200, 255, 228, 1)' : 'rgba(255, 220, 160, 1)';
+            const outer = ctx.dataIndex === 0 ? 'rgba(0, 255, 157, .95)' : 'rgba(255, 149, 0, 1)';
+            if (!ch.chartArea) return inner;
+            const a = ch.chartArea;
+            const cx = (a.left + a.right) / 2, cy = (a.top + a.bottom) / 2;
+            const r = Math.min(a.right - a.left, a.bottom - a.top) / 2;
+            const g = ch.ctx.createRadialGradient(cx, cy, r * 0.30, cx, cy, r * 1.05);
+            g.addColorStop(0, inner);
+            g.addColorStop(1, outer);
+            return g;
+        }
+
         window.typeChart = new Chart(document.getElementById('typeChart'), {
             type: 'doughnut',
             data: {
                 labels: ['AC', 'DC'],
                 datasets: [{
                     data: [typeCounts.ac, typeCounts.dc],
-                    backgroundColor: ['rgba(0, 255, 157, .92)', 'rgba(255, 149, 0, .95)'],
+                    backgroundColor: donutGradient,
                     borderWidth: 2,
                     borderColor: 'transparent',
                     borderRadius: 8,
