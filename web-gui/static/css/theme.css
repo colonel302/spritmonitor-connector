@@ -158,3 +158,22 @@
     .vehicle-header .d-flex { flex-wrap: wrap; }
 }
 
+
+
+/* Kennzeichen-Maße wie im Bestand (Hoehe 26px, Inhalt ~22px, EU-Band 10px,
+   Border 2px) - Override der Bibliotheks-Vorgaben */
+.kennzeichen.kennzeichen {
+    --kennzeichen-height: 26px;
+    --kennzeichen-band-width: 10px;
+    --kennzeichen-border-width: 2px;
+    --kennzeichen-radius: 2px;
+    --kennzeichen-content-gap: 4px;
+    --kennzeichen-font-size: 20px;
+    --kennzeichen-shadow: none;
+}
+.kennzeichen .kennzeichen__content { padding: 0 6px; }
+.kennzeichen .kennzeichen__country { font-size: 6px; }
+.kennzeichen .kennzeichen__stars { top: 3px; width: 8px; height: 8px; }
+.kennzeichen .kennzeichen__star { font-size: 3px; }
+.kennzeichen .kennzeichen__seal--inspection { width: 7px; height: 7px; }
+.kennzeichen .kennzeichen__seal--registration { width: 8px; height: 8px; }
