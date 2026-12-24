@@ -268,7 +268,11 @@
                 datasets: [{
                     data: Object.values(statusCounts),
                     backgroundColor: chartStatusKeys.map(k => statusColors[k] || '#6b7280'),
-                    borderWidth: 0
+                    borderWidth: 2,
+                    borderColor: 'transparent',
+                    borderRadius: 8,
+                    spacing: 3,
+                    hoverOffset: 8
                 }]
             },
             options: {
@@ -291,8 +295,12 @@
                 labels: ['AC', 'DC'],
                 datasets: [{
                     data: [typeCounts.ac, typeCounts.dc],
-                    backgroundColor: ['rgba(16, 185, 129, .85)', 'rgba(249, 115, 22, .85)'],
-                    borderWidth: 0
+                    backgroundColor: ['rgba(0, 255, 157, .92)', 'rgba(255, 149, 0, .95)'],
+                    borderWidth: 2,
+                    borderColor: 'transparent',
+                    borderRadius: 8,
+                    spacing: 3,
+                    hoverOffset: 8
                 }]
             },
             options: {

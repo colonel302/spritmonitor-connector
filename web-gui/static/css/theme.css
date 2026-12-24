@@ -120,7 +120,29 @@
                 0 0 55px rgba(99, 102, 241, .16),
                 0 0 90px rgba(236, 72, 153, .08);
         }
-        .vehicle-header-main {
+        /* Hell-Theme: heller Neon-Glas-Header (zu dunkel im Hell-Design,
+   Auftrag 24.12.) — Text/Links dunkel, dezenter Indigo-Glow */
+[data-bs-theme="light"] .vehicle-header {
+    background:
+        linear-gradient(135deg,
+            rgba(99, 102, 241, .16) 0%,
+            rgba(14, 165, 233, .10) 55%,
+            rgba(236, 72, 153, .08) 100%),
+        rgba(255, 255, 255, .62);
+    border: 1px solid rgba(99, 102, 241, .28);
+    color: #1e293b;
+    box-shadow:
+        0 10px 30px rgba(99, 102, 241, .14),
+        0 0 24px rgba(168, 85, 247, .10);
+}
+[data-bs-theme="light"] .vehicle-header a,
+[data-bs-theme="light"] .vehicle-header a:link,
+[data-bs-theme="light"] .vehicle-header a:visited { color: #4338ca !important; opacity: 1; }
+[data-bs-theme="light"] .vehicle-header a:hover,
+[data-bs-theme="light"] .vehicle-header a:focus { color: #6d28d9 !important; opacity: 1; text-decoration: underline; }
+[data-bs-theme="light"] .vehicle-header .spec-label { opacity: .68; }
+
+.vehicle-header-main {
             display: flex; align-items: stretch; gap: 1.25rem; margin-bottom: 1rem;
         }
         /* Spalte fuer Bild + Kennzeichen (untereinander) */
@@ -364,4 +386,23 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
     .navbar-nav { order: 3; width: 100%; margin: 0 !important; }
     .navbar .d-flex.align-items-center { margin-left: auto !important; }
     .navbar .nav-link { padding: .3rem .6rem; font-size: .92rem; }
+}
+
+/* Neon-Badges fuer AC/DC (Auftrag 24.12.): gruen/orange glowend */
+.type-badge { font-weight: 700; letter-spacing: .04em; }
+[data-bs-theme="dark"] .type-badge.text-bg-success {
+    background: #00ff9d; color: #04120c;
+    box-shadow: 0 0 12px rgba(0, 255, 157, .45);
+}
+[data-bs-theme="dark"] .type-badge.text-bg-warning {
+    background: #ff9500; color: #140a00;
+    box-shadow: 0 0 12px rgba(255, 149, 0, .45);
+}
+[data-bs-theme="light"] .type-badge.text-bg-success {
+    background: #00c977; color: #fff;
+    box-shadow: 0 0 10px rgba(0, 201, 119, .35);
+}
+[data-bs-theme="light"] .type-badge.text-bg-warning {
+    background: #f97316; color: #fff;
+    box-shadow: 0 0 10px rgba(249, 115, 22, .35);
 }
