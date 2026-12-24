@@ -34,10 +34,27 @@
                     {% else %}
                       <div class="opacity-75 small mb-2">Spritmonitor-Fahrzeug</div>
                     {% endif %}
-                    <!-- Getriebe + Leistung -->
+                    <!-- Fahrzeugdaten aus Spritmonitor (getconfig.json);
+                         nur vorhandene Felder werden angezeigt -->
                     <div class="d-flex gap-4 flex-wrap">
-                        {% if cfg.get('transmission') %}<div><span class="opacity-75">Getriebe:</span> {{ cfg.transmission }}</div>{% endif %}
-                        {% if cfg.get('power') %}<div><span class="opacity-75">Leistung:</span> {{ cfg.power }} kW</div>{% endif %}
+                        {% for item in [
+                            {'label': 'Kraftstoff', 'keys': ['fuel', 'kraftstoff', 'energy_type', 'energytype'], 'unit': ''},
+                            {'label': 'Leistung', 'keys': ['power'], 'unit': ' kW'},
+                            {'label': 'Getriebe', 'keys': ['transmission', 'gearbox'], 'unit': ''},
+                            {'label': 'Baujahr', 'keys': ['year', 'year_of_manufacture', 'manufacture_year'], 'unit': ''},
+                            {'label': 'Erstzulassung', 'keys': ['first_registration', 'first_traffic', 'registration_date'], 'unit': ''},
+                            {'label': 'Hubraum', 'keys': ['displacement', 'hubraum', 'cubic_capacity'], 'unit': ' cm³'},
+                            {'label': 'Verbrauch', 'keys': ['consumption', 'energy_consumption', 'stromverbrauch'], 'unit': ''},
+                            {'label': 'Leergewicht', 'keys': ['weight', 'curb_weight', 'leergewicht'], 'unit': ' kg'},
+                        ] %}
+                            {% set ns = namespace(val=none) %}
+                            {% for k in item['keys'] %}
+                                {% if ns.val is none and cfg.get(k) not in (none, '', 0) %}{% set ns.val = cfg.get(k) %}{% endif %}
+                            {% endfor %}
+                            {% if ns.val is not none %}
+                            <div><span class="opacity-75">{{ item.label }}:</span> {{ ns.val }}{{ item.unit }}</div>
+                            {% endif %}
+                        {% endfor %}
                     </div>
                 </div>
             </div>

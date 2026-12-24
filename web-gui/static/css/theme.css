@@ -177,3 +177,7 @@
 .kennzeichen .kennzeichen__star { font-size: 3px; }
 .kennzeichen .kennzeichen__seal--inspection { width: 7px; height: 7px; }
 .kennzeichen .kennzeichen__seal--registration { width: 8px; height: 8px; }
+
+/* Link im Fahrzeug-Header (blauer Hintergrund) muss lesbar sein */
+.vehicle-header a { color: #fff; opacity: .9; }
+.vehicle-header a:hover { color: #fff; opacity: 1; text-decoration: underline; }

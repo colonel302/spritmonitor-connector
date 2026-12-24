@@ -20,7 +20,7 @@ import urllib.request
 import urllib.error
 from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
-from flask import Flask, render_template, request, redirect, url_for, flash, jsonify
+from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, make_response
 
 import auth as auth_mod
 
@@ -195,7 +195,9 @@ def _build_mock_sessions() -> list[dict]:
 MOCK_SESSIONS = _build_mock_sessions()
 MOCK_VEHICLE = {"id": 1777912, "name": "SM CK 100E", "make": "Mercedes-Benz",
                 "model": "CLA-Klasse (Mock)", "image_url": "",
-                "config": {"transmission": 2, "power": 354}}
+                "config": {"transmission": 2, "power": 354,
+                           "fuel": "Elektro", "year": 2024,
+                           "displacement": 0, "consumption": 16.5}}
 
 
 def compute_km_per_charge(sessions: list[dict]) -> dict:
@@ -274,9 +276,19 @@ def api_request(path: str, method: str = "GET", payload: dict | None = None) -> 
         return {"error": str(err)}
 
 
-@app.route("/")
-def index():
-    """Listet alle Sessions + Fahrzeugdaten."""
+@app.route("/js/app-a.js")
+def app_a_js():
+    """app-a.js enthaelt Jinja-Platzhalter (Serverdaten-Injektion) und wird
+    deshalb als Template gerendert statt als statische Datei ausgeliefert
+    (CSP: script-src 'self' ohne unsafe-inline)."""
+    resp = make_response(render_template("js/app-a.js", **_index_context()))
+    resp.headers["Content-Type"] = "application/javascript; charset=utf-8"
+    resp.headers["Cache-Control"] = "public, max-age=86400"
+    return resp
+
+
+def _index_context():
+    """Kontextdaten fuer die Uebersicht (HTML und gerendertes app-a.js)."""
     result = api_request("/sessions")
     if "error" in result:
         flash(f"Fehler beim Laden der Sessions: {result['error']}", "error")
@@ -348,15 +360,22 @@ def index():
     total_cost = sum(s.get("total_cost") or 0 for s in sessions)
     total_sessions = len(sessions)
 
-    return render_template("index.html", sessions=sessions, now=datetime.now(TZ),
-                           total_kwh=total_kwh, total_cost=total_cost,
-                           total_sessions=total_sessions,
-                           to_local=to_local, vehicle=vehicle, years=years,
-                           dur_parts=dur_parts, version=get_version(),
-                           station_logo=station_logo,
-                           km_points=km_points, km_years=km_years,
-                           km_base_value=KM_BASE_VALUE, km_base_label=km_base_label,
-                           km_per_charge=compute_km_per_charge(sessions))
+    return dict(
+        sessions=sessions, now=datetime.now(TZ),
+        total_kwh=total_kwh, total_cost=total_cost,
+        total_sessions=total_sessions,
+        to_local=to_local, vehicle=vehicle, years=years,
+        dur_parts=dur_parts, version=get_version(),
+        station_logo=station_logo,
+        km_points=km_points, km_years=km_years,
+        km_base_value=KM_BASE_VALUE, km_base_label=km_base_label,
+        km_per_charge=compute_km_per_charge(sessions))
+
+
+@app.route("/")
+def index():
+    """Listet alle Sessions + Fahrzeugdaten."""
+    return render_template("index.html", **_index_context())
 
 
 def parse_float(value, default: float = 0.0) -> float:
