@@ -193,7 +193,7 @@ def _build_mock_sessions() -> list[dict]:
 
 
 MOCK_SESSIONS = _build_mock_sessions()
-MOCK_VEHICLE = {"id": 1777912, "name": "SM CK 100E", "make": "Mercedes-Benz",
+MOCK_VEHICLE = {"id": 1777912, "name": "EN-BW 33E", "make": "Mercedes-Benz",
                 "model": "CLA-Klasse (Mock)", "image_url": "",
                 "config": {"transmission": 2, "power": 354,
                            "fuel": "Elektro", "year": 2024,
