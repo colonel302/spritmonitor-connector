@@ -6,7 +6,7 @@ description: >-
   historischer Sessions fuer einen frei waehlbaren Zeitraum.
 url: "https://github.com/colonel302/spritmonitor-connector"
 slug: spritmonitor-connector
-version: "26.12.6-alpha"
+version: "26.12.7-alpha"
 stage: experimental
 docker: python:3.12-alpine
 arch:

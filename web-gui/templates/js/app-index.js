@@ -118,42 +118,17 @@
             if (Array.isArray(b)) b = b[ctx ? ctx.dataIndex : 0];
             return PAL[b] ? b : 'purple';
         }
-        // Balken: vertikaler Verlauf hell -> basis -> dunkel
+        // Balken: flache Paletten-Farbe (keine Verlaeufe/Schattenkanten)
         function barGradient(ctx) {
-            const pal = PAL[baseOf(ctx.dataset, ctx)];
-            const ch = ctx.chart, a = ch.chartArea;
-            if (!a) return pal.base;
-            const g = ch.ctx.createLinearGradient(0, a.top, 0, a.bottom);
-            g.addColorStop(0, pal.light);
-            g.addColorStop(.5, pal.base);
-            g.addColorStop(1, pal.dark);
-            return g;
+            return PAL[baseOf(ctx.dataset, ctx)].base;
         }
-        // Punkte: radialer Verlauf hell (Mitte) -> basis -> dunkel (Rand)
+        // Punkte: flache Paletten-Farbe
         function pointGradient(ctx) {
-            const pal = PAL[baseOf(ctx.dataset, ctx)];
-            const ch = ctx.chart;
-            const meta = ch.getDatasetMeta(ctx.datasetIndex);
-            const el = meta && meta.data ? meta.data[ctx.dataIndex] : null;
-            const x = el ? el.x : NaN, y = el ? el.y : NaN;
-            if (!Number.isFinite(x) || !Number.isFinite(y)) return pal.base;
-            const g = ch.ctx.createRadialGradient(x, y, 0, x, y, 9);
-            g.addColorStop(0, pal.light);
-            g.addColorStop(.55, pal.base);
-            g.addColorStop(1, pal.dark);
-            return g;
+            return PAL[baseOf(ctx.dataset, ctx)].base;
         }
-        // Donut-Arcs: radial hell (Innen) -> basis -> dunkel (Aussen)
+        // Donut-Arcs: flache Paletten-Farbe
         function ringGradient(ctx, pal) {
-            const ch = ctx.chart, a = ch.chartArea;
-            if (!a) return pal.base;
-            const cx = (a.left + a.right) / 2, cy = (a.top + a.bottom) / 2;
-            const r = Math.min(a.right - a.left, a.bottom - a.top) / 2;
-            const g = ch.ctx.createRadialGradient(cx, cy, r * .3, cx, cy, r * 1.05);
-            g.addColorStop(0, pal.light);
-            g.addColorStop(.55, pal.base);
-            g.addColorStop(1, pal.dark);
-            return g;
+            return pal.base;
         }
 
         window.kwhChart = new Chart(document.getElementById('kwhChart'), {
