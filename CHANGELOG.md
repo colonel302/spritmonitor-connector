@@ -10,3 +10,5 @@ Fruehere History: GitHub-Commit-Historie, Pull Requests und CHANGELOG-ARCHIV.md.
   Env-Hash GUI_PASSWORD_HASH); Login-Seite verweist jetzt auf die Docker-
   Variante statt des reinen CLI-Hinweises
 - Sicherheitsmodell bleibt: Wiederherstellung nur mit Serverzugriff
+- Passkey/WebAuthn als Ausblick in DOCS.md dokumentiert (nicht umgesetzt,
+  Entscheidung Auftraggeber 25.12.2026)

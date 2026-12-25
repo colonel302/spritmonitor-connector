@@ -35,6 +35,15 @@ wer keinen Serverzugriff hat, kommt nicht an das Konto. Drei Wege
    (gilt, solange keine `.auth.json` existiert; Hash erzeugen mit
    `python -c "from werkzeug.security import generate_password_hash; print(generate_password_hash('WORT'))"`)
 
+## Ausblick: Passkey (WebAuthn)
+
+Idee notiert, bewusst **nicht** umgesetzt (Entscheidung 25.12.2026): ein
+Passkey waere phishing-resistent und macht das „Passwort vergessen" fast
+ueberfluessig — bräuchte aber eine neue Dependency (`webauthn`), eine
+Registrierung pro Geraet/Browser und weiter einen serverseitigen
+Wiederherstellungspfad fuer Geraeteverlust. Fuer ein Ein-Personen-Tool
+aktuell unverhaeltnismaeossig; spaeter gern als **zweite** Login-Methode.
+
 ## Historischer Abgleich
 
 `history_start` / `history_end` (Format `JJJJ-MM-TT HH:MM`) setzen und Add-on
