@@ -406,3 +406,21 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
     background: #f97316; color: #fff;
     box-shadow: 0 0 10px rgba(249, 115, 22, .35);
 }
+
+/* Neon-Glow fuer die Donut-Charts via CSS drop-shadow (Auftrag 25.12.):
+   Glow folgt den Arc-Formen (nicht rechteckig wie box-shadow) */
+canvas#statusChart, canvas#typeChart {
+    filter: drop-shadow(0 0 6px rgba(99, 102, 241, .28));
+}
+[data-bs-theme="dark"] canvas#statusChart {
+    filter: drop-shadow(0 0 7px rgba(14, 165, 233, .40)) drop-shadow(0 0 16px rgba(16, 185, 129, .26));
+}
+[data-bs-theme="dark"] canvas#typeChart {
+    filter: drop-shadow(0 0 7px rgba(0, 255, 157, .42)) drop-shadow(0 0 16px rgba(255, 149, 0, .30));
+}
+[data-bs-theme="light"] canvas#statusChart {
+    filter: drop-shadow(0 0 5px rgba(14, 165, 233, .22));
+}
+[data-bs-theme="light"] canvas#typeChart {
+    filter: drop-shadow(0 0 5px rgba(0, 201, 119, .25)) drop-shadow(0 0 10px rgba(249, 115, 22, .18));
+}

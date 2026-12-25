@@ -267,7 +267,7 @@
                 labels: chartStatusKeys.map(k => statusLabels[k] || k),
                 datasets: [{
                     data: Object.values(statusCounts),
-                    backgroundColor: chartStatusKeys.map(k => statusColors[k] || '#6b7280'),
+                    backgroundColor: statusGradient,
                     borderWidth: 2,
                     borderColor: 'transparent',
                     borderRadius: 8,
@@ -290,25 +290,11 @@
         {% if s.charge_type in ('ac', 'dc') %}typeCounts["{{ s.charge_type }}"] += 1;{% endif %}
         {% endfor %}
 
-        // Neon-Tiefe fuer Donut-Arcs (Auftrag 24.12.): weicher Schatten
-        // fuer Kontur/Trennung zum Hintergrund
-        const donutShadowPlugin = {
-            id: 'donutShadow',
-            beforeDatasetDraw(chart) {
-                const dark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
-                chart.ctx.save();
-                chart.ctx.shadowBlur = dark ? 16 : 10;
-                chart.ctx.shadowColor = dark ? 'rgba(0, 0, 0, .55)' : 'rgba(0, 0, 0, .18)';
-            },
-            afterDatasetDraw(chart) { chart.ctx.restore(); }
-        };
-        Chart.register(donutShadowPlugin);
-
-        // Radiale Verlaeufe pro Arc (heller Kern -> Neon-Rand)
-        function donutGradient(ctx) {
+        // Einheitliche Neon-Optik fuer ALLE Donut-Arcs (Auftrag 25.12.):
+        // radialer Verlauf (heller Kern -> Neon-Rand); der Glow selbst
+        // kommt per CSS drop-shadow auf den Canvas (theme.css).
+        function neonGradient(ctx, inner, outer) {
             const ch = ctx.chart;
-            const inner = ctx.dataIndex === 0 ? 'rgba(200, 255, 228, 1)' : 'rgba(255, 220, 160, 1)';
-            const outer = ctx.dataIndex === 0 ? 'rgba(0, 255, 157, .95)' : 'rgba(255, 149, 0, 1)';
             if (!ch.chartArea) return inner;
             const a = ch.chartArea;
             const cx = (a.left + a.right) / 2, cy = (a.top + a.bottom) / 2;
@@ -317,6 +303,23 @@
             g.addColorStop(0, inner);
             g.addColorStop(1, outer);
             return g;
+        }
+        function donutGradient(ctx) {
+            return neonGradient(ctx,
+                ctx.dataIndex === 0 ? 'rgba(200, 255, 228, 1)' : 'rgba(255, 220, 160, 1)',
+                ctx.dataIndex === 0 ? 'rgba(0, 255, 157, .95)' : 'rgba(255, 149, 0, 1)');
+        }
+        function statusGradient(ctx) {
+            const key = chartStatusKeys[ctx.dataIndex];
+            const pairs = {
+                pending:   ['rgba(186, 230, 253, 1)', 'rgba(14, 165, 233, 1)'],
+                cost_set:  ['rgba(186, 230, 253, 1)', 'rgba(14, 165, 233, 1)'],
+                uploaded:  ['rgba(209, 250, 229, 1)', 'rgba(16, 185, 129, 1)'],
+                missing:   ['rgba(254, 243, 199, 1)', 'rgba(245, 158, 11, 1)'],
+                error:     ['rgba(254, 202, 202, 1)', 'rgba(239, 68, 68, 1)']
+            };
+            const p = pairs[key] || ['rgba(229, 231, 235, 1)', 'rgba(107, 114, 128, 1)'];
+            return neonGradient(ctx, p[0], p[1]);
         }
 
         window.typeChart = new Chart(document.getElementById('typeChart'), {
