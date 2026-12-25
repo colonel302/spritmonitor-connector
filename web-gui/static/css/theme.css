@@ -101,7 +101,7 @@
         .badge-cost_set { background: #0ea5e9; color: #fff; }
         .badge-uploaded { background: #10b981; color: #fff; }     /* gruen */
         .badge-changed { background: #f97316; color: #fff; }      /* orange: nach Upload geaendert */
-        .badge-missing { background: #f59e0b; color: #000; }      /* gelb: fehlende Daten */
+        .badge-missing { background: #f97316; color: #fff; }      /* orange: fehlende Daten */
         .badge-error { background: #ef4444; color: #fff; }        /* rot: Fehler */
         /* Fahrzeug-Header: Neon-Glas (Auftrag 24.12.) — passt zum
            Aurora-Dark-Theme, bleibt in beiden Themes kontraststark */
@@ -299,13 +299,13 @@
 .chip-primary { background: rgba(99, 102, 241, .15);  color: #4f46e5; }
 .chip-success { background: rgba(16, 185, 129, .15);  color: #059669; }
 .chip-info    { background: rgba(14, 165, 233, .15);  color: #0284c7; }
-.chip-warning { background: rgba(245, 158, 11, .18);  color: #d97706; }
-.chip-teal    { background: rgba(20, 184, 166, .15);  color: #0d9488; }
+.chip-warning { background: rgba(249, 115, 22, .16);  color: #c2410c; }
+.chip-teal    { background: rgba(16, 185, 129, .15);  color: #047857; }
 [data-bs-theme="dark"] .chip-primary { color: #a5b4fc; }
 [data-bs-theme="dark"] .chip-success { color: #6ee7b7; }
 [data-bs-theme="dark"] .chip-info    { color: #7dd3fc; }
-[data-bs-theme="dark"] .chip-warning { color: #fcd34d; }
-[data-bs-theme="dark"] .chip-teal    { color: #5eead4; }
+[data-bs-theme="dark"] .chip-warning { color: #fdba74; }
+[data-bs-theme="dark"] .chip-teal    { color: #6ee7b7; }
 
 /* Anbieter-Original-Logos (self-hosted) */
 .station-logo {
@@ -393,7 +393,7 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
     background: #ff9500; color: #140a00;
     box-shadow: 0 0 12px rgba(255, 149, 0, .45);
 }
-[data-bs-theme="light"] .type-badge.text-bg-success { background: #00c977; color: #fff; }
+[data-bs-theme="light"] .type-badge.text-bg-success { background: #10b981; color: #fff; }
 [data-bs-theme="light"] .type-badge.text-bg-warning { background: #f97316; color: #fff; }
 
 /* Neon-Glow fuer die Donut-Charts via CSS drop-shadow (Auftrag 25.12.):
@@ -457,23 +457,7 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
 [data-bs-theme="light"] .panel canvas {
     filter: drop-shadow(0 2px 3px rgba(2, 6, 23, .18));
 }
-[data-ui-theme="neon"] #statusChart {
-    filter: drop-shadow(0 2px 3px rgba(2, 6, 23, .45))
-            drop-shadow(0 0 7px rgba(16, 185, 129, .55))
-            drop-shadow(0 0 10px rgba(14, 165, 233, .45));
-}
-[data-ui-theme="neon"] #kwhChart,
-[data-ui-theme="neon"] #kmChart {
-    filter: drop-shadow(0 2px 3px rgba(2, 6, 23, .45))
-            drop-shadow(0 0 8px rgba(99, 102, 241, .55));
-}
-[data-ui-theme="neon"] #typeChart {
-    filter: drop-shadow(0 2px 3px rgba(2, 6, 23, .45))
-            drop-shadow(0 0 8px rgba(249, 115, 22, .55));
-}
-[data-ui-theme="neon"] #durChart,
-[data-ui-theme="neon"] #powerChart {
-    filter: drop-shadow(0 2px 3px rgba(2, 6, 23, .45))
-            drop-shadow(0 0 7px rgba(16, 185, 129, .45))
-            drop-shadow(0 0 9px rgba(249, 115, 22, .40));
-}
+
+/* Brand-Blitz auf Palette (orange), Neon mit Halo */
+.brand-bolt { color: #f97316; }
+[data-ui-theme="neon"] .brand-bolt { filter: drop-shadow(0 0 6px rgba(249, 115, 22, .6)); }

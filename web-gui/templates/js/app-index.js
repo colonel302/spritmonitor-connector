@@ -83,6 +83,117 @@
         // Durchschnitt ueber ALLE Sessions (wie KPI "Ø kWh / Session")
         const kwhAvg = {% if total_sessions > 0 %}{{ (total_kwh / total_sessions) | round(2) }}{% else %}0{% endif %};
 
+        // --- Eine exakte Palette (Auftrag 25.12.): vier Farben mit
+        // identischen Tokens fuer ALLE Charts und ALLE Themes — keine
+        // Hue-Drifts zwischen Charts. Verlauf: hell -> basis -> dunkel.
+        const PAL = {
+            green:  { base: '#10b981', light: '#6ee7b7', dark: '#047857' },
+            blue:   { base: '#0ea5e9', light: '#7dd3fc', dark: '#0369a1' },
+            purple: { base: '#6366f1', light: '#a5b4fc', dark: '#4338ca' },
+            orange: { base: '#f97316', light: '#fdba74', dark: '#c2410c' }
+        };
+        function parseColor(c) {
+            if (!c || typeof c !== 'string') return null;
+            if (c.startsWith('#')) {
+                let h = c.slice(1);
+                if (h.length === 3) h = h.split('').map(x => x + x).join('');
+                const n = parseInt(h, 16);
+                return [(n >> 16) & 255, (n >> 8) & 255, n & 255, 1];
+            }
+            const m = c.match(/rgba?\(([^)]+)\)/);
+            if (m) {
+                const q = m[1].split(',').map(parseFloat);
+                return [q[0], q[1], q[2], q.length > 3 ? q[3] : 1];
+            }
+            return null;
+        }
+        function haloFor(c, alpha) {
+            const p = parseColor(c);
+            const rgb = p ? `${p[0] | 0}, ${p[1] | 0}, ${p[2] | 0}` : '129, 140, 248';
+            return `rgba(${rgb}, ${alpha == null ? .55 : alpha})`;
+        }
+        // neonBase traegt jetzt einen Palette-Key ('green'/'blue'/'purple'/'orange')
+        function baseOf(ds, ctx) {
+            let b = ds && ds.neonBase;
+            if (Array.isArray(b)) b = b[ctx ? ctx.dataIndex : 0];
+            return PAL[b] ? b : 'purple';
+        }
+        // Balken: vertikaler Verlauf hell -> basis -> dunkel
+        function barGradient(ctx) {
+            const pal = PAL[baseOf(ctx.dataset, ctx)];
+            const ch = ctx.chart, a = ch.chartArea;
+            if (!a) return pal.base;
+            const g = ch.ctx.createLinearGradient(0, a.top, 0, a.bottom);
+            g.addColorStop(0, pal.light);
+            g.addColorStop(.5, pal.base);
+            g.addColorStop(1, pal.dark);
+            return g;
+        }
+        // Punkte: radialer Verlauf hell (Mitte) -> basis -> dunkel (Rand)
+        function pointGradient(ctx) {
+            const pal = PAL[baseOf(ctx.dataset, ctx)];
+            const ch = ctx.chart;
+            const meta = ch.getDatasetMeta(ctx.datasetIndex);
+            const el = meta && meta.data ? meta.data[ctx.dataIndex] : null;
+            const x = el ? el.x : NaN, y = el ? el.y : NaN;
+            if (!Number.isFinite(x) || !Number.isFinite(y)) return pal.base;
+            const g = ch.ctx.createRadialGradient(x, y, 0, x, y, 9);
+            g.addColorStop(0, pal.light);
+            g.addColorStop(.55, pal.base);
+            g.addColorStop(1, pal.dark);
+            return g;
+        }
+        // Donut-Arcs: radial hell (Innen) -> basis -> dunkel (Aussen)
+        function ringGradient(ctx, pal) {
+            const ch = ctx.chart, a = ch.chartArea;
+            if (!a) return pal.base;
+            const cx = (a.left + a.right) / 2, cy = (a.top + a.bottom) / 2;
+            const r = Math.min(a.right - a.left, a.bottom - a.top) / 2;
+            const g = ch.ctx.createRadialGradient(cx, cy, r * .3, cx, cy, r * 1.05);
+            g.addColorStop(0, pal.light);
+            g.addColorStop(.55, pal.base);
+            g.addColorStop(1, pal.dark);
+            return g;
+        }
+        // Neon-Halo pro Element in EIGENER Farbe (Element wird mit
+        // identischem Fill gezeichnet => nur der Halo sichtbar, keine Boxen)
+        const neonHaloPlugin = {
+            id: 'neonHalo',
+            afterDatasetsDraw(chart) {
+                if (document.documentElement.getAttribute('data-ui-theme') !== 'neon') return;
+                const ctx = chart.ctx;
+                chart.data.datasets.forEach((ds, di) => {
+                    const meta = chart.getDatasetMeta(di);
+                    if (meta.hidden) return;
+                    meta.data.forEach((el, i) => {
+                        const pal = PAL[baseOf(ds, { dataIndex: i })];
+                        ctx.save();
+                        ctx.shadowBlur = 14;
+                        ctx.shadowColor = haloFor(pal.base, .6);
+                        if (typeof el.draw === 'function') el.draw(ctx);
+                        ctx.restore();
+                    });
+                    // gestrichelte avg-Linie: Halo in ihrer Farbe
+                    if (ds.borderDash && meta.data.length > 1) {
+                        const pal = PAL[baseOf(ds, { dataIndex: 0 })];
+                        ctx.save();
+                        ctx.shadowBlur = 12;
+                        ctx.shadowColor = haloFor(pal.base, .5);
+                        ctx.beginPath();
+                        meta.data.forEach((pt, i) => {
+                            const q = pt.getProps(['x', 'y'], true);
+                            if (i === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y);
+                        });
+                        ctx.strokeStyle = pal.base;
+                        ctx.lineWidth = ds.borderWidth || 2;
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+                });
+            }
+        };
+        Chart.register(neonHaloPlugin);
+
         window.kwhChart = new Chart(document.getElementById('kwhChart'), {
             type: 'bar',
             data: {
@@ -90,7 +201,7 @@
                 datasets: [{
                     label: 'kWh',
                     data: kwhData,
-                    neonBase: 'rgba(99, 102, 241, .85)',
+                    neonBase: 'purple',
                     backgroundColor: barGradient,
                     borderRadius: 6,
                     maxBarThickness: 40
@@ -98,7 +209,8 @@
                     type: 'line',
                     label: 'Ø kWh',
                     data: kwhData.map(() => kwhAvg),
-                    borderColor: '#10b981',
+                    neonBase: 'green',
+                    borderColor: PAL.green.base,
                     borderWidth: 2,
                     borderDash: [6, 4],
                     pointRadius: 0,
@@ -140,7 +252,7 @@
                 datasets: [{
                     label: 'Dauer',
                     data: [],
-                    neonBase: 'rgba(14, 165, 233, .75)',
+                    neonBase: 'green',
                     backgroundColor: barGradient,
                     borderRadius: 6,
                     maxBarThickness: 40
@@ -148,7 +260,8 @@
                     type: 'line',
                     label: 'Ø Dauer',
                     data: [],
-                    borderColor: '#10b981',
+                    neonBase: 'green',
+                    borderColor: PAL.green.base,
                     borderWidth: 2,
                     borderDash: [6, 4],
                     pointRadius: 0,
@@ -197,7 +310,7 @@
             window.durChart.data.datasets[0].data = durData;
             // Balken nach Ladetyp faerben: gruen = AC, orange = DC
             window.durChart.data.datasets[0].neonBase = visible.map(s =>
-                s.type === 'dc' ? 'rgba(249, 115, 22, .85)' : 'rgba(16, 185, 129, .85)');
+                s.type === 'dc' ? 'orange' : 'green');
             window.durChart.data.datasets[1].data = durData.map(() => avg);
             window.durChart.update();
         }
@@ -221,7 +334,7 @@
                     label: 'Ladevorgaenge',
                     data: scatterData,
                     neonBase: scatterData.map(p =>
-                        p.type === 'dc' ? 'rgba(249, 115, 22, .85)' : 'rgba(16, 185, 129, .85)'),
+                        p.type === 'dc' ? 'orange' : 'green'),
                     backgroundColor: pointGradient,
                     pointRadius: 6,
                     pointHoverRadius: 8
@@ -298,95 +411,14 @@
         // (vertical) und Punkte (radial); EIN Halo-Mechanismus: dieser
         // Plugin-Schatten mit einheitlicher Farbe fuer ALLE Charts.
         // Light-Theme: satte, flache Farben. Dark-Theme: Verlaufe ohne Halo.
-        // Farb-Helfer + Einheits-Verlaeufe (hell innen -> dunkel aussen)
-        function isLightTheme() {
-            return document.documentElement.getAttribute('data-ui-theme') === 'light';
-        }
-        function parseColor(c) {
-            if (!c || typeof c !== 'string') return null;
-            if (c.startsWith('#')) {
-                let h = c.slice(1);
-                if (h.length === 3) h = h.split('').map(x => x + x).join('');
-                const n = parseInt(h, 16);
-                return [(n >> 16) & 255, (n >> 8) & 255, n & 255, 1];
-            }
-            const m = c.match(/rgba?\(([^)]+)\)/);
-            if (m) {
-                const q = m[1].split(',').map(parseFloat);
-                return [q[0], q[1], q[2], q.length > 3 ? q[3] : 1];
-            }
-            return null;
-        }
-        function mixWhite(c, f) {
-            const p = parseColor(c); if (!p) return c;
-            return `rgba(${Math.round(p[0] + (255 - p[0]) * f)}, ${Math.round(p[1] + (255 - p[1]) * f)}, ${Math.round(p[2] + (255 - p[2]) * f)}, ${p[3]})`;
-        }
-        function mixBlack(c, f) {
-            const p = parseColor(c); if (!p) return c;
-            return `rgba(${Math.round(p[0] * (1 - f))}, ${Math.round(p[1] * (1 - f))}, ${Math.round(p[2] * (1 - f))}, ${p[3]})`;
-        }
-        function baseOf(ds, ctx) {
-            let b = ds && ds.neonBase;
-            if (Array.isArray(b)) b = b[ctx.dataIndex];
-            if (!b) b = (ds && typeof ds.borderColor === 'string') ? ds.borderColor : 'rgba(99, 102, 241, .85)';
-            return b;
-        }
-        function barGradient(ctx) {
-            const base = baseOf(ctx.dataset, ctx);
-            const ch = ctx.chart, a = ch.chartArea;
-            if (!a) return base;
-            const g = ch.ctx.createLinearGradient(0, a.top, 0, a.bottom);
-            g.addColorStop(0, mixWhite(base, .55));
-            g.addColorStop(1, mixBlack(base, .30));
-            return g;
-        }
-        function pointGradient(ctx) {
-            const base = baseOf(ctx.dataset, ctx);
-            const ch = ctx.chart;
-            const meta = ch.getDatasetMeta(ctx.datasetIndex);
-            const el = meta && meta.data ? meta.data[ctx.dataIndex] : null;
-            const x = el ? el.x : NaN, y = el ? el.y : NaN;
-            if (!Number.isFinite(x) || !Number.isFinite(y)) return base;
-            const g = ch.ctx.createRadialGradient(x, y, 0, x, y, 9);
-            g.addColorStop(0, mixWhite(base, .60));
-            g.addColorStop(1, mixBlack(base, .25));
-            return g;
-        }
 
-
-
-        // Einheitliche Neon-Optik fuer ALLE Donut-Arcs (Auftrag 25.12.):
-        // radialer Verlauf (heller Kern -> Neon-Rand); der Glow selbst
-        // kommt per CSS drop-shadow auf den Canvas (theme.css).
-        function neonGradient(ctx, inner, outer) {
-            const ch = ctx.chart;
-            // Hell-Theme: satte, flache Farben — kein Leucht-Kern
-            if (document.documentElement.getAttribute('data-ui-theme') === 'light') return outer;
-            if (!ch.chartArea) return inner;
-            const a = ch.chartArea;
-            const cx = (a.left + a.right) / 2, cy = (a.top + a.bottom) / 2;
-            const r = Math.min(a.right - a.left, a.bottom - a.top) / 2;
-            const g = ch.ctx.createRadialGradient(cx, cy, r * 0.30, cx, cy, r * 1.05);
-            g.addColorStop(0, inner);
-            g.addColorStop(1, outer);
-            return g;
-        }
         function donutGradient(ctx) {
-            return neonGradient(ctx,
-                ctx.dataIndex === 0 ? 'rgba(200, 255, 228, 1)' : 'rgba(255, 220, 160, 1)',
-                ctx.dataIndex === 0 ? 'rgba(0, 255, 157, .95)' : 'rgba(255, 149, 0, 1)');
+            return ringGradient(ctx, PAL[ctx.dataIndex === 0 ? 'green' : 'orange']);
         }
         function statusGradient(ctx) {
             const key = chartStatusKeys[ctx.dataIndex];
-            const pairs = {
-                pending:   ['rgba(186, 230, 253, 1)', 'rgba(14, 165, 233, 1)'],
-                cost_set:  ['rgba(186, 230, 253, 1)', 'rgba(14, 165, 233, 1)'],
-                uploaded:  ['rgba(209, 250, 229, 1)', 'rgba(16, 185, 129, 1)'],
-                missing:   ['rgba(254, 243, 199, 1)', 'rgba(245, 158, 11, 1)'],
-                error:     ['rgba(254, 202, 202, 1)', 'rgba(239, 68, 68, 1)']
-            };
-            const p = pairs[key] || ['rgba(229, 231, 235, 1)', 'rgba(107, 114, 128, 1)'];
-            return neonGradient(ctx, p[0], p[1]);
+            const map = { pending: 'blue', cost_set: 'blue', uploaded: 'green', missing: 'orange', error: 'purple' };
+            return ringGradient(ctx, PAL[map[key] || 'blue']);
         }
 
         window.typeChart = new Chart(document.getElementById('typeChart'), {
@@ -463,13 +495,13 @@
                 datasets: [{
                     label: 'km seit Kauf',
                     data: [],
-                    borderColor: '#6366f1',
+                    borderColor: PAL.purple.base,
                     backgroundColor: 'rgba(99, 102, 241, .15)',
                     fill: true,
                     tension: 0.4,
                     cubicInterpolationMode: 'monotone',
                     pointRadius: 4,
-                    neonBase: '#6366f1',
+                    neonBase: 'purple',
                     pointBackgroundColor: pointGradient
                 }]
             },
