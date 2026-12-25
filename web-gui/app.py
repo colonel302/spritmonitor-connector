@@ -217,11 +217,14 @@ def _build_mock_sessions() -> list[dict]:
 
 
 MOCK_SESSIONS = _build_mock_sessions()
+# Config-Keys wie echte getconfig.json (Stand 25.12.2026, Fahrzeug 1777912):
+# constyear, modelname, fuelconfiguration (5=Elektro), catalogmileage, tankvolume
 MOCK_VEHICLE = {"id": 1777912, "name": "EN-BW 33E", "make": "Mercedes-Benz",
                 "model": "CLA-Klasse (Mock)", "image_url": "",
-                "config": {"transmission": 2, "power": 354,
-                           "fuel": "Elektro", "year": 2024,
-                           "displacement": 0, "consumption": 16.5}}
+                "config": {"modelname": "350 EQ 4Matic", "signcity": "EN",
+                           "signrest": "BW  33E", "country": "D", "constyear": 2026,
+                           "power": 354, "tankvolume": "85.0", "transmission": 2,
+                           "fuelconfiguration": 5, "catalogmileage": "16.9"}}
 
 
 def compute_km_per_charge(sessions: list[dict]) -> dict:
@@ -490,16 +493,16 @@ def plate_image_url(name: str):
         except (subprocess.SubprocessError, OSError) as exc:
             app.logger.warning("Plate-Rendering fehlgeschlagen (%s): %s", name, exc)
             return None
-    return url_for("plate_image", key=filename)
+    return url_for("plate_image", key=key)
 
 
 @app.route("/plate/<key>.png")
 def plate_image(key: str):
     """Gerendertes Plate-PNG aus dem Cache (strenges Namensmuster, kein
-    Path-Traversal)."""
-    if not re.fullmatch(r"plate-[0-9a-f]{12}\.png", key):
+    Path-Traversal). URL: /plate/<12-stellig-hash>.png, Datei: plate-<hash>.png"""
+    if not re.fullmatch(r"[0-9a-f]{12}", key):
         abort(404)
-    return send_from_directory(PLATE_CACHE_DIR, key, max_age=86400)
+    return send_from_directory(PLATE_CACHE_DIR, f"plate-{key}.png", max_age=86400)
 
 
 def _index_context():

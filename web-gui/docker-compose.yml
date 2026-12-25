@@ -1,5 +1,9 @@
 services:
   spritmonitor-gui:
+    # Pull-basiertes Update auf dem Server (GHCR-Pipeline .github/workflows/
+    # build-gui.yml laeuft auf main):  docker compose pull && docker compose up -d
+    image: ghcr.io/colonel302/spritmonitor-gui:latest
+    # Lokaler Fallback fuer Entwicklung:  docker compose up --build
     build: .
     container_name: spritmonitor-gui
     ports:

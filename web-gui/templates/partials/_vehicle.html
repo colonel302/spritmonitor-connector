@@ -68,24 +68,36 @@
                     <!-- Fahrzeugdaten aus Spritmonitor (getconfig.json);
                          nur vorhandene Felder, als kompaktes Grid -->
                     <div class="vehicle-specs">
+                        {# Echte Key-Namen aus getconfig.json (Stand 25.12.2026):
+                           constyear, modelname, fuelconfiguration (5 = Elektro),
+                           catalogmileage, tankvolume. fuelconfiguration 5 wird als
+                           "Elektro" beschriftet; unbekannte Codes bleiben verborgen
+                           statt eine sinnlose Zahl zu zeigen. #}
+                        {% set is_e = cfg.get('fuelconfiguration') == 5 %}
+                        {% set nsc = namespace(cfg=cfg) %}
+                        {% if is_e and not (cfg.get('fuel') or cfg.get('kraftstoff') or cfg.get('energy_type') or cfg.get('energytype')) %}
+                            {% set nsc.cfg = dict(nsc.cfg, fuel='Elektro') %}
+                        {% endif %}
                         {% for item in [
                             {'label': 'Kraftstoff', 'keys': ['fuel', 'kraftstoff', 'energy_type', 'energytype'], 'unit': ''},
                             {'label': 'Leistung', 'keys': ['power'], 'unit': ' kW'},
                             {'label': 'Getriebe', 'keys': ['transmission', 'gearbox'], 'unit': ''},
-                            {'label': 'Baujahr', 'keys': ['year', 'year_of_manufacture', 'manufacture_year'], 'unit': ''},
+                            {'label': 'Baujahr', 'keys': ['year', 'year_of_manufacture', 'manufacture_year', 'constyear'], 'unit': ''},
                             {'label': 'Erstzulassung', 'keys': ['first_registration', 'first_traffic', 'registration_date'], 'unit': ''},
                             {'label': 'Hubraum', 'keys': ['displacement', 'hubraum', 'cubic_capacity'], 'unit': ' cm³'},
-                            {'label': 'Verbrauch', 'keys': ['consumption', 'energy_consumption', 'stromverbrauch'], 'unit': ''},
+                            {'label': 'Verbrauch', 'keys': ['consumption', 'energy_consumption', 'stromverbrauch', 'catalogmileage'], 'unit': ' ' ~ ('kWh/100km' if is_e else 'l/100km')},
                             {'label': 'Leergewicht', 'keys': ['weight', 'curb_weight', 'leergewicht'], 'unit': ' kg'},
+                            {'label': 'Variante', 'keys': ['modelname'], 'unit': ''},
+                            {'label': 'Batterie/Tank', 'keys': ['tankvolume'], 'unit': ' ' ~ ('kWh' if is_e else 'l')},
                         ] %}
-                            {% set ns = namespace(val=none) %}
+                            {% set nsv = namespace(val=none) %}
                             {% for k in item['keys'] %}
-                                {% if ns.val is none and cfg.get(k) not in (none, '', 0) %}{% set ns.val = cfg.get(k) %}{% endif %}
+                                {% if nsv.val is none and nsc.cfg.get(k) not in (none, '', 0) %}{% set nsv.val = nsc.cfg.get(k) %}{% endif %}
                             {% endfor %}
-                            {% if ns.val is not none %}
+                            {% if nsv.val is not none %}
                             <div class="spec">
                                 <span class="spec-label">{{ item.label }}</span>
-                                <span class="spec-value">{{ ns.val }}{{ item.unit }}</span>
+                                <span class="spec-value">{{ nsv.val }}{{ item.unit }}</span>
                             </div>
                             {% endif %}
                         {% endfor %}

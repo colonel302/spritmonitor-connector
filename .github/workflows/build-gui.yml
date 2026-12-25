@@ -1,0 +1,40 @@
+name: Build web-gui image (GHCR)
+
+# Baut das Web-GUI-Image (inkl. vendorierter Plate-CLI) und pusht es in die
+# GitHub Container Registry, damit der Server `docker compose pull` statt
+# eigener Builds nutzen kann (Auftrag 25.12.2026).
+#
+# Hinweis Lizenz: Das Image enthaelt Fremdcode unter PolyForm Noncommercial
+# 1.0.0 (web-gui/third_party/license-plate-generator, siehe dort VENDOR.md).
+# Das Projekt bleibt nicht-kommerziell; der Lizenztext liegt im Image.
+#
+# Falls das GHCR-Package nach dem ersten Lauf als privat erscheint:
+# GHCR -> Package Settings -> Change visibility -> Public.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: web-gui
+          push: true
+          tags: |
+            ghcr.io/colonel302/spritmonitor-gui:latest
+            ghcr.io/colonel302/spritmonitor-gui:${{ github.sha }}
