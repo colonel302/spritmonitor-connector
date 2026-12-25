@@ -1,0 +1,54 @@
+        <!-- KPI-Reihe (Berechnung aus Sessions) — alle Karten gleiche Hoehe -->
+        {% set total_kwh = sessions | map(attribute='kwh') | sum %}
+        {% set total_cost = sessions | map(attribute='total_cost') | select | sum %}
+        {% set total_sessions = sessions | length %}
+        <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+            <h6 class="mb-0"><i class="bi bi-funnel"></i> Kennzahlen</h6>
+            <select id="costYearFilter" class="form-select form-select-sm w-auto" aria-label="Zeitraum fuer Kennzahlen">
+                <option value="all">Gesamt</option>
+                {% for year in years %}
+                <option value="{{ year }}">{{ year }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="kpi-row">
+            <div class="panel kpi-card">
+                <div class="kpi-slot kpi-slot-top">&nbsp;</div>
+                <div class="kpi-slot kpi-slot-icon"><span class="kpi-chip chip-primary"><i class="bi bi-battery-charging"></i></span></div>
+                <div class="kpi-slot kpi-slot-value">{{ '%.1f' | format(total_kwh) }}</div>
+                <div class="kpi-slot kpi-slot-label">kWh gesamt</div>
+            </div>
+            <div class="panel kpi-card">
+                <div class="kpi-slot kpi-slot-top">&nbsp;</div>
+                <div class="kpi-slot kpi-slot-icon"><span class="kpi-chip chip-success"><i class="bi bi-currency-euro"></i></span></div>
+                <div class="kpi-slot kpi-slot-value" id="costKPIValue">{{ '%.2f' | format(total_cost) }} €</div>
+                <div class="kpi-slot kpi-slot-label">Kosten</div>
+            </div>
+            <div class="panel kpi-card">
+                <div class="kpi-slot kpi-slot-top">&nbsp;</div>
+                <div class="kpi-slot kpi-slot-icon"><span class="kpi-chip chip-info"><i class="bi bi-plug"></i></span></div>
+                <div class="kpi-slot kpi-slot-value">{{ total_sessions }}</div>
+                <div class="kpi-slot kpi-slot-label">Ladevorgänge</div>
+            </div>
+            <div class="panel kpi-card">
+                <div class="kpi-slot kpi-slot-top">&nbsp;</div>
+                <div class="kpi-slot kpi-slot-icon"><span class="kpi-chip chip-warning"><i class="bi bi-speedometer"></i></span></div>
+                {% if total_sessions > 0 %}
+                  {% set avg_kwh = total_kwh / total_sessions %}
+                  <div class="kpi-slot kpi-slot-value">{{ '%.1f' | format(avg_kwh) }}</div>
+                {% else %}
+                  <div class="kpi-slot kpi-slot-value">—</div>
+                {% endif %}
+                <div class="kpi-slot kpi-slot-label">Ø kWh / Session</div>
+            </div>
+            <div class="panel kpi-card">
+                <div class="kpi-slot kpi-slot-top">&nbsp;</div>
+                <div class="kpi-slot kpi-slot-icon"><span class="kpi-chip chip-teal"><i class="bi bi-currency-exchange"></i></span></div>
+                {% if total_kwh > 0 and total_cost > 0 %}
+                  <div class="kpi-slot kpi-slot-value">{{ '%.2f' | format(total_cost / total_kwh) }} €</div>
+                {% else %}
+                  <div class="kpi-slot kpi-slot-value">—</div>
+                {% endif %}
+                <div class="kpi-slot kpi-slot-label">Ø €/kWh</div>
+            </div>
+        </div>

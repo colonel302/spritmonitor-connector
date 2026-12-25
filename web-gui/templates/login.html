@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="de" data-bs-theme="dark" data-ui-theme="neon">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anmeldung — Spritmonitor Connector</title>
+    <link href="{{ url_for('static', filename='vendor/css/bootstrap.min.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/theme.css') }}" rel="stylesheet">
+</head>
+<body class="d-flex align-items-center justify-content-center" style="min-height:100vh">
+    <div class="card panel p-4" style="max-width:360px;width:100%">
+        <h1 class="h5 mb-3 text-center">⚡ Spritmonitor Connector</h1>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ 'danger' if category == 'error' else category }} py-1 small">{{ message }}</div>
+          {% endfor %}
+        {% endwith %}
+        <form method="post" action="{{ url_for('auth.login', next=request.args.get('next') or '') }}">
+            <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+            <div class="mb-3">
+                <label for="password" class="form-label">Passwort</label>
+                <input type="password" class="form-control" id="password" name="password" required autofocus>
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Anmelden</button>
+        </form>
+        <p class="small text-body-secondary mt-3 mb-0 text-center">
+            Passwort vergessen? Auf dem Server: <code>python app.py --set-password</code>
+        </p>
+    </div>
+</body>
+</html>

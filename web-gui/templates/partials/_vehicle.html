@@ -1,0 +1,122 @@
+        <!-- Fahrzeug-Header (Auftrag 24.12.: Specs als Grid in die freie
+             Flaeche, groesserer Bildblock, Kennzeichen zentriert darunter) -->
+        {% if vehicle and vehicle.get('name') %}
+        {% set cfg = vehicle.get('config', {}) %}
+        <div class="vehicle-header p-4 mb-4">
+            <div class="d-flex align-items-stretch gap-4 flex-wrap">
+                <!-- Linke Spalte: grosser Bildblock + Kennzeichen darunter -->
+                <div class="vehicle-image-column">
+                    {% set img_url = vehicle.get('image_url') or ('https://www.spritmonitor.de/pics/vehicle/' ~ vehicle.id ~ '.jpg' if vehicle.get('id') else '') %}
+                    {% if img_url %}
+                      <img src="{{ img_url }}" alt="Fahrzeug" class="vehicle-img"
+                           data-fallback="{{ url_for('static', filename='favicon.png') }}">
+                    {% else %}
+                      <div class="vehicle-img d-flex align-items-center justify-content-center">
+                        <i class="bi bi-car-front-fill fs-1"></i>
+                      </div>
+                    {% endif %}
+                    {% if vehicle.name %}
+                    {% set nm = (vehicle.name|string).replace('-', ' ').replace('·', ' ') %}
+                    {% set nm_parts = nm.split(' ', 1) %}
+                    {% set city = nm_parts[0] %}
+                    {% set rest = nm_parts[1] if nm_parts|length > 1 else '' %}
+                    <!-- EU-Kennzeichen im Spritmonitor-Look (Auftrag 25.12.):
+                         22 px Hoehe, 2 px schwarzer Rand, blauer Streifen mit
+                         Sternchen-Ring + D, Oertercode, Pruef-Siegel, Rest.
+                         Briefe als Text in normaler Sans (deren Briefe sind
+                         serverseitig generierte Pfadangaben, fuer beliebige
+                         Namen nicht 1:1 uebernehmbar) -->
+                    {% if plate_png_url %}
+                    <!-- Gerendertes Plate-PNG (vendored Generator, Node-CLI im Image) -->
+                    <img class="smplate-img" src="{{ plate_png_url }}"
+                         alt="Kennzeichen {{ vehicle.name }}" title="{{ vehicle.name }}">
+                    {% else %}
+                    <span class="smplate" title="{{ vehicle.name }}">
+                        <svg class="smplate__band" viewBox="0 0 10 22" aria-hidden="true" focusable="false">
+                            <rect width="10" height="22" fill="#2963c6"></rect>
+                            <circle cx="5" cy="6.6" r="3.1" fill="none" stroke="#f4e04d"
+                                    stroke-linecap="round" stroke-dasharray="0 1.623"></circle>
+                            <path transform="translate(2.70 13.2) scale(0.0460 0.0446)" fill="#fff"
+                                  d="m4 0h61q16 0 25 11 10 11 10 27v81q0 17-11 28-12 10-29 10h-55q-2 0-4-1-1-2-1-3v-16q0-1 1-2 2-1 4-1 3-1 4-3 2 0 2-2v-103q0-1-2-2l-1-1q-2-1-3-2-2 0-4-1-1-1-1-3v-13q0-1 1-3 1-1 3-1zm35 20q-3 0-3 4v104q0 4 4 4h19q7 0 11-3 5-4 5-11v-79q0-7-4-13-5-6-12-6h-19z"></path>
+                        </svg>
+                        <span class="smplate__text">{{ city }}</span>
+                        <svg class="smplate__seal" viewBox="0 0 9 22" aria-hidden="true" focusable="false">
+                            <circle cx="4.5" cy="6.8" r="3" fill="#a9c6a4" stroke="#637163" stroke-width=".8"></circle>
+                            <circle cx="4.5" cy="14.4" r="3" fill="#dcdedb" stroke="#a4aaa2" stroke-width=".8"></circle>
+                            <rect x="2.7" y="13.8" width="3.6" height="1.2" fill="#c66363"></rect>
+                        </svg>
+                        {% if rest %}<span class="smplate__text">{{ rest }}</span>{% endif %}
+                    </span>
+                    {% endif %}
+                    {% endif %}
+                </div>
+                <!-- Rechte Spalte: Modell + Link + Specs-Grid -->
+                <div class="flex-grow-1" style="min-width: 0;">
+                    {% if vehicle.get('make') or vehicle.get('model') %}
+                      <div class="fs-4 fw-bold">{{ vehicle.make }} {{ vehicle.model }}</div>
+                    {% endif %}
+                    {% if vehicle.id %}
+                      <a class="opacity-75 small mb-1 d-inline-block text-decoration-none"
+                         href="https://www.spritmonitor.de/de/detailansicht/{{ vehicle.id }}.html"
+                         target="_blank" rel="noopener"
+                         title="Fahrzeugseite auf Spritmonitor öffnen">
+                        Spritmonitor-Fahrzeug #{{ vehicle.id }} <i class="bi bi-box-arrow-up-right"></i>
+                      </a>
+                    {% else %}
+                      <div class="opacity-75 small mb-1">Spritmonitor-Fahrzeug</div>
+                    {% endif %}
+                    <!-- Fahrzeugdaten aus Spritmonitor (getconfig.json);
+                         nur vorhandene Felder, als kompaktes Grid -->
+                    <div class="vehicle-specs">
+                        {% for item in [
+                            {'label': 'Kraftstoff', 'keys': ['fuel', 'kraftstoff', 'energy_type', 'energytype'], 'unit': ''},
+                            {'label': 'Leistung', 'keys': ['power'], 'unit': ' kW'},
+                            {'label': 'Getriebe', 'keys': ['transmission', 'gearbox'], 'unit': ''},
+                            {'label': 'Baujahr', 'keys': ['year', 'year_of_manufacture', 'manufacture_year'], 'unit': ''},
+                            {'label': 'Erstzulassung', 'keys': ['first_registration', 'first_traffic', 'registration_date'], 'unit': ''},
+                            {'label': 'Hubraum', 'keys': ['displacement', 'hubraum', 'cubic_capacity'], 'unit': ' cm³'},
+                            {'label': 'Verbrauch', 'keys': ['consumption', 'energy_consumption', 'stromverbrauch'], 'unit': ''},
+                            {'label': 'Leergewicht', 'keys': ['weight', 'curb_weight', 'leergewicht'], 'unit': ' kg'},
+                        ] %}
+                            {% set ns = namespace(val=none) %}
+                            {% for k in item['keys'] %}
+                                {% if ns.val is none and cfg.get(k) not in (none, '', 0) %}{% set ns.val = cfg.get(k) %}{% endif %}
+                            {% endfor %}
+                            {% if ns.val is not none %}
+                            <div class="spec">
+                                <span class="spec-label">{{ item.label }}</span>
+                                <span class="spec-value">{{ ns.val }}{{ item.unit }}</span>
+                            </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                    {% if metrics %}
+                    <!-- Variante D: Kennzahlen pro 100 km im Fahrzeug-Header -->
+                    <div class="vehicle-metrics mt-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-2">
+                            <span class="small opacity-75"><i class="bi bi-speedometer2"></i> Pro 100 km · Gesamt</span>
+                        </div>
+                        <div class="vm-row">
+                            {% set m = metrics['all']['d'] %}
+                            <div class="vm-stat vm-blue">
+                                <span class="vm-value" id="h-verbrauch">{{ m.verbrauch }}</span>
+                                <span class="vm-unit">kWh/100km</span>
+                                <span class="vm-base" id="h-verbrauch-base">{{ m.verbrauch_base }}</span>
+                            </div>
+                            <div class="vm-stat vm-green">
+                                <span class="vm-value" id="h-co2">{{ m.co2 }}</span>
+                                <span class="vm-unit">g/km</span>
+                                <span class="vm-base" id="h-co2-base">{{ m.co2_base }}</span>
+                            </div>
+                            <div class="vm-stat vm-orange">
+                                <span class="vm-value" id="h-kosten">{{ m.kosten }}</span>
+                                <span class="vm-unit">EUR/100km</span>
+                                <span class="vm-base" id="h-kosten-base">{{ m.kosten_base }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endif %}

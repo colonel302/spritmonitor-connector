@@ -1,0 +1,107 @@
+        <!-- Charts (nur wenn Sessions vorhanden) — beide Panels exakt gleich hoch -->
+        {% if sessions %}
+        <div class="row g-3 mb-4">
+            <div class="col-lg-4">
+                <div class="panel chart-panel p-3">
+                    <h6 class="mb-2"><i class="bi bi-bar-chart"></i> kWh pro Ladevorgang (letzte 14)</h6>
+                    <div class="chart-container"><canvas id="kwhChart"></canvas></div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="panel chart-panel p-3">
+                    <h6 class="mb-2"><i class="bi bi-pie-chart"></i> Status-Verteilung</h6>
+                    <div class="chart-container"><canvas id="statusChart"></canvas></div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="panel chart-panel p-3">
+                    <h6 class="mb-2"><i class="bi bi-lightning-charge"></i> Ladeverteilung AC/DC</h6>
+                    <div class="chart-container"><canvas id="typeChart"></canvas></div>
+                </div>
+            </div>
+        </div>
+        <div class="row g-3 mb-4">
+            <div class="col-lg-7">
+                <div class="panel chart-panel p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="mb-0"><i class="bi bi-clock-history"></i> Ladedauer pro Ladevorgang (letzte 14)</h6>
+                        <select id="durTypeFilter" class="form-select form-select-sm w-auto" title="Ladetyp wählen">
+                            <option value="all" selected>AC/DC</option>
+                            <option value="ac">🟢 AC</option>
+                            <option value="dc">🟠 DC</option>
+                        </select>
+                    </div>
+                    <div class="chart-container"><canvas id="durChart"></canvas></div>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="panel chart-panel p-3">
+                    <h6 class="mb-2"><i class="bi bi-graph-up"></i> Ladeleistung vs. Dauer (letzte 14)</h6>
+                    <div class="chart-container"><canvas id="powerChart"></canvas></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Top 5 Anbieter nach Anzahl Ladungen (Jahr-Filter) -->
+        <div class="row g-3 mb-4">
+            <div class="col-12">
+                <div class="panel p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                        <h6 class="mb-0"><i class="bi bi-trophy"></i> Ladungen pro Anbieter (Top 5)</h6>
+                        <div class="d-flex gap-2">
+                            <select id="topProviderFilter" class="form-select form-select-sm w-auto" title="Anbieter wählen">
+                                <option value="all" selected>Alle</option>
+                            </select>
+                            <select id="topYearFilter" class="form-select form-select-sm w-auto" title="Jahr wählen">
+                                <option value="all" selected>Gesamt</option>
+                                {% for year in years %}
+                                <option value="{{ year }}">{{ year }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="table-responsive top5-wrap">
+                        <table class="table table-sm table-borderless align-middle mb-0">
+                            <thead class="small text-body-secondary">
+                                <tr>
+                                    <th>Anbieter</th>
+                                    <th class="text-end">Ladungen</th>
+                                    <th class="text-end">kWh</th>
+                                    <th class="text-end">Preis</th>
+                                </tr>
+                            </thead>
+                            <tbody id="top5Body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- km-Chart: gefahrene km seit Kauf (eigenes Gesamt/Jahr-Dropdown,
+             nur Jahre mit Werten) — gleiche Hoehe wie die anderen Charts -->
+        {% if km_points %}
+        <div class="row g-3 mb-4">
+            <div class="col-12">
+                <div class="panel chart-panel p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                        <h6 class="mb-0">
+                            <i class="bi bi-speedometer2"></i> Gefahrene km seit Kauf
+                            {% if km_base_label %}
+                            <span class="text-body-secondary fw-normal small">
+                                (Basis: {{ '%d' | format(km_base_value) }} km am {{ km_base_label }})
+                            </span>
+                            {% endif %}
+                        </h6>
+                        <select id="kmYearFilter" class="form-select form-select-sm w-auto" title="Zeitraum wählen">
+                            <option value="all">Gesamt</option>
+                            {% for year in km_years %}
+                            <option value="{{ year }}">{{ year }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="chart-container"><canvas id="kmChart"></canvas></div>
+                </div>
+            </div>
+        </div>
+        {% endif %}

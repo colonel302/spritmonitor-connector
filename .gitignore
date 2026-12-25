@@ -20,3 +20,8 @@ web-gui/.env
 state.json
 __pycache__/
 *.pyc
+
+# Version-A-Dev: lokale Secrets/Venv
+.secret_key
+.auth.json
+.venv/

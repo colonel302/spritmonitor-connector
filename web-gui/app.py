@@ -9,24 +9,82 @@ Lauf: python app.py  (Port 8091, oder env PORT)
 
 from __future__ import annotations
 
+import getpass
+import hashlib
 import json
 import os
+import re
+import secrets
+import shutil
+import subprocess
+import sys
 import time
 import uuid
 import urllib.request
 import urllib.error
 from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
-from flask import Flask, render_template, request, redirect, url_for, flash, jsonify
+from flask import (Flask, render_template, request, redirect, url_for, flash,
+                   jsonify, make_response, send_from_directory, abort)
+
+import auth as auth_mod
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY", "change-me-in-production")
+
+
+def _load_secret_key() -> str:
+    """SECRET_KEY aus Env, sonst persistierte lokale Datei, sonst neu
+    generieren — kein bekannter Default-Fallback mehr (Phase-A-Befund)."""
+    env = os.environ.get("SECRET_KEY", "")
+    if env:
+        return env
+    data_dir = os.environ.get("DATA_DIR", "").strip() or os.path.dirname(os.path.abspath(__file__))
+    os.makedirs(data_dir, exist_ok=True)
+    path = os.path.join(data_dir, ".secret_key")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            stored = fh.read().strip()
+            if stored:
+                return stored
+    except OSError:
+        pass
+    key = secrets.token_hex(32)
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(key)
+    return key
+
+
+app.secret_key = _load_secret_key()
+auth_mod.init_auth(app)
+
+
+@app.context_processor
+def _inject_globals():
+    return {"now": datetime.now(TZ), "version": get_version(), "cache_key": get_cache_key()}
 
 
 @app.after_request
-def no_store(resp):
-    """Verhindert veraltete zwischengespeicherte Seiten nach Deployments."""
-    resp.headers["Cache-Control"] = "no-store, max-age=0"
+def security_headers(resp):
+    """Bestehendes no-store fuer HTML (keine veralteten Seiten nach
+    Deployments) + Sicherheitsheader; statische Assets cached lang."""
+    if request.path.startswith("/static/"):
+        # Kein 'immutable': Dateinamen sind nicht versioniert; der Browser
+        # darf per ETag/Last-Modified revalidieren (304).
+        resp.headers["Cache-Control"] = "public, max-age=86400"
+    else:
+        resp.headers["Cache-Control"] = "no-store, max-age=0"
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    resp.headers["X-Frame-Options"] = "DENY"
+    resp.headers["Referrer-Policy"] = "same-origin"
+    # Hinweis: 'unsafe-inline' fuer script/style ist eine bewusste
+    # Uebergangsregelung (Bestand hat Inline-Skripte/Style-Attribute);
+    # externe CDN-Ressourcen sind damit weiterhin vollstaendig gesperrt.
+    resp.headers["Content-Security-Policy"] = (
+        "default-src 'self'; "
+        "img-src 'self' data: https://www.spritmonitor.de; "
+        "style-src 'self' 'unsafe-inline'; script-src 'self'; "
+        "font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'"
+    )
     return resp
 
 # Zeitzone fuer die Anzeige (Standard: Europe/Berlin)
@@ -34,7 +92,10 @@ TIMEZONE = os.environ.get("TIMEZONE", "Europe/Berlin")
 try:
     TZ = ZoneInfo(TIMEZONE)
 except Exception:  # noqa: BLE001
-    TZ = ZoneInfo("UTC")
+    try:
+        TZ = ZoneInfo("UTC")
+    except Exception:  # noqa: BLE001  (z. B. Windows ohne tzdata-Paket)
+        TZ = timezone.utc
 
 # Basiswert fuer den km-Chart ("gefahrene km seit Kauf").
 # Keine hart kodierten Fahrzeugwerte: Konfiguration nur per .env
@@ -47,6 +108,23 @@ except ValueError:
 KM_BASE_DATE = os.environ.get("KM_BASE_DATE", "") or None
 
 # Version aus VERSION-Datei lesen (fuer Footer-Anzeige)
+def get_cache_key() -> str:
+    """Cache-Bust-Schluessel fuer statische Dateien: git short SHA, damit
+    die Version nicht mehr fuer Cache-Busting hochgezaehlt werden muss
+    (Order 25.12.). Ohne .git (z. B. Docker-Build): Fallback auf Version."""
+    try:
+        import subprocess
+        out = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"],
+            cwd=os.path.dirname(__file__), capture_output=True, text=True, timeout=5)
+        sha = out.stdout.strip()
+        if out.returncode == 0 and sha:
+            return sha
+    except Exception:
+        pass
+    return get_version()
+
+
 def get_version() -> str:
     try:
         with open(os.path.join(os.path.dirname(__file__), "VERSION"), encoding="utf-8") as fh:
@@ -102,12 +180,109 @@ CONNECTOR_URL = os.environ.get("CONNECTOR_URL", "http://host.docker.internal:809
 CONNECTOR_TOKEN = os.environ.get("CONNECTOR_TOKEN", "")
 
 
+def _build_mock_sessions() -> list[dict]:
+    """Fiktive Beispieldaten fuer den Dev-Mock-Modus (GUI_MOCK=1)."""
+    sessions: list[dict] = []
+    odo = 12000.0
+    base = datetime(2025, 3, 5, 8, 0, tzinfo=timezone.utc)
+    statuses = ["uploaded"] * 10 + ["cost_set", "pending", "uploaded", "pending"]
+    stations = ["Home", "Electra", "EnBW", "Aldi Nord", "Shell", "Lidl",
+                "Mercedes", "Ionity", "Home", "Kaufland", "Freshmile",
+                "Home", "Tesla", "Esso"]
+    for i in range(14):
+        dt = base + timedelta(days=27 * i)
+        odo += 350 + (i % 5) * 120
+        kwh = round(38 + (i * 7) % 25, 1)
+        dur = 45 + (i * 13) % 90
+        cost = round(kwh * (0.35 + (i % 4) * 0.03), 2) if i % 5 else 0.0
+        sessions.append({
+            "id": f"mock{i:02d}",
+            "start_time": dt.isoformat(),
+            "kwh": kwh,
+            "duration_minutes": dur,
+            "avg_power_kw": round(kwh / (dur / 60), 1),
+            "total_cost": cost,
+            "start_soc": 10 + (i * 5) % 20,
+            "end_soc": 80 + (i * 3) % 15,
+            "charge_type": "dc" if i % 3 == 0 else "ac",
+            "charge_type_manual": False,
+            "stationname": stations[i],
+            "note": "" if i % 4 else "Ladung unterwegs",
+            "status": statuses[i],
+            "start_odometer": odo - 400,
+            "end_odometer": odo,
+        })
+    sessions.reverse()
+    return sessions
+
+
+MOCK_SESSIONS = _build_mock_sessions()
+MOCK_VEHICLE = {"id": 1777912, "name": "EN-BW 33E", "make": "Mercedes-Benz",
+                "model": "CLA-Klasse (Mock)", "image_url": "",
+                "config": {"transmission": 2, "power": 354,
+                           "fuel": "Elektro", "year": 2024,
+                           "displacement": 0, "consumption": 16.5}}
+
+
+def compute_km_per_charge(sessions: list[dict]) -> dict:
+    """Gefahrene km pro Ladung: Odometer-Delta aufeinanderfolgender
+    Sessions (Basispunkt aus KM_BASE_VALUE/KM_BASE_DATE wenn gesetzt).
+    Liefert Liste, Gesamt, Durchschnitt und Summen pro Jahr (neues
+    Feature, Freigabe 24.12.2026)."""
+    asc = sorted((s for s in sessions if s.get("start_time")),
+                 key=lambda s: s["start_time"])
+    points: list[tuple[str, float]] = []
+    if KM_BASE_VALUE > 0 and KM_BASE_DATE:
+        try:
+            points.append((KM_BASE_DATE, float(KM_BASE_VALUE)))
+        except ValueError:
+            pass
+    for s in asc:
+        odo = s.get("start_odometer") or s.get("end_odometer")
+        if odo:
+            points.append((s["start_time"][:10], float(odo)))
+    per: list[dict] = []
+    for (_d0, o0), (d1, o1) in zip(points, points[1:]):
+        delta = o1 - o0
+        if 0 < delta < 2000:
+            per.append({"date": d1, "km": round(delta), "year": d1[:4]})
+    total = sum(p["km"] for p in per)
+    by_year: dict[str, int] = {}
+    for p in per:
+        by_year[p["year"]] = by_year.get(p["year"], 0) + p["km"]
+    return {"per": per, "total": total,
+            "avg": round(total / len(per), 1) if per else 0.0,
+            "years": sorted(by_year, reverse=True), "by_year": by_year}
+
+
+# Dev-only Mock-Modus (GUI_MOCK=1): Beispieldaten ohne laufenden Connector,
+# fuer lokale Tests/Demos. Nicht produktiv aktiv (Env fehlt = echte API).
+MOCK = os.environ.get("GUI_MOCK", "") == "1"
+_MOCK_NONCE: dict[str, str] = {}
+
+
+def mock_response(path: str, method: str, payload: dict | None) -> dict:
+    if path == "/sessions":
+        return {"sessions": MOCK_SESSIONS}
+    if path == "/vehicle":
+        return MOCK_VEHICLE
+    if path == "/command":
+        _MOCK_NONCE["nonce"] = (payload or {}).get("nonce", uuid.uuid4().hex)
+        return {"status": "queued"}
+    if path == "/command_result":
+        return {"nonce": _MOCK_NONCE.get("nonce"), "status": "ok",
+                "message": "mock"}
+    return {"error": "mock: unbekannter Pfad"}
+
+
 def api_request(path: str, method: str = "GET", payload: dict | None = None) -> dict:
     """Sendet eine Anfrage an die Connector-API.
 
     Der Connector (HA Add-on) lauscht auf Port 8091 und erwartet POST-Kommandos
     unter /command (nicht /api/command).
     """
+    if MOCK:
+        return mock_response(path, method, payload)
     url = f"{CONNECTOR_URL}{path}"
     headers = {"Content-Type": "application/json"}
     if CONNECTOR_TOKEN:
@@ -125,9 +300,210 @@ def api_request(path: str, method: str = "GET", payload: dict | None = None) -> 
         return {"error": str(err)}
 
 
-@app.route("/")
-def index():
-    """Listet alle Sessions + Fahrzeugdaten."""
+def _serve_js(template_name: str):
+    """JS-Templates enthalten Jinja-Platzhalter (Serverdaten-Injektion) und
+    werden deshalb gerendert statt als statische Dateien ausgeliefert
+    (CSP: script-src 'self' ohne unsafe-inline)."""
+    resp = make_response(render_template(template_name, **_index_context()))
+    resp.headers["Content-Type"] = "application/javascript; charset=utf-8"
+    resp.headers["Cache-Control"] = "public, max-age=86400"
+    return resp
+
+
+@app.route("/js/app-common.js")
+def app_common_js():
+    """Gemeinsame Skripte fuer Uebersicht UND Ladesessions-Seite
+    (Theme, Pagination, Ajax-Save, Wiring) — alle Elemente optional."""
+    return _serve_js("js/app-common.js")
+
+
+@app.route("/js/app-index.js")
+def app_index_js():
+    """Uebersicht-spezifische Skripte (Charts, Top-5, km-Auswertung)."""
+    return _serve_js("js/app-index.js")
+
+
+METRICS_CACHE_PATH = os.environ.get("METRICS_CACHE", "/data/.config/metrics_cache.json")
+
+
+def _de_num(x: float, dec: int = 0) -> str:
+    """Deutsche Zahlformatierung (1.234,56) fuer die Kennzahlen."""
+    return f"{x:,.{dec}f}".replace(",", "\x00").replace(".", ",").replace("\x00", ".")
+
+
+def _local_metrics(sessions: list, km_points: list, years: list, co2_factor: float) -> dict:
+    """Kennzahlen pro 100 km aus der lokalen DB: Summen pro Jahr + Gesamt,
+    km aus den Odometer-Segmenten (Basispunkt zaehlt mit)."""
+    metrics: dict = {}
+
+    def _acc(key):
+        return metrics.setdefault(key, {"kwh": 0.0, "cost": 0.0, "km": 0.0})
+
+    for y in years:
+        _acc(str(y))
+    _acc("all")
+    for s in sessions:
+        st = s.get("start_time", "")
+        try:
+            y = str(datetime.fromisoformat(st.replace("Z", "+00:00")).astimezone(TZ).year)
+        except (ValueError, TypeError):
+            continue
+        if y not in metrics:
+            continue
+        metrics[y]["kwh"] += s.get("kwh") or 0
+        metrics[y]["cost"] += s.get("total_cost") or 0
+        metrics["all"]["kwh"] += s.get("kwh") or 0
+        metrics["all"]["cost"] += s.get("total_cost") or 0
+    for a, b in zip(km_points, km_points[1:]):
+        try:
+            dtb = datetime.fromisoformat(b["ts"].replace("Z", "+00:00"))
+            if dtb.tzinfo is None:
+                dtb = dtb.replace(tzinfo=TZ)
+            y = str(dtb.astimezone(TZ).year)
+        except (ValueError, TypeError):
+            continue
+        delta = max(0.0, float(b["odo"]) - float(a["odo"]))
+        if y in metrics:
+            metrics[y]["km"] += delta
+        metrics["all"]["km"] += delta
+    for m in metrics.values():
+        m["co2_kg"] = m["kwh"] * co2_factor / 1000.0
+    return metrics
+
+
+def load_metrics_cache() -> dict | None:
+    """Metrics-Cache des Connectors (Stats von der Spritmonitor-API)."""
+    try:
+        with open(METRICS_CACHE_PATH, encoding="utf-8") as fh:
+            cache = json.load(fh)
+        years = cache.get("years") or {}
+        return years or None
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        return None
+
+
+def build_metrics(sessions: list, km_points: list, years: list, co2_factor: float) -> tuple:
+    """Kombiniert den Connector-Cache (API-Stats) mit der lokalen Rechnung:
+    kwh/km bevorzugen den Cache, Kosten/CO2 fallen auf lokal zurueck, wenn
+    der Cache sie nicht liefert. Returned (metrics, years)."""
+    local = _local_metrics(sessions, km_points, years, co2_factor)
+    cache = load_metrics_cache()
+    metrics = local
+    if cache:
+        metrics = {}
+        for k, m in cache.items():
+            lm = local.get(k) or local.get("all") or {"kwh": 0.0, "cost": 0.0, "km": 0.0, "co2_kg": 0.0}
+            cost = m.get("cost")
+            co2 = m.get("co2_kg")
+            metrics[str(k)] = {
+                "kwh": float(m.get("kwh") or 0),
+                "km": float(m.get("km") or 0),
+                "cost": float(cost) if cost is not None else lm["cost"],
+                "co2_kg": float(co2) if co2 is not None else lm["co2_kg"],
+            }
+    for m in metrics.values():
+        km = m["km"]
+        if km > 0:
+            m["d"] = {
+                "verbrauch": _de_num(m["kwh"] / km * 100, 2),
+                "co2": _de_num(m["co2_kg"] * 1000 / km, 0),
+                "kosten": _de_num(m["cost"] / km * 100, 2),
+                "verbrauch_base": f"{_de_num(km)} km · {_de_num(m['kwh'], 1)} kWh",
+                "co2_base": f"{_de_num(km)} km · {_de_num(m['co2_kg'], 1)} kg",
+                "kosten_base": f"{_de_num(km)} km · {_de_num(m['cost'], 2)} €",
+            }
+        else:
+            m["d"] = {"verbrauch": "—", "co2": "—", "kosten": "—",
+                      "verbrauch_base": "keine km-Werte", "co2_base": "keine km-Werte",
+                      "kosten_base": "keine km-Werte"}
+    years_out = sorted((int(k) for k in metrics if k != "all"), reverse=True)
+    return metrics, years_out
+
+
+# ---------------------------------------------------------------------------
+# Kennzeichen-PNG ueber den vendorierten Generator (Node-CLI, third_party/)
+#
+# Das Add-on-Image enthaelt ein vorgebautes Plate-CLI (Dockerfile, Stage 1).
+# Fehlt Node/CLI, oder laesst sich der Name nicht parsen, faellt die GUI auf
+# die reine SVG-Replike zurueck (templates/partials/_vehicle.html) — ohne
+# jede externe Abhaengigkeit. Upstream:
+# https://github.com/niklaswa/license-plate-generator
+# Lizenz: PolyForm Noncommercial 1.0.0 (third_party/.../LICENSE + VENDOR.md)
+# ---------------------------------------------------------------------------
+PLATE_CLI_PATH = os.environ.get("PLATE_CLI_PATH", "/opt/plate-cli/index.mjs")
+PLATE_CACHE_DIR = os.environ.get("PLATE_CACHE_DIR", "/data/.config")
+PLATE_RENDER = os.environ.get("PLATE_RENDER", "auto").lower()  # auto | off
+
+
+def _plate_args(name: str) -> list:
+    """Bildet einen Namen wie 'EN-BW 33E' auf D-CLI-Argumente ab.
+
+    Land D akzeptiert keinen Freitext: upstream cli/settings.ts validiert je
+    Feld (city code / letters / numbers / suffix). Bei Parsing-Fehlern leer —
+    dann greift die SVG-Replike.
+    """
+    toks = [t for t in re.split(r"[-·\s]+", (name or "").strip().upper()) if t]
+    if not 2 <= len(toks) <= 3:
+        return []
+    code, *rest = toks
+    if not re.fullmatch(r"[A-ZÄÖÜ]{1,4}", code):
+        return []
+    if len(rest) == 1:  # 'EN 33E': D-Platten brauchen Buchstaben
+        return []
+    letters, numbers = rest[0], rest[1]
+    m = re.fullmatch(r"(\d{1,3})([EH]?)", numbers)
+    if not m or not re.fullmatch(r"[A-ZÄÖÜ]{1,3}", letters):
+        return []
+    digits, suffix = m.groups()
+    args = ["-c", "D", "--city-code", code, "--letters", letters, "--numbers", digits]
+    if suffix:
+        args += ["--suffix", suffix]
+    return args
+
+
+def plate_image_url(name: str):
+    """URL des gerenderten Plate-PNG oder None (→ SVG-Fallback).
+
+    Pro Name einmal gerendert und in PLATE_CACHE_DIR zwischengespeichert;
+    erneuert sich nur bei Namenswechsel. Fehler (fehlendes Node, CLI-Abbruch,
+    Timeout) sind harmlos: Log + Fallback.
+    """
+    if PLATE_RENDER != "auto" or not name:
+        return None
+    if not os.path.exists(PLATE_CLI_PATH) or shutil.which("node") is None:
+        return None
+    args = _plate_args(name)
+    if not args:
+        return None
+    key = hashlib.sha1(name.encode("utf-8")).hexdigest()[:12]
+    filename = f"plate-{key}.png"
+    path = os.path.join(PLATE_CACHE_DIR, filename)
+    if not os.path.exists(path):
+        os.makedirs(PLATE_CACHE_DIR, exist_ok=True)
+        tmp = path + ".tmp.png"
+        try:
+            subprocess.run(
+                ["node", PLATE_CLI_PATH, *args, "-o", tmp, "--scale", "2"],
+                capture_output=True, timeout=30, check=True,
+            )
+            os.replace(tmp, path)
+        except (subprocess.SubprocessError, OSError) as exc:
+            app.logger.warning("Plate-Rendering fehlgeschlagen (%s): %s", name, exc)
+            return None
+    return url_for("plate_image", key=filename)
+
+
+@app.route("/plate/<key>.png")
+def plate_image(key: str):
+    """Gerendertes Plate-PNG aus dem Cache (strenges Namensmuster, kein
+    Path-Traversal)."""
+    if not re.fullmatch(r"plate-[0-9a-f]{12}\.png", key):
+        abort(404)
+    return send_from_directory(PLATE_CACHE_DIR, key, max_age=86400)
+
+
+def _index_context():
+    """Kontextdaten fuer die Uebersicht (HTML und gerendertes app-a.js)."""
     result = api_request("/sessions")
     if "error" in result:
         flash(f"Fehler beim Laden der Sessions: {result['error']}", "error")
@@ -193,12 +569,40 @@ def index():
             pass
     km_years = sorted(km_years, reverse=True)
 
-    return render_template("index.html", sessions=sessions, now=datetime.now(TZ),
-                           to_local=to_local, vehicle=vehicle, years=years,
-                           dur_parts=dur_parts, version=get_version(),
-                           station_logo=station_logo,
-                           km_points=km_points, km_years=km_years,
-                           km_base_value=KM_BASE_VALUE, km_base_label=km_base_label)
+    # Gesamtsummen auch im View-Context verfuegbar (Inline-Skripte im
+    # Scripts-Block brauchen sie; includes teilen ihre {% set %} nicht)
+    total_kwh = sum(s.get("kwh") or 0 for s in sessions)
+    total_cost = sum(s.get("total_cost") or 0 for s in sessions)
+    total_sessions = len(sessions)
+
+    co2_factor = float(os.environ.get("CO2_G_PER_KWH", "465"))
+    metrics, metrics_years = build_metrics(sessions, km_points, years, co2_factor)
+
+    return dict(
+        sessions=sessions, now=datetime.now(TZ),
+        total_kwh=total_kwh, total_cost=total_cost,
+        total_sessions=total_sessions,
+        to_local=to_local, vehicle=vehicle, years=years,
+        dur_parts=dur_parts, version=get_version(),
+        station_logo=station_logo,
+        km_points=km_points, km_years=km_years,
+        km_base_value=KM_BASE_VALUE, km_base_label=km_base_label,
+        km_per_charge=compute_km_per_charge(sessions),
+        metrics=metrics, metrics_years=metrics_years,
+        co2_factor=co2_factor,
+        plate_png_url=plate_image_url(vehicle.get("name", "")))
+
+
+@app.route("/")
+def index():
+    """Uebersicht: Fahrzeug, Kennzahlen, Charts, km-Auswertung."""
+    return render_template("index.html", **_index_context())
+
+
+@app.route("/sessions")
+def sessions_page():
+    """Separate Seite fuer Ladesessions + Upload/Sync (Auftrag 24.12.)."""
+    return render_template("sessions_page.html", **_index_context())
 
 
 def parse_float(value, default: float = 0.0) -> float:
@@ -357,9 +761,14 @@ STATION_LOGOS = {
 }
 
 
+STATION_LOGO_DIR = "station-logos"
+
+
 def station_logo(name: str) -> str:
-    """Favicon-URL fuer einen Ladetanbieter; leer wenn unbekannt —
-    die Karte blendet das Logo dann aus."""
+    """Original-Anbieter-Icons, self-hosted (static/vendor/station-logos,
+    einmalig lokal abgelegt — kein Google-Favicon-Service mehr, DSGVO/
+    Supply-Chain wie Phase C). Unbekannte Anbieter oder fehlende Datei
+    liefern "" — die Karte zeigt dann das lokale Initialen-Badge."""
     key = (name or "").strip().lower()
     domain = STATION_LOGOS.get(key)
     if not domain:
@@ -369,7 +778,11 @@ def station_logo(name: str) -> str:
                 break
     if not domain:
         return ""
-    return f"https://www.google.com/s2/favicons?domain={domain}&sz=64"
+    path = os.path.join(os.path.dirname(__file__), "static", "vendor",
+                        STATION_LOGO_DIR, f"{domain}.png")
+    if not os.path.exists(path):
+        return ""
+    return url_for("static", filename=f"vendor/{STATION_LOGO_DIR}/{domain}.png")
 
 
 @app.route("/session/<session_id>/duration", methods=["POST"])
@@ -577,5 +990,14 @@ def sync():
 
 
 if __name__ == "__main__":
+    if "--set-password" in sys.argv:
+        pw1 = getpass.getpass("Neues Passwort: ")
+        pw2 = getpass.getpass("Passwort wiederholen: ")
+        if pw1 != pw2 or len(pw1) < 6:
+            print("Abbruch: Passwort ungleich oder zu kurz (< 6 Zeichen).")
+            sys.exit(1)
+        auth_mod.set_password(pw1)
+        print(f"Passwort-Hash geschrieben: {auth_mod.AUTH_FILE}")
+        sys.exit(0)
     port = int(os.environ.get("PORT", 8091))
     app.run(host="0.0.0.0", port=port, debug=False)

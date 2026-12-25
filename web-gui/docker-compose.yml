@@ -17,6 +17,15 @@ services:
       # (leer = kein Basispunkt)
       - KM_BASE_VALUE=${KM_BASE_VALUE:-}
       - KM_BASE_DATE=${KM_BASE_DATE:-}
+      # State (Passwort-Hash, SECRET_KEY) in einem Volume — ueberlebt
+      # Container-Rebuilds bei Updates
+      - DATA_DIR=/data
+      - SECRET_KEY=${SECRET_KEY:-}
+    volumes:
+      - spritmonitor-gui-data:/data
     restart: unless-stopped
     extra_hosts:
       - "host.docker.internal:host-gateway"
+
+volumes:
+  spritmonitor-gui-data:
