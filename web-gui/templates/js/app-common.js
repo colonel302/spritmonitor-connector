@@ -192,55 +192,41 @@
             });
         })();
 
-// Theme-Switch: drei Themes (light / neon / dark), Standard: neon.
+// Theme-Umschalter: drei Themes (light / neon / dark), Standard: neon.
         // data-ui-theme = eigenes Design-Theme; data-bs-theme = Bootstrap-
         // Schema (neon und dark teilen sich das Dark-Schema).
+        // Umschaltung ueber eine Segment-Button-Gruppe in der Navbar.
         const html = document.documentElement;
-        const toggle = document.getElementById('themeToggle');
+        const themeBtns = Array.from(document.querySelectorAll('[data-theme-btn]'));
         const THEMES = ['light', 'neon', 'dark'];
-        const ICONS = {
-            light: 'bi bi-sun-fill theme-toggle fs-5',
-            neon: 'bi bi-lightning-charge-fill theme-toggle fs-5',
-            dark: 'bi bi-moon-stars-fill theme-toggle fs-5'
-        };
-        const TITLES = {
-            light: 'Theme Hell — Klick wechselt zu Neon',
-            neon: 'Theme Neon — Klick wechselt zu Dunkel',
-            dark: 'Theme Dunkel — Klick wechselt zu Hell'
-        };
         function applyTheme(name) {
             html.setAttribute('data-ui-theme', name);
             html.setAttribute('data-bs-theme', name === 'light' ? 'light' : 'dark');
+            themeBtns.forEach(b => {
+                const on = b.getAttribute('data-theme-btn') === name;
+                b.classList.toggle('active', on);
+                b.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
         }
         let theme = localStorage.getItem('theme');
         if (!THEMES.includes(theme)) { theme = 'neon'; }
         applyTheme(theme);
-        updateIcon();
 
-        if (toggle) toggle.addEventListener('click', () => {
-            const cur = html.getAttribute('data-ui-theme') || theme;
-            const next = THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length];
-            applyTheme(next);
-            theme = next;
-            localStorage.setItem('theme', next);
-            updateIcon();
-            // Charts neu faerben
+        themeBtns.forEach(b => b.addEventListener('click', () => {
+            const name = b.getAttribute('data-theme-btn');
+            applyTheme(name);
+            theme = name;
+            localStorage.setItem('theme', name);
+            // Charts neu faerben (Verlaeufe haengen am Theme)
             recolorChart(window.kwhChart);
             recolorChart(window.statusChart);
             recolorChart(window.typeChart);
             recolorChart(window.kmChart);
             recolorChart(window.durChart);
             recolorChart(window.powerChart);
-        });
+        }));
 
-        function updateIcon() {
-            const name = html.getAttribute('data-ui-theme') || theme;
-            if (!toggle) return;
-            toggle.className = ICONS[name] || ICONS.neon;
-            toggle.title = TITLES[name] || '';
-        }
-
-        // "Heute"-Button: setzt Start auf 00:00 und Ende auf jetzt
+// "Heute"-Button: setzt Start auf 00:00 und Ende auf jetzt
         const todayBtn = document.getElementById('todayBtn');
         if (todayBtn) todayBtn.addEventListener('click', () => {
             const now = new Date();

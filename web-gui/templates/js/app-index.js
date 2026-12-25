@@ -295,6 +295,8 @@
         // kommt per CSS drop-shadow auf den Canvas (theme.css).
         function neonGradient(ctx, inner, outer) {
             const ch = ctx.chart;
+            // Hell-Theme: satte, flache Farben — kein Leucht-Kern
+            if (document.documentElement.getAttribute('data-ui-theme') === 'light') return outer;
             if (!ch.chartArea) return inner;
             const a = ch.chartArea;
             const cx = (a.left + a.right) / 2, cy = (a.top + a.bottom) / 2;

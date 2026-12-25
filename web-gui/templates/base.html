@@ -37,7 +37,11 @@
                 <span class="text-body-secondary small d-none d-sm-inline">
                     {{ now.strftime('%d.%m.%Y %H:%M') }}
                 </span>
-                <i class="bi bi-moon-stars-fill theme-toggle fs-5" id="themeToggle" title="Dark Mode"></i>
+                <div class="btn-group btn-group-sm theme-switch" role="group" aria-label="Theme waehlen">
+                    <button type="button" class="btn" data-theme-btn="light" title="Theme Hell" aria-pressed="false"><i class="bi bi-sun-fill"></i></button>
+                    <button type="button" class="btn" data-theme-btn="neon" title="Theme Neon" aria-pressed="false"><i class="bi bi-lightning-charge-fill"></i></button>
+                    <button type="button" class="btn" data-theme-btn="dark" title="Theme Dunkel" aria-pressed="false"><i class="bi bi-moon-stars-fill"></i></button>
+                </div>
             </div>
         </div>
     </nav>

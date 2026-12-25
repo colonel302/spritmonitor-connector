@@ -422,3 +422,19 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
    --bs-body-bg (#212529) = graue Fläche; transparent ueber dem Glas */
 .panel .table { --bs-table-bg: transparent; }
 .panel .table > :not(caption) > * > * { background-color: transparent; }
+
+/* Theme-Umschalter: Segment-Gruppe in der Navbar */
+.theme-switch .btn {
+    border: 1px solid var(--glass-border);
+    color: var(--bs-secondary-color);
+    background: rgba(148, 163, 184, .08);
+    padding: .25rem .55rem;
+}
+.theme-switch .btn:hover { color: var(--bs-body-color); background: rgba(148, 163, 184, .16); }
+.theme-switch .btn.active {
+    background: rgba(99, 102, 241, .22);
+    border-color: rgba(129, 140, 248, .55);
+    color: var(--bs-body-color);
+}
+[data-bs-theme="dark"] .theme-switch .btn { color: #94a3b8; }
+[data-bs-theme="dark"] .theme-switch .btn.active { color: #e2e8f0; }
