@@ -20,6 +20,21 @@ Einstellungen → Add-ons → Repositories → dieses Repository neu laden.
    in der secrets-Datei `/data/.config/secrets.json` (Vorlage:
    `.config/secrets.example.json`). Die secrets-Datei hat Vorrang.
 
+## Passwort vergessen / Wiederherstellung
+
+Der Login-Schutz laesst sich bewusst nur **serverseitig** aufheben —
+wer keinen Serverzugriff hat, kommt nicht an das Konto. Drei Wege
+(Reihenfolge: Dateivorrang — `.auth.json` schlaegt die Env):
+
+1. **CLI im Container** (interaktiv, schreibt einen neuen Hash):
+   `docker compose run --rm -it spritmonitor-gui python app.py --set-password`
+2. **Schutzdatei loeschen** → GUI laeuft wieder im offenen LAN-Modus;
+   danach neues Passwort ueber *Einstellungen* setzen:
+   `docker compose exec spritmonitor-gui rm /data/.auth.json`
+3. **Env-Hash** `GUI_PASSWORD_HASH` in der Compose-Umgebung pflegen
+   (gilt, solange keine `.auth.json` existiert; Hash erzeugen mit
+   `python -c "from werkzeug.security import generate_password_hash; print(generate_password_hash('WORT'))"`)
+
 ## Historischer Abgleich
 
 `history_start` / `history_end` (Format `JJJJ-MM-TT HH:MM`) setzen und Add-on

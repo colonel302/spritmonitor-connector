@@ -24,7 +24,10 @@
             <button type="submit" class="btn btn-primary w-100">Anmelden</button>
         </form>
         <p class="small text-body-secondary mt-3 mb-0 text-center">
-            Passwort vergessen? Auf dem Server: <code>python app.py --set-password</code>
+            Passwort vergessen? Auf dem Server:<br>
+            <code>docker compose run --rm -it spritmonitor-gui python app.py --set-password</code><br>
+            oder <code>.auth.json</code> im Data-Volume löschen (LAN-Modus).
+            Details: DOCS.md im Repository.
         </p>
     </div>
 </body>
