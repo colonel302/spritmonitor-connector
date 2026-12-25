@@ -2,6 +2,10 @@
 
 Web-Interface zur Verwaltung der erkannten Ladesessions: Gesamtbetrag nachtragen, Sessions löschen, historischen Sync starten.
 
+Lizenz: PolyForm Noncommercial 1.0.0 (Root-`LICENSE`); der eingebettete
+Kennzeichen-Generator stammt von Niklas Wagner (PolyForm NC, siehe
+`third_party/license-plate-generator/VENDOR.md`).
+
 ## Voraussetzungen
 
 - Docker + Docker Compose
@@ -28,6 +32,10 @@ nano .env   # eigene Werte eintragen
 docker compose up -d
 ```
 
+Fertige Images statt lokaler Builds sind unter
+`ghcr.io/colonel302/spritmonitor-gui` verfügbar (Compose-Datei enthält
+`image:` + `build:`-Fallback): `docker compose pull && docker compose up -d`.
+
 Die GUI ist dann unter `http://<server-ip>:8091` erreichbar (oder über deinen NPM/Reverse-Proxy).
 
 **Was du in der `.env` anpassen kannst:**
@@ -38,9 +46,10 @@ Die GUI ist dann unter `http://<server-ip>:8091` erreichbar (oder über deinen N
 | `CONNECTOR_TOKEN` | API-Token des Connectors | Nur wenn im Add-on ein `api_token` gesetzt wurde |
 | `PORT` | Port, auf dem die Web-GUI lauscht | Standard 8091 |
 
-### 3. NPM / Reverse-Proxy (optional)
+### 3. Reverse-Proxy (optional)
 
-Du hast erwähnt, dass du den NPM selbst einrichtest. Ein Beispiel für nginx:
+Wer die GUI außerhalb des LAN erreichbar macht, sollte einen Reverse-Proxy
+verwenden. Ein Beispiel für nginx:
 
 ```nginx
 location /spritmonitor {
@@ -71,8 +80,10 @@ location /spritmonitor {
 
 ## Sicherheit
 
-**Wichtig:** Die GUI hat keinen eingebauten Login! Schütze sie über:
-- NPM mit Basic-Auth / OAuth
+Die GUI bietet einen **optionalen eingebauten Login** (Passwort festlegen/ändern
+unter *Einstellungen*; Policy nach BSI-Empfehlung, Wiederherstellung nur
+serverseitig). Bei Internet-Exposition zusätzlich empfehlenswert:
+- Reverse-Proxy mit Basic-Auth / OAuth
 - Firewall (nur lokales Netzwerk)
 - VPN-Zugang
 
