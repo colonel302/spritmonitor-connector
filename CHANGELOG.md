@@ -3,8 +3,9 @@
 Der Changelog beschreibt immer nur die **aktuellste** Version.
 Fruehere History: GitHub-Commit-Historie und Pull Requests.
 
-## 26.12.17-alpha — Pre-Release (25.12.2026)
+## 26.12.18-alpha — Pre-Release (25.12.2026)
 
-- Ladesessions: Neon-Box-Effekt (Ref: CodePen qEaXVPo) um die Cards —
-  Glow in der Farbe des Ladetyps (gruen = AC, orange = DC, blau ohne Typ),
-  nur Neon-Theme, Glas-Tiefsschatten bleibt erhalten
+- Neon-Box-Effekt der Lade-Session-Cards ueberarbeitet (war zu schwach und
+  wirkte nur unter der Box): leuchtende Umrandung in der Ladetyp-Farbe plus
+  Bloem (10/26 px) und dezenten Innen-Schimmer — symmetrisch um die ganze
+  Box, wie im Pen-Referenz (CodePen qEaXVPo neon box)

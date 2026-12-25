@@ -424,10 +424,14 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
    Glow in der Farbe des Ladetyps (gruen=AC, orange=DC, blau=ohne Typ),
    nur Neon-Theme; Glas-Tiefsschatten bleibt erhalten */
 [data-ui-theme="neon"] .session-card {
-    box-shadow: 0 0 8px var(--fx-box, rgba(14, 165, 233, .55)),
-                0 0 20px var(--fx-box2, rgba(14, 165, 233, .35)),
+    /* Neon-Box wie im Pen: leuchtende Umrandung + Bloom + Innen-Schimmer,
+       symmetrisch um die ganze Box (nicht nur unten) */
+    border: 1px solid var(--fx-b, rgba(14, 165, 233, .9));
+    box-shadow: 0 0 10px var(--fx-box, rgba(14, 165, 233, .8)),
+                0 0 26px var(--fx-box2, rgba(14, 165, 233, .5)),
+                inset 0 0 14px var(--fx-in, rgba(14, 165, 233, .18)),
                 var(--glass-shadow);
 }
-[data-ui-theme="neon"] .session-card.fx-box-green { --fx-box: rgba(16, 185, 129, .75); --fx-box2: rgba(16, 185, 129, .45); }
-[data-ui-theme="neon"] .session-card.fx-box-orange { --fx-box: rgba(249, 115, 22, .75); --fx-box2: rgba(249, 115, 22, .45); }
-[data-ui-theme="neon"] .session-card.fx-box-blue { --fx-box: rgba(14, 165, 233, .75); --fx-box2: rgba(14, 165, 233, .45); }
+[data-ui-theme="neon"] .session-card.fx-box-green { --fx-b: rgba(16, 185, 129, .9); --fx-box: rgba(16, 185, 129, .8); --fx-box2: rgba(16, 185, 129, .5); --fx-in: rgba(16, 185, 129, .18); }
+[data-ui-theme="neon"] .session-card.fx-box-orange { --fx-b: rgba(249, 115, 22, .9); --fx-box: rgba(249, 115, 22, .8); --fx-box2: rgba(249, 115, 22, .5); --fx-in: rgba(249, 115, 22, .18); }
+[data-ui-theme="neon"] .session-card.fx-box-blue { --fx-b: rgba(14, 165, 233, .9); --fx-box: rgba(14, 165, 233, .8); --fx-box2: rgba(14, 165, 233, .5); --fx-in: rgba(14, 165, 233, .18); }
