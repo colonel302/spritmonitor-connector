@@ -228,23 +228,24 @@
 
 
 
-/* Kennzeichen-Maße wie im Bestand (Hoehe 26px, Inhalt ~22px, EU-Band 10px,
-   Border 2px) - Override der Bibliotheks-Vorgaben */
-.kennzeichen.kennzeichen {
-    --kennzeichen-height: 26px;
-    --kennzeichen-band-width: 10px;
-    --kennzeichen-border-width: 2px;
-    --kennzeichen-radius: 2px;
-    --kennzeichen-content-gap: 4px;
-    --kennzeichen-font-size: 20px;
-    --kennzeichen-shadow: none;
+/* EU-Kennzeichen (eigene Umsetzung, Look gem. Spritmonitor.de):
+   scharfe Ecken, 2 px schwarzer Rand, weisse Flaeche, blauer Streifen
+   mit gelbem Sternchen-Ring und D — flach wie im Original */
+.smplate {
+    display: inline-flex;
+    align-items: stretch;
+    height: 26px;
+    border: 2px solid #000;
+    background: #fff;
+    font-family: Arial, Helvetica, sans-serif;
+    font-weight: 700;
+    font-size: 17px;
+    color: #000;
+    letter-spacing: .04em;
+    vertical-align: middle;
 }
-.kennzeichen .kennzeichen__content { padding: 0 6px; }
-.kennzeichen .kennzeichen__country { font-size: 6px; }
-.kennzeichen .kennzeichen__stars { top: 3px; width: 8px; height: 8px; }
-.kennzeichen .kennzeichen__star { font-size: 3px; }
-.kennzeichen .kennzeichen__seal--inspection { width: 7px; height: 7px; }
-.kennzeichen .kennzeichen__seal--registration { width: 8px; height: 8px; }
+.smplate__band { height: 100%; aspect-ratio: 10 / 22; display: block; }
+.smplate__text { display: flex; align-items: center; padding: 0 10px; white-space: nowrap; }
 
 /* Link im Fahrzeug-Header (blauer Hintergrund) muss immer lesbar sein
    (bestimmtheitsstark, damit kein Theme/Bootstrap zurueckfaellt) */

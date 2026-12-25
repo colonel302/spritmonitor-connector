@@ -9,7 +9,6 @@
     {# Self-hosted (Version A): kein CDN mehr #}
     <link href="{{ url_for('static', filename='vendor/css/bootstrap.min.css') }}?v={{ cache_key }}" rel="stylesheet">
     <link href="{{ url_for('static', filename='vendor/css/bootstrap-icons.min.css') }}?v={{ cache_key }}" rel="stylesheet">
-        <link href="{{ url_for('static', filename='vendor/kennzeichen/kennzeichen.min.css') }}?v={{ cache_key }}" rel="stylesheet">
     <link href="{{ url_for('static', filename='css/theme.css') }}?v={{ cache_key }}" rel="stylesheet">
 </head>
 <body>
@@ -75,7 +74,7 @@
 
     <script src="{{ url_for('static', filename='vendor/js/bootstrap.bundle.min.js') }}?v={{ cache_key }}"></script>
     <script src="{{ url_for('static', filename='vendor/js/chart.umd.min.js') }}?v={{ cache_key }}"></script>
-    <script src="{{ url_for('static', filename='vendor/kennzeichen/kennzeichencss.min.js') }}?v={{ cache_key }}" defer></script>
+
     
     {% block scripts %}{% endblock %}
     <script src="{{ url_for('static', filename='js/csrf.js') }}?v={{ cache_key }}" defer></script>
