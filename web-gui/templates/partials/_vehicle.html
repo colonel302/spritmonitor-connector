@@ -6,7 +6,7 @@
             <div class="d-flex align-items-stretch gap-4 flex-wrap">
                 <!-- Linke Spalte: grosser Bildblock + Kennzeichen darunter -->
                 <div class="vehicle-image-column">
-                    {% set img_url = vehicle.get('image_url') or ('https://www.spritmonitor.de/pics/vehicle/' ~ vehicle.id ~ '.jpg' if vehicle.get('id') else '') %}
+                    {% set img_url = custom_photo_url or vehicle.get('image_url') or ('https://www.spritmonitor.de/pics/vehicle/' ~ vehicle.id ~ '.jpg' if vehicle.get('id') else '') %}
                     {% if img_url %}
                       <img src="{{ img_url }}" alt="Fahrzeug" class="vehicle-img"
                            data-fallback="{{ url_for('static', filename='favicon.png') }}">

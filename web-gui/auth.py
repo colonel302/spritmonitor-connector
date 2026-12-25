@@ -67,6 +67,13 @@ def is_logged_in() -> bool:
     return bool(session.get("auth_ok")) and password_set()
 
 
+def verify_password(password: str) -> bool:
+    """Prueft ein Passwort gegen den gesetzten Hash (für die
+    Passwort-Änderung auf der Einstellungsseite)."""
+    stored = load_password_hash()
+    return bool(stored) and check_password_hash(stored, password)
+
+
 def csrf_token() -> str:
     if "_csrf" not in session:
         session["_csrf"] = secrets.token_hex(16)

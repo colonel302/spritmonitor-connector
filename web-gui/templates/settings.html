@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Einstellungen{% endblock %}
+{% block content %}
+{# Einstellungen (Auftrag 25.12.): eigenes Fahrzeugfoto statt
+   Spritmonitor-Bild + Passwort-Verwaltung als Seite statt CLI-Befehl #}
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card glass h-100">
+            <div class="card-body">
+                <h1 class="h5 mb-3"><i class="bi bi-image me-1"></i>Fahrzeugfoto</h1>
+                <p class="small text-body-secondary">
+                    Ein eigenes Foto hat Vorrang vor dem Spritmonitor-Bild —
+                    die Quelle bei Spritmonitor ist auf 150×150 px begrenzt
+                    und wirkt daher groß gerendert weich. Ohne eigenes Foto
+                    wird das Spritmonitor-Bild verwendet.
+                </p>
+                {% if custom_photo_url %}
+                    <img src="{{ custom_photo_url }}" alt="Eigenes Fahrzeugfoto"
+                         class="img-fluid rounded mb-3" style="max-height: 240px; width: auto;">
+                    <form method="post" action="{{ url_for('settings_photo_delete') }}">
+                        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                        <button class="btn btn-sm btn-outline-danger">
+                            <i class="bi bi-trash me-1"></i>Eigenes Foto entfernen
+                        </button>
+                    </form>
+                {% else %}
+                    <p class="small opacity-75 mb-3">Aktuell: Spritmonitor-Bild.</p>
+                {% endif %}
+                <form method="post" action="{{ url_for('settings_photo') }}"
+                      enctype="multipart/form-data" class="mt-3">
+                    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                    <div class="mb-2">
+                        <label class="form-label small" for="photo">Neues Foto (JPG, PNG oder WebP, max. 8 MB)</label>
+                        <input type="file" id="photo" name="photo" class="form-control form-control-sm"
+                               accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+                    </div>
+                    <button class="btn btn-sm btn-primary">
+                        <i class="bi bi-upload me-1"></i>Foto hochladen
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card glass h-100">
+            <div class="card-body">
+                <h1 class="h5 mb-3"><i class="bi bi-shield-lock me-1"></i>Passwort</h1>
+                {% if auth_required %}
+                    <p class="small text-body-secondary">
+                        Login ist aktiv — zum Ändern das aktuelle Passwort mitgeben.
+                    </p>
+                    <form method="post" action="{{ url_for('settings_password') }}">
+                        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                        <div class="mb-2">
+                            <label class="form-label small" for="cur">Aktuelles Passwort</label>
+                            <input type="password" id="cur" name="current" class="form-control form-control-sm"
+                                   autocomplete="current-password" required>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small" for="p1">Neues Passwort</label>
+                            <input type="password" id="p1" name="pw1" class="form-control form-control-sm"
+                                   autocomplete="new-password" minlength="6" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small" for="p2">Neues Passwort wiederholen</label>
+                            <input type="password" id="p2" name="pw2" class="form-control form-control-sm"
+                                   autocomplete="new-password" minlength="6" required>
+                        </div>
+                        <button class="btn btn-sm btn-primary">
+                            <i class="bi bi-check2 me-1"></i>Passwort ändern
+                        </button>
+                    </form>
+                {% else %}
+                    <p class="small text-body-secondary">
+                        LAN-Modus: die GUI ist ohne Login offen. Sobald ein
+                        Passwort festgelegt ist, ist der Login für alle Seiten
+                        Pflicht. (Wiederherstellung notfalls weiterhin per
+                        <code>python app.py --set-password</code> möglich.)
+                    </p>
+                    <form method="post" action="{{ url_for('settings_password') }}">
+                        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                        <div class="mb-2">
+                            <label class="form-label small" for="p1">Passwort (min. 6 Zeichen)</label>
+                            <input type="password" id="p1" name="pw1" class="form-control form-control-sm"
+                                   autocomplete="new-password" minlength="6" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small" for="p2">Wiederholen</label>
+                            <input type="password" id="p2" name="pw2" class="form-control form-control-sm"
+                                   autocomplete="new-password" minlength="6" required>
+                        </div>
+                        <button class="btn btn-sm btn-primary">
+                            <i class="bi bi-check2 me-1"></i>Passwort festlegen
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

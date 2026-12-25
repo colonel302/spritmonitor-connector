@@ -28,6 +28,10 @@
                     <a class="nav-link {{ 'active' if request.endpoint == 'sessions_page' }}"
                        href="{{ url_for('sessions_page') }}"><i class="bi bi-plug me-1"></i>Ladesessions</a>
                 </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ 'active' if request.endpoint == 'settings_page' }}"
+                       href="{{ url_for('settings_page') }}"><i class="bi bi-gear me-1"></i>Einstellungen</a>
+                </li>
             </ul>
             <div class="d-flex align-items-center gap-3 ms-md-auto">
                 {% if auth_required and auth_logged_in() %}
@@ -65,9 +69,9 @@
         <footer class="text-center mt-5">
             Spritmonitor Connector — Web-GUI v{{ version }}
             {% if not auth_required %}
-              {# Einmalige Erstinstallations-Entscheidung: dezenter Hinweis, kein Banner #}
-              <div class="mt-1">Hinweis: LAN-Modus ohne Passwortschutz — aktivierbar mit
-                <code>python app.py --set-password</code>.</div>
+              {# LAN-Hinweis verlinkt jetzt die Einstellungsseite (Auftrag 25.12.) #}
+              <div class="mt-1">Hinweis: LAN-Modus ohne Passwortschutz —
+                <a href="{{ url_for('settings_page') }}">Passwort festlegen</a>.</div>
             {% endif %}
         </footer>
     </div>
