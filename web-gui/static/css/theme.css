@@ -395,3 +395,19 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
 
 /* Brand-Blitz auf Palette (orange) */
 .brand-bolt { color: #f97316; }
+
+/* Primary-Buttons auf Paletten-Blau (Freigabe 25.12.): konsistent mit
+   Charts/Badges; Hover/Active/Disabled in Stufen derselben Hue-Familie
+   (sky-500/600/700), Fokus-Ring likewise */
+.btn-primary {
+    --bs-btn-bg: #0ea5e9;
+    --bs-btn-border-color: #0ea5e9;
+    --bs-btn-hover-bg: #0284c7;
+    --bs-btn-hover-border-color: #0284c7;
+    --bs-btn-active-bg: #0369a1;
+    --bs-btn-active-border-color: #0369a1;
+    --bs-btn-disabled-bg: #0ea5e9;
+    --bs-btn-disabled-border-color: #0ea5e9;
+    --bs-btn-focus-shadow-rgb: 14, 165, 233;
+    --bs-btn-focus-ring-color: rgba(14, 165, 233, .35);
+}
