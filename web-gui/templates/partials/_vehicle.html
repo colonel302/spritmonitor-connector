@@ -90,7 +90,7 @@
                             {'label': 'Hubraum', 'keys': ['displacement', 'hubraum', 'cubic_capacity'], 'unit': ' cm³'},
                             {'label': 'Verbrauch', 'keys': ['consumption', 'energy_consumption', 'stromverbrauch', 'catalogmileage'], 'unit': ' ' ~ ('kWh/100km' if is_e else 'l/100km')},
                             {'label': 'Leergewicht', 'keys': ['weight', 'curb_weight', 'leergewicht'], 'unit': ' kg'},
-                            {'label': 'Batterie/Tank', 'keys': ['tankvolume'], 'unit': ' ' ~ ('kWh' if is_e else 'l')},
+                            {'label': 'Batterie' if is_e else 'Tank', 'keys': ['tankvolume'], 'unit': ' ' ~ ('kWh' if is_e else 'l')},
                         ] %}
                             {% set nsv = namespace(val=none) %}
                             {% for k in item['keys'] %}
