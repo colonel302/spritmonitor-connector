@@ -139,20 +139,33 @@
             afterDatasetsDraw(chart) {
                 if (document.documentElement.getAttribute('data-ui-theme') !== 'neon') return;
                 const ctx = chart.ctx;
+                // Basis-Rezept (straffer als 30px-Rand: naeher + saettigter,
+                // damit auf dem dunklen Panel kein blauer Rand um die Donuts
+                // entsteht) + Hover-Rezept (Neon-Text-Hover aus dem Pen:
+                // Glow wird auf dem aktiven Element staerker)
+                const BASE = [[6, .9], [14, .5], [22, .25]];
+                const HOVER = [[10, 1], [26, .7], [48, .4]];
+                const paint = (el, ds, i, layers) => {
+                    const pal = PAL[baseOf(ds, { dataIndex: i })];
+                    if (!pal || typeof el.draw !== 'function') return;
+                    for (const [blur, a] of layers) {
+                        ctx.save();
+                        ctx.shadowBlur = blur;
+                        ctx.shadowColor = haloFor(pal.base, a);
+                        el.draw(ctx);
+                        ctx.restore();
+                    }
+                };
                 chart.data.datasets.forEach((ds, di) => {
                     const meta = chart.getDatasetMeta(di);
                     if (meta.hidden || !meta.data) return;
-                    meta.data.forEach((el, i) => {
-                        const pal = PAL[baseOf(ds, { dataIndex: i })];
-                        if (!pal || typeof el.draw !== 'function') return;
-                        for (const [blur, a] of [[6, .85], [16, .45], [30, .16]]) {
-                            ctx.save();
-                            ctx.shadowBlur = blur;
-                            ctx.shadowColor = haloFor(pal.base, a);
-                            el.draw(ctx);
-                            ctx.restore();
-                        }
-                    });
+                    meta.data.forEach((el, i) => paint(el, ds, i, BASE));
+                });
+                const actives = chart.getActiveElements ? chart.getActiveElements() : [];
+                actives.forEach((a) => {
+                    const ds = chart.data.datasets[a.datasetIndex];
+                    const meta = chart.getDatasetMeta(a.datasetIndex);
+                    if (ds && meta && meta.data[a.index]) paint(meta.data[a.index], ds, a.index, HOVER);
                 });
             }
         };
