@@ -18,6 +18,7 @@ from __future__ import annotations
 import hmac
 import json
 import os
+import re
 import secrets
 import time
 
@@ -72,6 +73,59 @@ def verify_password(password: str) -> bool:
     Passwort-Änderung auf der Einstellungsseite)."""
     stored = load_password_hash()
     return bool(stored) and check_password_hash(stored, password)
+
+
+# ---------- Passwort-Policy (BSI-Richtlinie) ----------
+# BSI ("Sichere Passwörter erstellen", bsi.bund.de) nennt zwei gleichwertige
+# Modelle: (A) mindestens 8 Zeichen aus allen vier Zeichenarten
+# (Gross-/Kleinbuchstaben, Ziffern, Sonderzeichen) oder (B) mindestens 25
+# Zeichen (Passphrase). Zusaetzlich Defense-in-Depth: eine kleine
+# Blacklist gaengiger Passwoerter und appspezifischer Begriffe.
+COMMON_PASSWORDS = {
+    "password", "password1", "password123", "123456", "123456789",
+    "12345678", "12345", "1234567", "111111", "11111111", "qwerty",
+    "abc123", "123123", "987654321", "1234567890", "000000", "1234",
+    "iloveyou", "monkey", "dragon", "master", "shadow", "sunshine",
+    "princess", "login", "starwars", "letmein", "welcome", "admin",
+    "passwort", "123456789a", "qwertz", "ssssss", "1q2w3e4r",
+}
+APP_TERMS = ("spritmonitor", "connector", "colonels", "sprit")
+PW_MIN, PW_MAX = 8, 128
+
+
+def _char_classes(pw: str) -> int:
+    n = 0
+    if re.search(r"[A-ZÄÖÜ]", pw):
+        n += 1
+    if re.search(r"[a-zäöüß]", pw):
+        n += 1
+    if re.search(r"[0-9]", pw):
+        n += 1
+    if re.search(r"[^A-Za-z0-9äöüÄÖÜß]", pw):
+        n += 1
+    return n
+
+
+def password_policy_error(pw: str) -> str | None:
+    """Prueft ein Passwort gegen die BSI-Policy; None = akzeptiert,
+    sonst ein deutschsprachiger Fehlergrund fuer Flash/UI."""
+    n = len(pw)
+    if n < PW_MIN:
+        return f"Mindestens {PW_MIN} Zeichen (BSI-Empfehlung)."
+    if n > PW_MAX:
+        return f"Maximal {PW_MAX} Zeichen."
+    classes = _char_classes(pw)
+    if not (n >= 25 and classes >= 2 or n >= PW_MIN and classes == 4):
+        return ("Entweder alle vier Zeichenarten (Gross-/Kleinbuchstaben, "
+                "Ziffer, Sonderzeichen) oder mindestens 25 Zeichen "
+                "(Passphrase).")
+    low = pw.lower()
+    if low in COMMON_PASSWORDS:
+        return "Zu gaengiges Passwort — bitte waehlen."
+    for term in APP_TERMS:
+        if term in low:
+            return "Enthält einen appspezifischen Begriff."
+    return None
 
 
 def csrf_token() -> str:
