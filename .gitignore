@@ -25,3 +25,4 @@ __pycache__/
 .secret_key
 .auth.json
 .venv/
+vehicle-photo.*
