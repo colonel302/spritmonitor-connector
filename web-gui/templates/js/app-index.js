@@ -285,7 +285,6 @@
                 plugins: { legend: { position: 'bottom', labels: { color: textColor() } } }
             }
         });
-        window.statusChart.$neonHues = chartStatusKeys.map(k => statusColors[k] || '#6366f1');
 
         // Ladeverteilung AC/DC (Donut) — gleiches Farbschema wie ueberall:
         // gruen = AC, orange = DC
@@ -334,7 +333,6 @@
         }
         function barGradient(ctx) {
             const base = baseOf(ctx.dataset, ctx);
-            if (isLightTheme()) return base;
             const ch = ctx.chart, a = ch.chartArea;
             if (!a) return base;
             const g = ch.ctx.createLinearGradient(0, a.top, 0, a.bottom);
@@ -344,7 +342,6 @@
         }
         function pointGradient(ctx) {
             const base = baseOf(ctx.dataset, ctx);
-            if (isLightTheme()) return base;
             const ch = ctx.chart;
             const meta = ch.getDatasetMeta(ctx.datasetIndex);
             const el = meta && meta.data ? meta.data[ctx.dataIndex] : null;
@@ -356,104 +353,7 @@
             return g;
         }
 
-        // --- Neon-Palette (Auftrag 25.12.): genau vier Neon-Farben, jede
-        // aus ihrem Chart: gruen + blau (Status-Verteilung), lila (kWh pro
-        // Ladevorgang), orange (Ladeverteilung AC/DC). Ein Design fuer alle
-        // Charts: jedes Element (Balken, Pointe, Bogen, avg-Linie) erhaelt
-        // einen Halo in seiner eigenen Paletten-Farbe.
-        const NEON = {
-            green:  'rgba(16, 185, 129, .6)',
-            blue:   'rgba(14, 165, 233, .6)',
-            purple: 'rgba(99, 102, 241, .6)',
-            orange: 'rgba(249, 115, 22, .6)'
-        };
-        function haloFor(c, alpha) {
-            const p = parseColor(c);
-            const rgb = p ? `${p[0] | 0}, ${p[1] | 0}, ${p[2] | 0}` : '129, 140, 248';
-            return `rgba(${rgb}, ${alpha == null ? .6 : alpha})`;
-        }
-        const neonHaloPlugin = {
-            id: 'neonHalo',
-            afterDatasetsDraw(chart) {
-                if (document.documentElement.getAttribute('data-ui-theme') !== 'neon') return;
-                const ctx = chart.ctx;
-                const baseType = chart.config.type;
-                chart.data.datasets.forEach((ds, di) => {
-                    const meta = chart.getDatasetMeta(di);
-                    if (meta.hidden) return;
-                    const dsType = ds.type || baseType;
-                    const hueOf = i => {
-                        let b = ds.neonBase;
-                        if (Array.isArray(b)) b = b[i];
-                        return b || ds.borderColor;
-                    };
-                    if (dsType === 'doughnut') {
-                        const hues = chart.$neonHues || [];
-                        meta.data.forEach((arc, i) => {
-                            const h = hues[i] || hueOf(i);
-                            if (!h) return;
-                            const pr = arc.getProps(['x', 'y', 'startAngle', 'endAngle', 'innerRadius', 'outerRadius'], true);
-                            ctx.save();
-                            ctx.shadowBlur = 16;
-                            ctx.shadowColor = haloFor(h, .6);
-                            ctx.beginPath();
-                            ctx.arc(pr.x, pr.y, (pr.innerRadius + pr.outerRadius) / 2, pr.startAngle, pr.endAngle);
-                            ctx.lineWidth = Math.max(2, pr.outerRadius - pr.innerRadius);
-                            ctx.strokeStyle = haloFor(h, .9);
-                            ctx.stroke();
-                            ctx.restore();
-                        });
-                    } else if (dsType === 'bar') {
-                        meta.data.forEach((el, i) => {
-                            const h = hueOf(i);
-                            if (!h) return;
-                            const pr = el.getProps(['x', 'y', 'base', 'width'], true);
-                            if (!isFinite(pr.x) || !isFinite(pr.y)) return;
-                            const top = Math.min(pr.y, pr.base), hgt = Math.abs(pr.base - pr.y);
-                            ctx.save();
-                            ctx.shadowBlur = 14;
-                            ctx.shadowColor = haloFor(h, .6);
-                            ctx.strokeStyle = haloFor(h, .8);
-                            ctx.lineWidth = 1.5;
-                            ctx.strokeRect(pr.x - pr.width / 2, top, pr.width, hgt);
-                            ctx.restore();
-                        });
-                    } else {
-                        meta.data.forEach((el, i) => {
-                            const h = hueOf(i);
-                            if (!h) return;
-                            const pr = el.getProps(['x', 'y'], true);
-                            if (!isFinite(pr.x)) return;
-                            const r = (el.options && el.options.radius ? el.options.radius : 4) + 1;
-                            ctx.save();
-                            ctx.shadowBlur = 14;
-                            ctx.shadowColor = haloFor(h, .6);
-                            ctx.beginPath();
-                            ctx.arc(pr.x, pr.y, r, 0, Math.PI * 2);
-                            ctx.strokeStyle = haloFor(h, .8);
-                            ctx.lineWidth = 2;
-                            ctx.stroke();
-                            ctx.restore();
-                        });
-                        if (ds.borderDash && typeof ds.borderColor === 'string' && meta.data.length > 1) {
-                            ctx.save();
-                            ctx.shadowBlur = 12;
-                            ctx.shadowColor = haloFor(ds.borderColor, .5);
-                            ctx.beginPath();
-                            meta.data.forEach((pt, i) => {
-                                const q = pt.getProps(['x', 'y'], true);
-                                if (i === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y);
-                            });
-                            ctx.strokeStyle = haloFor(ds.borderColor, .8);
-                            ctx.lineWidth = ds.borderWidth || 2;
-                            ctx.stroke();
-                            ctx.restore();
-                        }
-                    }
-                });
-            }
-        };
-        Chart.register(neonHaloPlugin);
+
 
         // Einheitliche Neon-Optik fuer ALLE Donut-Arcs (Auftrag 25.12.):
         // radialer Verlauf (heller Kern -> Neon-Rand); der Glow selbst
@@ -521,7 +421,6 @@
                 }
             }
         });
-        window.typeChart.$neonHues = ['#10b981', '#f97316'];
 
         // Kosten-KPI nach Jahr filtern
         const allSessions = [

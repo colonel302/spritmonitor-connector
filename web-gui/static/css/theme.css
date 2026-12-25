@@ -447,3 +447,33 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
 .panel .table > tbody > tr:hover > td { background: rgba(99, 102, 241, .14); }
 .panel .table > tbody > tr > td:first-child { border-radius: .55rem 0 0 .55rem; }
 .panel .table > tbody > tr > td:last-child { border-radius: 0 .55rem .55rem 0; }
+
+/* --- Einheits-Effekt (Auftrag 25.12.): gleiche Grundfarben in allen
+   Themes; 3D-Schatten (Tiefe) auf allen Charts; Neon zusaetzlich mit
+   colored drop-shadow (Hue je Chart aus der 4-Farben-Palette) --- */
+.panel canvas {
+    filter: drop-shadow(0 2px 3px rgba(2, 6, 23, .45));
+}
+[data-bs-theme="light"] .panel canvas {
+    filter: drop-shadow(0 2px 3px rgba(2, 6, 23, .18));
+}
+[data-ui-theme="neon"] #statusChart {
+    filter: drop-shadow(0 2px 3px rgba(2, 6, 23, .45))
+            drop-shadow(0 0 7px rgba(16, 185, 129, .55))
+            drop-shadow(0 0 10px rgba(14, 165, 233, .45));
+}
+[data-ui-theme="neon"] #kwhChart,
+[data-ui-theme="neon"] #kmChart {
+    filter: drop-shadow(0 2px 3px rgba(2, 6, 23, .45))
+            drop-shadow(0 0 8px rgba(99, 102, 241, .55));
+}
+[data-ui-theme="neon"] #typeChart {
+    filter: drop-shadow(0 2px 3px rgba(2, 6, 23, .45))
+            drop-shadow(0 0 8px rgba(249, 115, 22, .55));
+}
+[data-ui-theme="neon"] #durChart,
+[data-ui-theme="neon"] #powerChart {
+    filter: drop-shadow(0 2px 3px rgba(2, 6, 23, .45))
+            drop-shadow(0 0 7px rgba(16, 185, 129, .45))
+            drop-shadow(0 0 9px rgba(249, 115, 22, .40));
+}

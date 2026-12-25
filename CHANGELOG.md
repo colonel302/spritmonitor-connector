@@ -3,17 +3,14 @@
 Der Changelog beschreibt immer nur die **aktuellste** Version.
 Fruehere History: GitHub-Commit-Historie und Pull Requests.
 
-## 26.12.1-alpha — Pre-Release (25.12.2026)
+## 26.12.2-alpha — Pre-Release (25.12.2026)
 
-Versionsschema ab jetzt: **YY.MM.x**; Pre-Release mit `-alpha`-Suffix bis
-zur Produktivuebernahme. Cache-Bust der statischen Dateien erfolgt ueber
-die git-Short-SHA, nicht mehr ueber die Version.
-
-- Drei Themes: Hell / **Neon (Standard)** / Dunkel (ohne Glow);
-  Umschalter als Segment-Gruppe in der Navbar
-- Neon-Einheitsdesign: vier Neon-Farben (gruen + blau Status-Verteilung,
-  lila kWh pro Ladevorgang, orange Ladeverteilung AC/DC); Verlauf
-  "innen heller, aussen dunkler" fuer Donuts/Balken/Punkte; Halo pro Element
-- Ladungen pro Anbieter auf eigener Glas-Flaeche (Zeilen-Trennung,
-  Hover-Akzent) statt grauer Bootstrap-Flaeche
-- Sicherheits-Hardening und Docker-Deployment-Faehigkeit (DATA_DIR-Volume)
+- Einheits-Effekt in allen Diagrammen: gleiche Grundfarben (Orange, Blau,
+  Gruen, Lila) in allen drei Themes; Verlauf "innen heller, aussen dunkler";
+  3D-Schatten (Tiefe) auf allen Charts; Neon zusaetzlich mit colored
+  drop-shadow (Hue je Chart: Status gruen+blau, kWh lila, AC/DC orange,
+  Dauer/Leistung gruen+orange)
+- Per-Element-Outlines (Boxen um Balken/Punkte/Arcs) entfernt
+- Drei Themes (Hell / **Neon als Standard** / Dunkel ohne Glow) mit
+  Segment-Umschalter; Anbieter-Tabelle auf eigener Glas-Flaeche
+- Versionsschema YY.MM.x (Pre-Release `-alpha`), Cache-Bust ueber git-SHA
