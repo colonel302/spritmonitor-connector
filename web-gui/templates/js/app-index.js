@@ -579,3 +579,25 @@
             updateKmChargeStats();
         })();
 
+// Kennzahlen pro 100 km: Jahresfilter aktualisiert Werte + Basiszeilen
+(function () {
+    const METRICS = {{ metrics|tojson }};
+    function deNum(x, dec) {
+        const s = Number(x).toFixed(dec);
+        const parts = s.split('.');
+        return parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (parts[1] ? ',' + parts[1] : '');
+    }
+    function updateMetrics() {
+        const sel = document.getElementById('metricsYearFilter');
+        if (!sel || !METRICS) return;
+        const m = METRICS[sel.value] || METRICS['all'];
+        if (!m) return;
+        const set = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+        const d = m.d || {};
+        set('m-verbrauch', d.verbrauch); set('m-co2', d.co2); set('m-kosten', d.kosten);
+        set('m-verbrauch-base', d.verbrauch_base); set('m-co2-base', d.co2_base);
+        set('m-kosten-base', d.kosten_base);
+    }
+    const ms = document.getElementById('metricsYearFilter');
+    if (ms) ms.addEventListener('change', updateMetrics);
+})();
