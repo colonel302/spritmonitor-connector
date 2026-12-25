@@ -4,6 +4,12 @@ Erkennt Ladesessions aus den mbapi2020-Sensoren und trägt jede abgeschlossene
 Session als Ladevorgang zu Spritmonitor ein (kWh, km-Stand, SOC, Ø-Leistung,
 Dauer, optional Preis).
 
+## Status
+
+**Experimentell** — `stage: experimental` in der config.yaml; Home Assistant
+markiert das Add-on accordingly. Falls der Marker in der HA-UI fehlt:
+Einstellungen → Add-ons → Repositories → dieses Repository neu laden.
+
 ## Token
 
 1. **App-Token:** ist bereits vorkonfiguriert (offizieller Community-Token
