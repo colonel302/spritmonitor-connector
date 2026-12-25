@@ -16,13 +16,16 @@
             background: linear-gradient(135deg, #d3dcfb 0%, #e2f0fb 45%, #dbf5f8 100%);
             font-variant-numeric: tabular-nums;
         }
-        [data-bs-theme="dark"] body {
+        [data-ui-theme="dark"] body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0c4a6e 100%);
+        }
+        [data-ui-theme="neon"] body {
             background: linear-gradient(135deg, #05070f 0%, #0a0f26 50%, #06131d 100%);
             position: relative;
         }
         /* Neon-Aurora (Auftrag 24.12.): vier farbige Glow-Blobs
            (blau, lila, rosa, gruen) hinter dem Inhalt, langsam driftend */
-        [data-bs-theme="dark"] body::before {
+        [data-ui-theme="neon"] body::before {
             content: "";
             position: fixed;
             inset: -22%;
@@ -41,7 +44,7 @@
             to   { transform: translate3d(3%, 3%, 0) scale(1.08); }
         }
         @media (prefers-reduced-motion: reduce) {
-            [data-bs-theme="dark"] body::before { animation: none; }
+            [data-ui-theme="neon"] body::before { animation: none; }
         }
         /* Glass-Chrome: Navbar + Sync-Karte */
         .glass {
@@ -91,7 +94,7 @@
             transform: translateY(-3px);
             box-shadow: 0 12px 28px rgba(99, 102, 241, .18);
         }
-        [data-bs-theme="dark"] .session-card:hover {
+        [data-ui-theme="neon"] .session-card:hover {
             box-shadow: 0 12px 28px rgba(0,0,0,.5);
         }
         .badge-pending { background: #0ea5e9; color: #fff; }      /* blau: nicht gesendet */
@@ -339,26 +342,26 @@
     pointer-events: none;
 }
 .session-card:hover::after, .kpi-card:hover::after { transform: translateX(130%); }
-[data-bs-theme="dark"] .session-card:hover {
+[data-ui-theme="neon"] .session-card:hover {
     box-shadow:
         0 12px 30px rgba(2, 6, 23, .45),
         0 0 22px rgba(99, 102, 241, .30),
         0 0 46px rgba(236, 72, 153, .14);
 }
 [data-bs-theme="light"] .session-card:hover { box-shadow: 0 12px 26px rgba(30, 41, 59, .12); }
-[data-bs-theme="dark"] .kpi-card:hover {
+[data-ui-theme="neon"] .kpi-card:hover {
     box-shadow:
         0 10px 26px rgba(2, 6, 23, .35),
         0 0 18px rgba(59, 130, 246, .22);
 }
 [data-bs-theme="light"] .kpi-card:hover { box-shadow: 0 10px 22px rgba(30, 41, 59, .10); }
-[data-bs-theme="dark"] .btn-primary:hover,
+[data-ui-theme="neon"] .btn-primary:hover,
 [data-bs-theme="dark"] .btn-success:hover {
     box-shadow: 0 0 16px rgba(59, 130, 246, .45), 0 4px 14px rgba(2, 6, 23, .3);
 }
 [data-bs-theme="light"] .btn-primary:hover,
 [data-bs-theme="light"] .btn-success:hover { box-shadow: 0 4px 12px rgba(30, 41, 59, .15); }
-[data-bs-theme="dark"] .btn-outline-secondary:hover { box-shadow: 0 0 12px rgba(148, 163, 184, .35); }
+[data-ui-theme="neon"] .btn-outline-secondary:hover { box-shadow: 0 0 12px rgba(148, 163, 184, .35); }
 @media (prefers-reduced-motion: reduce) {
     .session-card::after, .kpi-card::after { transition: none; }
 }
@@ -382,11 +385,11 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
 
 /* Neon-Badges fuer AC/DC (Auftrag 24.12.): gruen/orange glowend */
 .type-badge { font-weight: 700; letter-spacing: .04em; }
-[data-bs-theme="dark"] .type-badge.text-bg-success {
+[data-ui-theme="neon"] .type-badge.text-bg-success {
     background: #00ff9d; color: #04120c;
     box-shadow: 0 0 12px rgba(0, 255, 157, .45);
 }
-[data-bs-theme="dark"] .type-badge.text-bg-warning {
+[data-ui-theme="neon"] .type-badge.text-bg-warning {
     background: #ff9500; color: #140a00;
     box-shadow: 0 0 12px rgba(255, 149, 0, .45);
 }
@@ -395,22 +398,27 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
 
 /* Neon-Glow fuer die Donut-Charts via CSS drop-shadow (Auftrag 25.12.):
    Glow folgt den Arc-Formen (nicht rechteckig wie box-shadow) */
-[data-bs-theme="dark"] canvas#statusChart {
+[data-ui-theme="neon"] canvas#statusChart {
     filter: drop-shadow(0 0 7px rgba(14, 165, 233, .40)) drop-shadow(0 0 16px rgba(16, 185, 129, .26));
 }
-[data-bs-theme="dark"] canvas#typeChart {
+[data-ui-theme="neon"] canvas#typeChart {
     filter: drop-shadow(0 0 7px rgba(0, 255, 157, .42)) drop-shadow(0 0 16px rgba(255, 149, 0, .30));
 }
 
 /* Neon-Glow auch fuer weitere Elemente (Auftrag 25.12.) — NUR Dark-Theme,
    per CSS drop-shadow (Form-following) */
-[data-bs-theme="dark"] .navbar.glass { filter: drop-shadow(0 6px 18px rgba(99, 102, 241, .20)); }
-[data-bs-theme="dark"] .vehicle-header {
+[data-ui-theme="neon"] .navbar.glass { filter: drop-shadow(0 6px 18px rgba(99, 102, 241, .20)); }
+[data-ui-theme="neon"] .vehicle-header {
     filter: drop-shadow(0 0 20px rgba(99, 102, 241, .22)) drop-shadow(0 0 44px rgba(236, 72, 153, .10));
 }
-[data-bs-theme="dark"] .session-card,
+[data-ui-theme="neon"] .session-card,
 [data-bs-theme="dark"] .kpi-card {
     filter: drop-shadow(0 8px 18px rgba(2, 6, 23, .50)) drop-shadow(0 0 9px rgba(99, 102, 241, .14));
 }
-[data-bs-theme="dark"] .station-logo { filter: drop-shadow(0 0 5px rgba(255, 255, 255, .28)); }
-[data-bs-theme="dark"] .theme-toggle:hover { filter: drop-shadow(0 0 8px rgba(255, 255, 255, .35)); }
+[data-ui-theme="neon"] .station-logo { filter: drop-shadow(0 0 5px rgba(255, 255, 255, .28)); }
+[data-ui-theme="neon"] .theme-toggle:hover { filter: drop-shadow(0 0 8px rgba(255, 255, 255, .35)); }
+
+/* Tabellen in Glas-Panels: Bootstrap malt td-Zellen sonst mit
+   --bs-body-bg (#212529) = graue Fläche; transparent ueber dem Glas */
+.panel .table { --bs-table-bg: transparent; }
+.panel .table > :not(caption) > * > * { background-color: transparent; }

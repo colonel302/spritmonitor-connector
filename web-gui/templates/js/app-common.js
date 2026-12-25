@@ -192,17 +192,36 @@
             });
         })();
 
-// Dark Mode Toggle mit localStorage
+// Theme-Switch: drei Themes (light / neon / dark), Standard: neon.
+        // data-ui-theme = eigenes Design-Theme; data-bs-theme = Bootstrap-
+        // Schema (neon und dark teilen sich das Dark-Schema).
         const html = document.documentElement;
         const toggle = document.getElementById('themeToggle');
-        const saved = localStorage.getItem('theme');
-        if (saved) { html.setAttribute('data-bs-theme', saved); }
+        const THEMES = ['light', 'neon', 'dark'];
+        const ICONS = {
+            light: 'bi bi-sun-fill theme-toggle fs-5',
+            neon: 'bi bi-lightning-charge-fill theme-toggle fs-5',
+            dark: 'bi bi-moon-stars-fill theme-toggle fs-5'
+        };
+        const TITLES = {
+            light: 'Theme Hell — Klick wechselt zu Neon',
+            neon: 'Theme Neon — Klick wechselt zu Dunkel',
+            dark: 'Theme Dunkel — Klick wechselt zu Hell'
+        };
+        function applyTheme(name) {
+            html.setAttribute('data-ui-theme', name);
+            html.setAttribute('data-bs-theme', name === 'light' ? 'light' : 'dark');
+        }
+        let theme = localStorage.getItem('theme');
+        if (!THEMES.includes(theme)) { theme = 'neon'; }
+        applyTheme(theme);
         updateIcon();
 
-        toggle.addEventListener('click', () => {
-            const current = html.getAttribute('data-bs-theme');
-            const next = current === 'dark' ? 'light' : 'dark';
-            html.setAttribute('data-bs-theme', next);
+        if (toggle) toggle.addEventListener('click', () => {
+            const cur = html.getAttribute('data-ui-theme') || theme;
+            const next = THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length];
+            applyTheme(next);
+            theme = next;
             localStorage.setItem('theme', next);
             updateIcon();
             // Charts neu faerben
@@ -215,9 +234,10 @@
         });
 
         function updateIcon() {
-            const isDark = html.getAttribute('data-bs-theme') === 'dark';
-            toggle.className = isDark ? 'bi bi-sun-fill theme-toggle fs-5' : 'bi bi-moon-stars-fill theme-toggle fs-5';
-            toggle.title = isDark ? 'Light Mode' : 'Dark Mode';
+            const name = html.getAttribute('data-ui-theme') || theme;
+            if (!toggle) return;
+            toggle.className = ICONS[name] || ICONS.neon;
+            toggle.title = TITLES[name] || '';
         }
 
         // "Heute"-Button: setzt Start auf 00:00 und Ende auf jetzt
