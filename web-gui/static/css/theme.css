@@ -419,3 +419,15 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
 [data-ui-theme="neon"] .kpi-chip.chip-info { box-shadow: 0 0 8px rgba(14, 165, 233, .80), 0 0 20px rgba(14, 165, 233, .50); }
 [data-ui-theme="neon"] .kpi-chip.chip-warning { box-shadow: 0 0 8px rgba(249, 115, 22, .80), 0 0 20px rgba(249, 115, 22, .50); }
 [data-ui-theme="neon"] .kpi-chip.chip-teal { box-shadow: 0 0 8px rgba(16, 185, 129, .80), 0 0 20px rgba(16, 185, 129, .50); }
+
+/* Neon-Box-Effekt (Ref: CodePen qEaXVPo) fuer die Lade-Session-Cards:
+   Glow in der Farbe des Ladetyps (gruen=AC, orange=DC, blau=ohne Typ),
+   nur Neon-Theme; Glas-Tiefsschatten bleibt erhalten */
+[data-ui-theme="neon"] .session-card {
+    box-shadow: 0 0 8px var(--fx-box, rgba(14, 165, 233, .55)),
+                0 0 20px var(--fx-box2, rgba(14, 165, 233, .35)),
+                var(--glass-shadow);
+}
+[data-ui-theme="neon"] .session-card.fx-box-green { --fx-box: rgba(16, 185, 129, .75); --fx-box2: rgba(16, 185, 129, .45); }
+[data-ui-theme="neon"] .session-card.fx-box-orange { --fx-box: rgba(249, 115, 22, .75); --fx-box2: rgba(249, 115, 22, .45); }
+[data-ui-theme="neon"] .session-card.fx-box-blue { --fx-box: rgba(14, 165, 233, .75); --fx-box2: rgba(14, 165, 233, .45); }

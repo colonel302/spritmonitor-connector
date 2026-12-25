@@ -27,7 +27,7 @@
           <div class="row g-3" id="sessionGrid">
             {% for session in sessions %}
             <div class="col-6 col-lg-4 session-item">
-                <div class="card session-card">
+                <div class="card session-card {% if session.charge_type == 'ac' %}fx-box-green{% elif session.charge_type == 'dc' %}fx-box-orange{% else %}fx-box-blue{% endif %}">
                     <div class="card-body d-flex flex-column">
                         <div class="d-flex justify-content-between align-items-start mb-2">
                             <h6 class="card-title mb-0 fw-bold">{{ to_local(session.start_time) }}</h6>

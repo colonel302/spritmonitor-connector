@@ -3,7 +3,8 @@
 Der Changelog beschreibt immer nur die **aktuellste** Version.
 Fruehere History: GitHub-Commit-Historie und Pull Requests.
 
-## 26.12.16-alpha — Pre-Release (25.12.2026)
+## 26.12.17-alpha — Pre-Release (25.12.2026)
 
-- Kreisdiagramme: Innen-Abstand (layout padding) added, damit der Neon-Glow
-  sich nicht mehr an der Oberkante des Canvas abschnitt
+- Ladesessions: Neon-Box-Effekt (Ref: CodePen qEaXVPo) um die Cards —
+  Glow in der Farbe des Ladetyps (gruen = AC, orange = DC, blau ohne Typ),
+  nur Neon-Theme, Glas-Tiefsschatten bleibt erhalten
