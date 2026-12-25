@@ -90,7 +90,8 @@
                 datasets: [{
                     label: 'kWh',
                     data: kwhData,
-                    backgroundColor: 'rgba(99, 102, 241, .75)',
+                    neonBase: 'rgba(99, 102, 241, .85)',
+                    backgroundColor: barGradient,
                     borderRadius: 6,
                     maxBarThickness: 40
                 }, {
@@ -139,7 +140,8 @@
                 datasets: [{
                     label: 'Dauer',
                     data: [],
-                    backgroundColor: 'rgba(14, 165, 233, .75)',
+                    neonBase: 'rgba(14, 165, 233, .75)',
+                    backgroundColor: barGradient,
                     borderRadius: 6,
                     maxBarThickness: 40
                 }, {
@@ -194,8 +196,8 @@
             });
             window.durChart.data.datasets[0].data = durData;
             // Balken nach Ladetyp faerben: gruen = AC, orange = DC
-            window.durChart.data.datasets[0].backgroundColor = visible.map(s =>
-                s.type === 'dc' ? 'rgba(249, 115, 22, .75)' : 'rgba(16, 185, 129, .75)');
+            window.durChart.data.datasets[0].neonBase = visible.map(s =>
+                s.type === 'dc' ? 'rgba(249, 115, 22, .85)' : 'rgba(16, 185, 129, .85)');
             window.durChart.data.datasets[1].data = durData.map(() => avg);
             window.durChart.update();
         }
@@ -218,8 +220,9 @@
                 datasets: [{
                     label: 'Ladevorgaenge',
                     data: scatterData,
-                    backgroundColor: scatterData.map(p =>
-                        p.type === 'dc' ? 'rgba(249, 115, 22, .75)' : 'rgba(16, 185, 129, .75)'),
+                    neonBase: scatterData.map(p =>
+                        p.type === 'dc' ? 'rgba(249, 115, 22, .85)' : 'rgba(16, 185, 129, .85)'),
+                    backgroundColor: pointGradient,
                     pointRadius: 6,
                     pointHoverRadius: 8
                 }]
@@ -290,30 +293,77 @@
         {% if s.charge_type in ('ac', 'dc') %}typeCounts["{{ s.charge_type }}"] += 1;{% endif %}
         {% endfor %}
 
-        // Neon-Glow fuer Balken/Punkte/Linien (Auftrag 25.12.): canvas-
-        // seitiger Schatten folgt den gezeichneten Formen; nur Neon-Theme.
-        // Donuts bleiben beim CSS drop-shadow (Kante + Legende).
-        function glowColor(c) {
-            if (!c || typeof c !== 'string') return 'rgba(129, 140, 248, .55)';
+        // --- Einheits-Design Neon (Auftrag 25.12.): EIN Verlaufs-Rezept
+        // (innen heller -> aussen dunkler) fuer Donuts (radial), Balken
+        // (vertical) und Punkte (radial); EIN Halo-Mechanismus: dieser
+        // Plugin-Schatten mit einheitlicher Farbe fuer ALLE Charts.
+        // Light-Theme: satte, flache Farben. Dark-Theme: Verlaufe ohne Halo.
+        const NEON_HALO = 'rgba(129, 140, 248, .55)';
+        function isLightTheme() {
+            return document.documentElement.getAttribute('data-ui-theme') === 'light';
+        }
+        function parseColor(c) {
+            if (!c || typeof c !== 'string') return null;
             if (c.startsWith('#')) {
                 let h = c.slice(1);
                 if (h.length === 3) h = h.split('').map(x => x + x).join('');
                 const n = parseInt(h, 16);
-                return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, .55)`;
+                return [(n >> 16) & 255, (n >> 8) & 255, n & 255, 1];
             }
-            return c;
+            const m = c.match(/rgba?\(([^)]+)\)/);
+            if (m) {
+                const p = m[1].split(',').map(parseFloat);
+                return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1];
+            }
+            return null;
+        }
+        function mixWhite(c, f) {
+            const p = parseColor(c); if (!p) return c;
+            return `rgba(${Math.round(p[0] + (255 - p[0]) * f)}, ${Math.round(p[1] + (255 - p[1]) * f)}, ${Math.round(p[2] + (255 - p[2]) * f)}, ${p[3]})`;
+        }
+        function mixBlack(c, f) {
+            const p = parseColor(c); if (!p) return c;
+            return `rgba(${Math.round(p[0] * (1 - f))}, ${Math.round(p[1] * (1 - f))}, ${Math.round(p[2] * (1 - f))}, ${p[3]})`;
+        }
+        function baseOf(ds, ctx) {
+            let b = ds && ds.neonBase;
+            if (Array.isArray(b)) b = b[ctx.dataIndex];
+            if (!b) b = (ds && typeof ds.borderColor === 'string') ? ds.borderColor : 'rgba(99, 102, 241, .85)';
+            return b;
+        }
+        // Balken: vertikaler Verlauf, oben hell -> unten dunkel
+        function barGradient(ctx) {
+            const base = baseOf(ctx.dataset, ctx);
+            if (isLightTheme()) return base;
+            const ch = ctx.chart, a = ch.chartArea;
+            if (!a) return base;
+            const g = ch.ctx.createLinearGradient(0, a.top, 0, a.bottom);
+            g.addColorStop(0, mixWhite(base, .55));
+            g.addColorStop(1, mixBlack(base, .30));
+            return g;
+        }
+        // Punkte: radialer Verlauf, Mitte hell -> Rand dunkel
+        function pointGradient(ctx) {
+            const base = baseOf(ctx.dataset, ctx);
+            if (isLightTheme()) return base;
+            const ch = ctx.chart;
+            const meta = ch.getDatasetMeta(ctx.datasetIndex);
+            const el = meta && meta.data ? meta.data[ctx.dataIndex] : null;
+            const x = el ? el.x : NaN, y = el ? el.y : NaN;
+            // Erster Layout-Pass: Koordinaten noch nicht finit -> flache Farbe
+            if (!Number.isFinite(x) || !Number.isFinite(y)) return base;
+            const g = ch.ctx.createRadialGradient(x, y, 0, x, y, 9);
+            g.addColorStop(0, mixWhite(base, .60));
+            g.addColorStop(1, mixBlack(base, .25));
+            return g;
         }
         const neonGlowPlugin = {
             id: 'neonGlow',
-            beforeDatasetDraw(chart, args) {
+            beforeDatasetDraw(chart) {
                 if (document.documentElement.getAttribute('data-ui-theme') !== 'neon') return;
-                if (chart.config.type === 'doughnut') return;
-                const ds = chart.data.datasets[args.index] || {};
-                let c = ds.backgroundColor;
-                if (Array.isArray(c)) c = c[0];
                 chart.ctx.save();
                 chart.ctx.shadowBlur = 14;
-                chart.ctx.shadowColor = glowColor(c);
+                chart.ctx.shadowColor = NEON_HALO;
                 chart.$neonSaved = true;
             },
             afterDatasetDraw(chart) {
@@ -436,7 +486,8 @@
                     tension: 0.4,
                     cubicInterpolationMode: 'monotone',
                     pointRadius: 4,
-                    pointBackgroundColor: '#6366f1'
+                    neonBase: '#6366f1',
+                    pointBackgroundColor: pointGradient
                 }]
             },
             options: {

@@ -246,6 +246,7 @@
         // werden und chart.update() sie nicht selbst neu berechnet.
         function recolorChart(chart) {
             if (!chart) return;
+            if (!chart) return;
             const g = gridColor(), t = textColor();
             Object.values(chart.options.scales || {}).forEach(scale => {
                 if (scale.grid) scale.grid.color = g;
