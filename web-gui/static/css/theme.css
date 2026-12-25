@@ -464,3 +464,16 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
 [data-bs-theme="light"] .vehicle-metrics .vm-blue .vm-value { color: #0369a1; }
 [data-bs-theme="light"] .vehicle-metrics .vm-green .vm-value { color: #047857; }
 [data-bs-theme="light"] .vehicle-metrics .vm-orange .vm-value { color: #c2410c; }
+
+/* Stift-Button am Fahrzeugfoto (Auftrag 25.12.) */
+.vehicle-photo-wrap { position: relative; display: inline-block; max-width: 100%; }
+.vehicle-photo-edit {
+  position: absolute; right: .5rem; bottom: .5rem; z-index: 2;
+  width: 2rem; height: 2rem; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(15, 23, 42, .55); color: #fff;
+  border: 1px solid rgba(255, 255, 255, .3);
+  text-decoration: none; backdrop-filter: blur(4px);
+  transition: background .15s ease;
+}
+.vehicle-photo-edit:hover, .vehicle-photo-edit:focus { background: rgba(15, 23, 42, .85); color: #fff; }

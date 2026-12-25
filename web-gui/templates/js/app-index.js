@@ -1,3 +1,38 @@
+        // Stift-Button am Fahrzeugfoto: direktes Austauschen per Dateidialog
+        // (Auftrag 25.12.); laeuft auch ohne Sessions. Ohne JS greift der
+        // Link auf /settings#foto.
+        (function () {
+            const btn = document.getElementById('vehiclePhotoEdit');
+            const input = document.getElementById('vehiclePhotoInput');
+            if (!btn || !input) return;
+            btn.addEventListener('click', (ev) => {
+                ev.preventDefault();
+                input.click();
+            });
+            input.addEventListener('change', async () => {
+                const f = input.files && input.files[0];
+                if (!f) return;
+                const csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+                const fd = new FormData();
+                fd.append('photo', f);
+                fd.append('_csrf', csrf);
+                try {
+                    const r = await fetch('{{ url_for("settings_photo") }}', {
+                        method: 'POST',
+                        body: fd,
+                        headers: { 'X-CSRF-Token': csrf },
+                    });
+                    if (r.ok || r.redirected) {
+                        location.reload();
+                    } else {
+                        location.href = '{{ url_for("settings_page") }}#foto';
+                    }
+                } catch (e) {
+                    location.href = '{{ url_for("settings_page") }}#foto';
+                }
+            });
+        })();
+
         // Charts (Chart.js) — nur wenn Sessions vorhanden
         {% if sessions %}
 

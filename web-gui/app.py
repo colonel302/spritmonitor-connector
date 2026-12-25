@@ -1024,7 +1024,10 @@ def vehicle_photo():
     p = _vehicle_photo_path()
     if not p:
         abort(404)
-    return send_file(p, max_age=300)
+    # no-store: nach einem Upload muss das neue Foto sofort sichtbar sein
+    resp = send_file(p)
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
 
 
 @app.route("/settings")

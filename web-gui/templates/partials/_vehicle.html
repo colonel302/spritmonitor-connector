@@ -8,8 +8,19 @@
                 <div class="vehicle-image-column">
                     {% set img_url = custom_photo_url or vehicle.get('image_url') or ('https://www.spritmonitor.de/pics/vehicle/' ~ vehicle.id ~ '.jpg' if vehicle.get('id') else '') %}
                     {% if img_url %}
-                      <img src="{{ img_url }}" alt="Fahrzeug" class="vehicle-img"
-                           data-fallback="{{ url_for('static', filename='favicon.png') }}">
+                      <div class="vehicle-photo-wrap">
+                        <img src="{{ img_url }}" alt="Fahrzeug" class="vehicle-img"
+                             data-fallback="{{ url_for('static', filename='favicon.png') }}">
+                        {# Stift-Button am Foto selbst: direktes Austauschen
+                           (Auftrag 25.12.); ohne JS => Link zur Einstellungsseite #}
+                        <a class="vehicle-photo-edit" id="vehiclePhotoEdit"
+                           href="{{ url_for('settings_page') }}#foto"
+                           title="Fahrzeugfoto austauschen" aria-label="Fahrzeugfoto austauschen">
+                          <i class="bi bi-pencil-fill"></i>
+                        </a>
+                        <input type="file" id="vehiclePhotoInput" class="d-none"
+                               accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+                      </div>
                     {% else %}
                       <div class="vehicle-img d-flex align-items-center justify-content-center">
                         <i class="bi bi-car-front-fill fs-1"></i>
