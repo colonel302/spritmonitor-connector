@@ -346,10 +346,15 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
     .navbar .nav-link { padding: .3rem .6rem; font-size: .92rem; }
 }
 
-/* AC/DC-Badges: identische Paletten-Farbe in allen Themes, ohne Glow */
+/* Status-/AC-DC-/Info-Badges: identische Paletten-Farbe app-weit
+   (ueber .badge greift das auch auf Session-Cards ohne .type-badge),
+   ohne Glow */
 .type-badge { font-weight: 700; letter-spacing: .04em; }
-.type-badge.text-bg-success { background: #10b981; color: #fff; }
-.type-badge.text-bg-warning { background: #f97316; color: #fff; }
+/* Bootstrap setzt .text-bg-* mit !important -> unsere Paletten-Farben
+   brauchen ebenfalls !important */
+.badge.text-bg-success, .type-badge.text-bg-success { background-color: #10b981 !important; color: #fff !important; }
+.badge.text-bg-warning, .type-badge.text-bg-warning { background-color: #f97316 !important; color: #fff !important; }
+.badge.text-bg-info { background-color: #0ea5e9 !important; color: #fff !important; }
 
 
 /* Tabellen in Glas-Panels: Bootstrap malt td-Zellen sonst mit

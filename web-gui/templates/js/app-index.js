@@ -312,7 +312,6 @@
         const statusCounts = {};
         {% for s in sessions %}statusCounts["{{ s.status }}"] = (statusCounts["{{ s.status }}"] || 0) + 1;{% endfor %}
         const statusLabels = {pending: 'nicht gesendet', cost_set: 'nicht gesendet', uploaded: 'uploaded', missing: 'fehlende Daten', error: 'Fehler'};
-        const statusColors = {pending: '#0ea5e9', cost_set: '#0ea5e9', uploaded: '#10b981', missing: '#f59e0b', error: '#ef4444'};
         const chartStatusKeys = Object.keys(statusCounts);
         window.statusChart = new Chart(document.getElementById('statusChart'), {
             type: 'doughnut',
@@ -342,12 +341,6 @@
         {% for s in sessions %}
         {% if s.charge_type in ('ac', 'dc') %}typeCounts["{{ s.charge_type }}"] += 1;{% endif %}
         {% endfor %}
-
-        // --- Einheits-Design Neon (Auftrag 25.12.): EIN Verlaufs-Rezept
-        // (innen heller -> aussen dunkler) fuer Donuts (radial), Balken
-        // (vertical) und Punkte (radial); EIN Halo-Mechanismus: dieser
-        // Plugin-Schatten mit einheitlicher Farbe fuer ALLE Charts.
-        // Light-Theme: satte, flache Farben. Dark-Theme: Verlaufe ohne Halo.
 
         function donutGradient(ctx) {
             return ringGradient(ctx, PAL[ctx.dataIndex === 0 ? 'green' : 'orange']);
@@ -502,7 +495,7 @@
                 new Chart(el, {
                     type: 'bar',
                     data: { labels: per.map(p => p.date),
-                            datasets: [{ label: 'km', data: per.map(p => p.km), backgroundColor: '#818cf8' }] },
+                            datasets: [{ label: 'km', data: per.map(p => p.km), backgroundColor: PAL.purple.base }] },
                     options: { responsive: true, maintainAspectRatio: false,
                                plugins: { legend: { display: false } },
                                scales: { y: { beginAtZero: true } } }
