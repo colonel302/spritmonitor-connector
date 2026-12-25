@@ -26,6 +26,11 @@
                          Briefe als Text in normaler Sans (deren Briefe sind
                          serverseitig generierte Pfadangaben, fuer beliebige
                          Namen nicht 1:1 uebernehmbar) -->
+                    {% if plate_png_url %}
+                    <!-- Gerendertes Plate-PNG (vendored Generator, Node-CLI im Image) -->
+                    <img class="smplate-img" src="{{ plate_png_url }}"
+                         alt="Kennzeichen {{ vehicle.name }}" title="{{ vehicle.name }}">
+                    {% else %}
                     <span class="smplate" title="{{ vehicle.name }}">
                         <svg class="smplate__band" viewBox="0 0 10 22" aria-hidden="true" focusable="false">
                             <rect width="10" height="22" fill="#2963c6"></rect>
@@ -42,6 +47,7 @@
                         </svg>
                         {% if rest %}<span class="smplate__text">{{ rest }}</span>{% endif %}
                     </span>
+                    {% endif %}
                     {% endif %}
                 </div>
                 <!-- Rechte Spalte: Modell + Link + Specs-Grid -->

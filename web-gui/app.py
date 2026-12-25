@@ -10,9 +10,13 @@ Lauf: python app.py  (Port 8091, oder env PORT)
 from __future__ import annotations
 
 import getpass
+import hashlib
 import json
 import os
+import re
 import secrets
+import shutil
+import subprocess
 import sys
 import time
 import uuid
@@ -20,7 +24,8 @@ import urllib.request
 import urllib.error
 from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
-from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, make_response
+from flask import (Flask, render_template, request, redirect, url_for, flash,
+                   jsonify, make_response, send_from_directory, abort)
 
 import auth as auth_mod
 
@@ -415,6 +420,88 @@ def build_metrics(sessions: list, km_points: list, years: list, co2_factor: floa
     return metrics, years_out
 
 
+# ---------------------------------------------------------------------------
+# Kennzeichen-PNG ueber den vendorierten Generator (Node-CLI, third_party/)
+#
+# Das Add-on-Image enthaelt ein vorgebautes Plate-CLI (Dockerfile, Stage 1).
+# Fehlt Node/CLI, oder laesst sich der Name nicht parsen, faellt die GUI auf
+# die reine SVG-Replike zurueck (templates/partials/_vehicle.html) — ohne
+# jede externe Abhaengigkeit. Upstream:
+# https://github.com/niklaswa/license-plate-generator
+# Lizenz: PolyForm Noncommercial 1.0.0 (third_party/.../LICENSE + VENDOR.md)
+# ---------------------------------------------------------------------------
+PLATE_CLI_PATH = os.environ.get("PLATE_CLI_PATH", "/opt/plate-cli/index.mjs")
+PLATE_CACHE_DIR = os.environ.get("PLATE_CACHE_DIR", "/data/.config")
+PLATE_RENDER = os.environ.get("PLATE_RENDER", "auto").lower()  # auto | off
+
+
+def _plate_args(name: str) -> list:
+    """Bildet einen Namen wie 'EN-BW 33E' auf D-CLI-Argumente ab.
+
+    Land D akzeptiert keinen Freitext: upstream cli/settings.ts validiert je
+    Feld (city code / letters / numbers / suffix). Bei Parsing-Fehlern leer —
+    dann greift die SVG-Replike.
+    """
+    toks = [t for t in re.split(r"[-·\s]+", (name or "").strip().upper()) if t]
+    if not 2 <= len(toks) <= 3:
+        return []
+    code, *rest = toks
+    if not re.fullmatch(r"[A-ZÄÖÜ]{1,4}", code):
+        return []
+    if len(rest) == 1:  # 'EN 33E': D-Platten brauchen Buchstaben
+        return []
+    letters, numbers = rest[0], rest[1]
+    m = re.fullmatch(r"(\d{1,3})([EH]?)", numbers)
+    if not m or not re.fullmatch(r"[A-ZÄÖÜ]{1,3}", letters):
+        return []
+    digits, suffix = m.groups()
+    args = ["-c", "D", "--city-code", code, "--letters", letters, "--numbers", digits]
+    if suffix:
+        args += ["--suffix", suffix]
+    return args
+
+
+def plate_image_url(name: str):
+    """URL des gerenderten Plate-PNG oder None (→ SVG-Fallback).
+
+    Pro Name einmal gerendert und in PLATE_CACHE_DIR zwischengespeichert;
+    erneuert sich nur bei Namenswechsel. Fehler (fehlendes Node, CLI-Abbruch,
+    Timeout) sind harmlos: Log + Fallback.
+    """
+    if PLATE_RENDER != "auto" or not name:
+        return None
+    if not os.path.exists(PLATE_CLI_PATH) or shutil.which("node") is None:
+        return None
+    args = _plate_args(name)
+    if not args:
+        return None
+    key = hashlib.sha1(name.encode("utf-8")).hexdigest()[:12]
+    filename = f"plate-{key}.png"
+    path = os.path.join(PLATE_CACHE_DIR, filename)
+    if not os.path.exists(path):
+        os.makedirs(PLATE_CACHE_DIR, exist_ok=True)
+        tmp = path + ".tmp.png"
+        try:
+            subprocess.run(
+                ["node", PLATE_CLI_PATH, *args, "-o", tmp, "--scale", "2"],
+                capture_output=True, timeout=30, check=True,
+            )
+            os.replace(tmp, path)
+        except (subprocess.SubprocessError, OSError) as exc:
+            app.logger.warning("Plate-Rendering fehlgeschlagen (%s): %s", name, exc)
+            return None
+    return url_for("plate_image", key=filename)
+
+
+@app.route("/plate/<key>.png")
+def plate_image(key: str):
+    """Gerendertes Plate-PNG aus dem Cache (strenges Namensmuster, kein
+    Path-Traversal)."""
+    if not re.fullmatch(r"plate-[0-9a-f]{12}\.png", key):
+        abort(404)
+    return send_from_directory(PLATE_CACHE_DIR, key, max_age=86400)
+
+
 def _index_context():
     """Kontextdaten fuer die Uebersicht (HTML und gerendertes app-a.js)."""
     result = api_request("/sessions")
@@ -502,7 +589,8 @@ def _index_context():
         km_base_value=KM_BASE_VALUE, km_base_label=km_base_label,
         km_per_charge=compute_km_per_charge(sessions),
         metrics=metrics, metrics_years=metrics_years,
-        co2_factor=co2_factor)
+        co2_factor=co2_factor,
+        plate_png_url=plate_image_url(vehicle.get("name", "")))
 
 
 @app.route("/")

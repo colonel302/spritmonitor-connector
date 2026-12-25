@@ -231,6 +231,12 @@
 /* EU-Kennzeichen (eigene Umsetzung, Look gem. Spritmonitor.de):
    scharfe Ecken, 2 px schwarzer Rand, weisse Flaeche, blauer Streifen
    mit gelbem Sternchen-Ring und D — flach wie im Original */
+.smplate-img {
+    height: 22px;
+    width: auto;
+    display: inline-block;
+    vertical-align: middle;
+}
 .smplate {
     display: inline-flex;
     align-items: center;
