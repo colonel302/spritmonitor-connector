@@ -131,9 +131,7 @@
         rgba(255, 255, 255, .62);
     border: 1px solid rgba(99, 102, 241, .28);
     color: #1e293b;
-    box-shadow:
-        0 10px 30px rgba(99, 102, 241, .14),
-        0 0 24px rgba(168, 85, 247, .10);
+    box-shadow: 0 8px 22px rgba(30, 41, 59, .12);
 }
 [data-bs-theme="light"] .vehicle-header a,
 [data-bs-theme="light"] .vehicle-header a:link,
@@ -341,32 +339,26 @@
     pointer-events: none;
 }
 .session-card:hover::after, .kpi-card:hover::after { transform: translateX(130%); }
-.session-card:hover {
+[data-bs-theme="dark"] .session-card:hover {
     box-shadow:
         0 12px 30px rgba(2, 6, 23, .45),
         0 0 22px rgba(99, 102, 241, .30),
         0 0 46px rgba(236, 72, 153, .14);
 }
-[data-bs-theme="light"] .session-card:hover,
-[data-bs-theme="light"] .kpi-card:hover {
-    box-shadow:
-        0 12px 28px rgba(99, 102, 241, .18),
-        0 0 18px rgba(168, 85, 247, .12);
-}
-.kpi-card:hover {
+[data-bs-theme="light"] .session-card:hover { box-shadow: 0 12px 26px rgba(30, 41, 59, .12); }
+[data-bs-theme="dark"] .kpi-card:hover {
     box-shadow:
         0 10px 26px rgba(2, 6, 23, .35),
         0 0 18px rgba(59, 130, 246, .22);
 }
-[data-bs-theme="light"] .kpi-card:hover {
-    box-shadow: 0 10px 24px rgba(99, 102, 241, .16), 0 0 14px rgba(14, 165, 233, .12);
-}
-.btn-primary:hover, .btn-success:hover {
+[data-bs-theme="light"] .kpi-card:hover { box-shadow: 0 10px 22px rgba(30, 41, 59, .10); }
+[data-bs-theme="dark"] .btn-primary:hover,
+[data-bs-theme="dark"] .btn-success:hover {
     box-shadow: 0 0 16px rgba(59, 130, 246, .45), 0 4px 14px rgba(2, 6, 23, .3);
 }
-.btn-outline-secondary:hover {
-    box-shadow: 0 0 12px rgba(148, 163, 184, .35);
-}
+[data-bs-theme="light"] .btn-primary:hover,
+[data-bs-theme="light"] .btn-success:hover { box-shadow: 0 4px 12px rgba(30, 41, 59, .15); }
+[data-bs-theme="dark"] .btn-outline-secondary:hover { box-shadow: 0 0 12px rgba(148, 163, 184, .35); }
 @media (prefers-reduced-motion: reduce) {
     .session-card::after, .kpi-card::after { transition: none; }
 }
@@ -398,29 +390,27 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
     background: #ff9500; color: #140a00;
     box-shadow: 0 0 12px rgba(255, 149, 0, .45);
 }
-[data-bs-theme="light"] .type-badge.text-bg-success {
-    background: #00c977; color: #fff;
-    box-shadow: 0 0 10px rgba(0, 201, 119, .35);
-}
-[data-bs-theme="light"] .type-badge.text-bg-warning {
-    background: #f97316; color: #fff;
-    box-shadow: 0 0 10px rgba(249, 115, 22, .35);
-}
+[data-bs-theme="light"] .type-badge.text-bg-success { background: #00c977; color: #fff; }
+[data-bs-theme="light"] .type-badge.text-bg-warning { background: #f97316; color: #fff; }
 
 /* Neon-Glow fuer die Donut-Charts via CSS drop-shadow (Auftrag 25.12.):
    Glow folgt den Arc-Formen (nicht rechteckig wie box-shadow) */
-canvas#statusChart, canvas#typeChart {
-    filter: drop-shadow(0 0 6px rgba(99, 102, 241, .28));
-}
 [data-bs-theme="dark"] canvas#statusChart {
     filter: drop-shadow(0 0 7px rgba(14, 165, 233, .40)) drop-shadow(0 0 16px rgba(16, 185, 129, .26));
 }
 [data-bs-theme="dark"] canvas#typeChart {
     filter: drop-shadow(0 0 7px rgba(0, 255, 157, .42)) drop-shadow(0 0 16px rgba(255, 149, 0, .30));
 }
-[data-bs-theme="light"] canvas#statusChart {
-    filter: drop-shadow(0 0 5px rgba(14, 165, 233, .22));
+
+/* Neon-Glow auch fuer weitere Elemente (Auftrag 25.12.) — NUR Dark-Theme,
+   per CSS drop-shadow (Form-following) */
+[data-bs-theme="dark"] .navbar.glass { filter: drop-shadow(0 6px 18px rgba(99, 102, 241, .20)); }
+[data-bs-theme="dark"] .vehicle-header {
+    filter: drop-shadow(0 0 20px rgba(99, 102, 241, .22)) drop-shadow(0 0 44px rgba(236, 72, 153, .10));
 }
-[data-bs-theme="light"] canvas#typeChart {
-    filter: drop-shadow(0 0 5px rgba(0, 201, 119, .25)) drop-shadow(0 0 10px rgba(249, 115, 22, .18));
+[data-bs-theme="dark"] .session-card,
+[data-bs-theme="dark"] .kpi-card {
+    filter: drop-shadow(0 8px 18px rgba(2, 6, 23, .50)) drop-shadow(0 0 9px rgba(99, 102, 241, .14));
 }
+[data-bs-theme="dark"] .station-logo { filter: drop-shadow(0 0 5px rgba(255, 255, 255, .28)); }
+[data-bs-theme="dark"] .theme-toggle:hover { filter: drop-shadow(0 0 8px rgba(255, 255, 255, .35)); }
