@@ -290,6 +290,38 @@
         {% if s.charge_type in ('ac', 'dc') %}typeCounts["{{ s.charge_type }}"] += 1;{% endif %}
         {% endfor %}
 
+        // Neon-Glow fuer Balken/Punkte/Linien (Auftrag 25.12.): canvas-
+        // seitiger Schatten folgt den gezeichneten Formen; nur Neon-Theme.
+        // Donuts bleiben beim CSS drop-shadow (Kante + Legende).
+        function glowColor(c) {
+            if (!c || typeof c !== 'string') return 'rgba(129, 140, 248, .55)';
+            if (c.startsWith('#')) {
+                let h = c.slice(1);
+                if (h.length === 3) h = h.split('').map(x => x + x).join('');
+                const n = parseInt(h, 16);
+                return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, .55)`;
+            }
+            return c;
+        }
+        const neonGlowPlugin = {
+            id: 'neonGlow',
+            beforeDatasetDraw(chart, args) {
+                if (document.documentElement.getAttribute('data-ui-theme') !== 'neon') return;
+                if (chart.config.type === 'doughnut') return;
+                const ds = chart.data.datasets[args.index] || {};
+                let c = ds.backgroundColor;
+                if (Array.isArray(c)) c = c[0];
+                chart.ctx.save();
+                chart.ctx.shadowBlur = 14;
+                chart.ctx.shadowColor = glowColor(c);
+                chart.$neonSaved = true;
+            },
+            afterDatasetDraw(chart) {
+                if (chart.$neonSaved) { chart.ctx.restore(); chart.$neonSaved = false; }
+            }
+        };
+        Chart.register(neonGlowPlugin);
+
         // Einheitliche Neon-Optik fuer ALLE Donut-Arcs (Auftrag 25.12.):
         // radialer Verlauf (heller Kern -> Neon-Rand); der Glow selbst
         // kommt per CSS drop-shadow auf den Canvas (theme.css).

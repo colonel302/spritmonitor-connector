@@ -438,3 +438,18 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
 }
 [data-bs-theme="dark"] .theme-switch .btn { color: #94a3b8; }
 [data-bs-theme="dark"] .theme-switch .btn.active { color: #e2e8f0; }
+
+/* Anbieter-Tabelle (Ladungen pro Anbieter): eigene Glas-Flaeche hinter
+   den Daten + dezente Zeilen-Trennung + Hover-Akzent */
+.top5-wrap {
+    background: rgba(148, 163, 184, .10);
+    border: 1px solid var(--glass-border);
+    border-radius: .8rem;
+    padding: .35rem .5rem;
+}
+[data-bs-theme="dark"] .top5-wrap { background: rgba(15, 23, 42, .35); }
+.panel .table > tbody > tr > td { transition: background .15s ease; }
+.panel .table > tbody > tr:nth-child(odd) > td { background: rgba(148, 163, 184, .06); }
+.panel .table > tbody > tr:hover > td { background: rgba(99, 102, 241, .14); }
+.panel .table > tbody > tr > td:first-child { border-radius: .55rem 0 0 .55rem; }
+.panel .table > tbody > tr > td:last-child { border-radius: 0 .55rem .55rem 0; }
