@@ -3,7 +3,9 @@
 # 1.0.0, siehe third_party/license-plate-generator/VENDOR.md). Das Bundle
 # externalisiert @napi-rs/canvas; die Runtime-Stage bringt die nativen
 # Binaries aus demselben npm-Install mit (architekturkorrekt je Build).
-FROM node:20-alpine AS platebuild
+# Node 24 (aktuelle LTS) — Stage 1 baut nur das Plate-CLI-Bundle; die
+# Runtime-Stage bekommt ihr Node-Runtime separat per apk nodejs.
+FROM node:24-alpine AS platebuild
 WORKDIR /plate
 COPY third_party/license-plate-generator/package.json ./
 RUN npm install --no-audit --no-fund
