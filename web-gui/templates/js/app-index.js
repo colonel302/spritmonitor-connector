@@ -391,6 +391,7 @@
                 responsive: true,
                 maintainAspectRatio: false,
                 cutout: '65%',
+                layout: { padding: { top: 26, left: 26, right: 26, bottom: 6 } },
                 plugins: { legend: { position: 'bottom', labels: { color: textColor() } } }
             }
         });
@@ -434,6 +435,7 @@
                 responsive: true,
                 maintainAspectRatio: false,
                 cutout: '65%',
+                layout: { padding: { top: 26, left: 26, right: 26, bottom: 6 } },
                 plugins: {
                     legend: { position: 'bottom', labels: { color: textColor() } },
                     tooltip: {
