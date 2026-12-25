@@ -131,6 +131,33 @@
             return pal.base;
         }
 
+        // Neon-Text-Effekt pro Diagramm-Element (Ref: CodePen qEaXVPo,
+        // Barmajli — dreifaches drop-shadow-Rezept), NUR im Neon-Theme,
+        // in der Farbe des jeweiligen Elements; Achsen/Legende bleiben sauber
+        const neonHaloPlugin = {
+            id: 'neonHalo',
+            afterDatasetsDraw(chart) {
+                if (document.documentElement.getAttribute('data-ui-theme') !== 'neon') return;
+                const ctx = chart.ctx;
+                chart.data.datasets.forEach((ds, di) => {
+                    const meta = chart.getDatasetMeta(di);
+                    if (meta.hidden || !meta.data) return;
+                    meta.data.forEach((el, i) => {
+                        const pal = PAL[baseOf(ds, { dataIndex: i })];
+                        if (!pal || typeof el.draw !== 'function') return;
+                        for (const [blur, a] of [[6, .85], [16, .45], [30, .16]]) {
+                            ctx.save();
+                            ctx.shadowBlur = blur;
+                            ctx.shadowColor = haloFor(pal.base, a);
+                            el.draw(ctx);
+                            ctx.restore();
+                        }
+                    });
+                });
+            }
+        };
+        Chart.register(neonHaloPlugin);
+
         window.kwhChart = new Chart(document.getElementById('kwhChart'), {
             type: 'bar',
             data: {

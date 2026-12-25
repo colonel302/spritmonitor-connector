@@ -411,3 +411,11 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
     --bs-btn-focus-shadow-rgb: 14, 165, 233;
     --bs-btn-focus-ring-color: rgba(14, 165, 233, .35);
 }
+
+/* --- Neon-Box-Effekt (Ref: CodePen qEaXVPo, Barmajli: box-shadow 8/20)
+   NUR fuer die KPI-Symbole, nur Neon-Theme; kein Flicker --- */
+[data-ui-theme="neon"] .kpi-chip.chip-primary { box-shadow: 0 0 8px rgba(99, 102, 241, .80), 0 0 20px rgba(99, 102, 241, .50); }
+[data-ui-theme="neon"] .kpi-chip.chip-success { box-shadow: 0 0 8px rgba(16, 185, 129, .80), 0 0 20px rgba(16, 185, 129, .50); }
+[data-ui-theme="neon"] .kpi-chip.chip-info { box-shadow: 0 0 8px rgba(14, 165, 233, .80), 0 0 20px rgba(14, 165, 233, .50); }
+[data-ui-theme="neon"] .kpi-chip.chip-warning { box-shadow: 0 0 8px rgba(249, 115, 22, .80), 0 0 20px rgba(249, 115, 22, .50); }
+[data-ui-theme="neon"] .kpi-chip.chip-teal { box-shadow: 0 0 8px rgba(16, 185, 129, .80), 0 0 20px rgba(16, 185, 129, .50); }
