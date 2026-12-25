@@ -64,6 +64,7 @@ DEFAULTS = {
     "sm_app_token": "190e3b1080a39777f369a4e9875df3d7",
     "sm_vehicle_id": 0,
     "sm_tank_id": 0,
+    "co2_g_per_kwh": 465,
     "price_per_kwh": 0.0,
     "history_start": "",
     "history_end": "",
@@ -1529,6 +1530,81 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
 # Hauptprogramm
 # --------------------------------------------------------------------------
 
+METRICS_CACHE_PATH = "/data/.config/metrics_cache.json"
+METRICS_REFRESH_INTERVAL = 1800  # s
+_last_metrics_refresh = 0.0
+
+
+def _sum_cost_amounts(obj) -> float:
+    """Lenienter Summen-Parser fuer costsdistribution.json (Form nicht
+    dokumentiert): nur Top-Level-Listen/Dicts mit amount/total waehlen."""
+    total = 0.0
+    if isinstance(obj, list):
+        for entry in obj:
+            total += _sum_cost_amounts(entry)
+        return total
+    if isinstance(obj, dict):
+        for key in ("amount", "total", "sum"):
+            if isinstance(obj.get(key), (int, float)):
+                return float(obj[key])
+    return total
+
+
+def refresh_metrics_cache(sm, opts: dict, state: dict, tz) -> None:
+    """Holt Verbrauch/Kosten-Stats von der Spritmonitor-API (details.json
+    pro Jahr + Gesamt) und schreibt den Cache fuer die Web-GUI. CO2 wird
+    mit dem konfigurierten Faktor aus den API-kWh gerechnet."""
+    vid, tid = opts.get("_sm_vehicle", 0), opts.get("_sm_tank", 0)
+    if not vid or not tid:
+        return
+    years = set()
+    for s in state.get("sessions", []):
+        st = s.get("start_time", "")
+        if st:
+            try:
+                years.add(datetime.fromisoformat(st.replace("Z", "+00:00")).astimezone(tz).year)
+            except (ValueError, TypeError):
+                pass
+    factor = float(opts.get("co2_g_per_kwh", 465) or 465)
+    out: dict = {"generated_at": datetime.now(tz).isoformat(), "co2_factor": factor, "years": {}}
+    periods = [("all", None)] + [(str(y), y) for y in sorted(years)]
+    for key, year in periods:
+        params = {"sdate": f"01.01.{year}", "edate": f"31.12.{year}"} if year else {}
+        try:
+            det = sm._check(sm._request(f"{SM_API}/vehicle/{vid}/tank/{tid}/details.json", params))
+        except (RuntimeError, urllib.error.URLError, OSError, json.JSONDecodeError):
+            continue
+        kwh = km = 0.0
+        groups = det if isinstance(det, list) else []
+        for group in groups:
+            for item in (group.get("content") or []):
+                unit = str(item.get("quantunit", "")) + str(item.get("consumptionunit", ""))
+                if "kWh" in unit:
+                    kwh = float(item.get("quantsum") or 0)
+                    km = float(item.get("tripsum") or 0)
+                    break
+            if km:
+                break
+        cost = None
+        try:
+            dist = sm._check(sm._request(f"{SM_API}/vehicle/{vid}/costsdistribution.json", params))
+            cost = _sum_cost_amounts(dist)
+            if cost <= 0:
+                cost = None
+        except (RuntimeError, urllib.error.URLError, OSError, json.JSONDecodeError):
+            cost = None
+        entry = {"kwh": round(kwh, 1), "km": round(km), "co2_kg": round(kwh * factor / 1000.0, 1)}
+        if cost is not None:
+            entry["cost"] = round(cost, 2)
+        out["years"][key] = entry
+    if out["years"]:
+        tmp = METRICS_CACHE_PATH + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(out, fh)
+        os.replace(tmp, METRICS_CACHE_PATH)
+        log(f"Metrics-Cache aktualisiert ({len(out['years'])} Zeiträume)")
+
+
 def main() -> None:
     try:
         opts = load_options()
@@ -1597,6 +1673,14 @@ def main() -> None:
                 upload_costs(opts, state, sm)
                 # API-Kommandos verarbeiten (set_cost, delete_session, sync, upload_session)
                 process_api_commands(state, sm, opts, tz)
+                # Metrics-Cache fuer die Web-GUI gedrosselt erneuern
+                global _last_metrics_refresh
+                if time.time() - _last_metrics_refresh > METRICS_REFRESH_INTERVAL:
+                    _last_metrics_refresh = time.time()
+                    try:
+                        refresh_metrics_cache(sm, opts, state, tz)
+                    except Exception as err:  # noqa: BLE001 — Cache darf den Loop nicht stoppen
+                        log(f"Metrics-Cache: {err}")
             except Exception as err:  # noqa: BLE001 — Loop darf nie sterben
                 log(f"ERROR: Unerwarteter Fehler im Zyklus: {err}")
             # Schlaf, aber sofort aufweckbar wenn ein API-Kommando eingeht

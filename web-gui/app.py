@@ -318,6 +318,103 @@ def app_index_js():
     return _serve_js("js/app-index.js")
 
 
+METRICS_CACHE_PATH = os.environ.get("METRICS_CACHE", "/data/.config/metrics_cache.json")
+
+
+def _de_num(x: float, dec: int = 0) -> str:
+    """Deutsche Zahlformatierung (1.234,56) fuer die Kennzahlen."""
+    return f"{x:,.{dec}f}".replace(",", "\x00").replace(".", ",").replace("\x00", ".")
+
+
+def _local_metrics(sessions: list, km_points: list, years: list, co2_factor: float) -> dict:
+    """Kennzahlen pro 100 km aus der lokalen DB: Summen pro Jahr + Gesamt,
+    km aus den Odometer-Segmenten (Basispunkt zaehlt mit)."""
+    metrics: dict = {}
+
+    def _acc(key):
+        return metrics.setdefault(key, {"kwh": 0.0, "cost": 0.0, "km": 0.0})
+
+    for y in years:
+        _acc(str(y))
+    _acc("all")
+    for s in sessions:
+        st = s.get("start_time", "")
+        try:
+            y = str(datetime.fromisoformat(st.replace("Z", "+00:00")).astimezone(TZ).year)
+        except (ValueError, TypeError):
+            continue
+        if y not in metrics:
+            continue
+        metrics[y]["kwh"] += s.get("kwh") or 0
+        metrics[y]["cost"] += s.get("total_cost") or 0
+        metrics["all"]["kwh"] += s.get("kwh") or 0
+        metrics["all"]["cost"] += s.get("total_cost") or 0
+    for a, b in zip(km_points, km_points[1:]):
+        try:
+            dtb = datetime.fromisoformat(b["ts"].replace("Z", "+00:00"))
+            if dtb.tzinfo is None:
+                dtb = dtb.replace(tzinfo=TZ)
+            y = str(dtb.astimezone(TZ).year)
+        except (ValueError, TypeError):
+            continue
+        delta = max(0.0, float(b["odo"]) - float(a["odo"]))
+        if y in metrics:
+            metrics[y]["km"] += delta
+        metrics["all"]["km"] += delta
+    for m in metrics.values():
+        m["co2_kg"] = m["kwh"] * co2_factor / 1000.0
+    return metrics
+
+
+def load_metrics_cache() -> dict | None:
+    """Metrics-Cache des Connectors (Stats von der Spritmonitor-API)."""
+    try:
+        with open(METRICS_CACHE_PATH, encoding="utf-8") as fh:
+            cache = json.load(fh)
+        years = cache.get("years") or {}
+        return years or None
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        return None
+
+
+def build_metrics(sessions: list, km_points: list, years: list, co2_factor: float) -> tuple:
+    """Kombiniert den Connector-Cache (API-Stats) mit der lokalen Rechnung:
+    kwh/km bevorzugen den Cache, Kosten/CO2 fallen auf lokal zurueck, wenn
+    der Cache sie nicht liefert. Returned (metrics, years)."""
+    local = _local_metrics(sessions, km_points, years, co2_factor)
+    cache = load_metrics_cache()
+    metrics = local
+    if cache:
+        metrics = {}
+        for k, m in cache.items():
+            lm = local.get(k) or local.get("all") or {"kwh": 0.0, "cost": 0.0, "km": 0.0, "co2_kg": 0.0}
+            cost = m.get("cost")
+            co2 = m.get("co2_kg")
+            metrics[str(k)] = {
+                "kwh": float(m.get("kwh") or 0),
+                "km": float(m.get("km") or 0),
+                "cost": float(cost) if cost is not None else lm["cost"],
+                "co2_kg": float(co2) if co2 is not None else lm["co2_kg"],
+            }
+    for m in metrics.values():
+        km = m["km"]
+        if km > 0:
+            m["d"] = {
+                "verbrauch": _de_num(m["kwh"] / km * 100, 2),
+                "co2": _de_num(m["co2_kg"] * 1000 / km, 0),
+                "kosten": _de_num(m["cost"] / km * 100, 2),
+                "verbrauch_base": f"{_de_num(km)} km · {_de_num(m['kwh'], 1)} kWh",
+                "co2_base": f"{_de_num(km)} km · {_de_num(m['co2_kg'], 1)} kg",
+                "kosten_base": f"{_de_num(km)} km · {_de_num(m['cost'], 2)} €",
+            }
+        else:
+            m["d"] = {"verbrauch": "—", "co2": "—", "kosten": "—",
+                      "verbrauch_base": "keine km-Werte", "co2_base": "keine km-Werte",
+                      "kosten_base": "keine km-Werte"}
+    years_out = sorted((int(k) for k in metrics if k != "all"), reverse=True)
+    return metrics, years_out
+
+
 def _index_context():
     """Kontextdaten fuer die Uebersicht (HTML und gerendertes app-a.js)."""
     result = api_request("/sessions")
@@ -391,67 +488,8 @@ def _index_context():
     total_cost = sum(s.get("total_cost") or 0 for s in sessions)
     total_sessions = len(sessions)
 
-    # Kennzahlen pro 100 km (Verbrauch / CO2 / Kosten), wie die
-    # Spritmonitor-Vorlage: Summen pro Jahr + Gesamt, km aus den
-    # Odometer-Segmenten (Basispunkt zaehlt mit). CO2-Faktor per env
-    # CO2_G_PER_KWH konfigurierbar (Default 465 g/kWh, abgeleitet von
-    # der Spritmonitor-Ansicht des Auftraggebers: 237 kg / 510 kWh).
     co2_factor = float(os.environ.get("CO2_G_PER_KWH", "465"))
-
-    def de_num(x: float, dec: int = 0) -> str:
-        s = f"{x:,.{dec}f}".replace(",", "\x00").replace(".", ",").replace("\x00", ".")
-        return s
-
-    metrics: dict = {}
-
-    def _acc(key):
-        return metrics.setdefault(key, {"kwh": 0.0, "cost": 0.0, "km": 0.0})
-
-    for y in years:
-        _acc(str(y))
-    _acc("all")
-    for s in sessions:
-        st = s.get("start_time", "")
-        try:
-            y = str(datetime.fromisoformat(st.replace("Z", "+00:00")).astimezone(TZ).year)
-        except (ValueError, TypeError):
-            continue
-        if y not in metrics:
-            continue
-        metrics[y]["kwh"] += s.get("kwh") or 0
-        metrics[y]["cost"] += s.get("total_cost") or 0
-        metrics["all"]["kwh"] += s.get("kwh") or 0
-        metrics["all"]["cost"] += s.get("total_cost") or 0
-    for a, b in zip(km_points, km_points[1:]):
-        try:
-            dtb = datetime.fromisoformat(b["ts"].replace("Z", "+00:00"))
-            if dtb.tzinfo is None:
-                dtb = dtb.replace(tzinfo=TZ)
-            y = str(dtb.astimezone(TZ).year)
-        except (ValueError, TypeError):
-            continue
-        delta = max(0.0, float(b["odo"]) - float(a["odo"]))
-        if y in metrics:
-            metrics[y]["km"] += delta
-        metrics["all"]["km"] += delta
-    metrics_years = sorted((int(k) for k in metrics if k != "all"), reverse=True)
-    for m in metrics.values():
-        m["co2_kg"] = m["kwh"] * co2_factor / 1000.0
-        km = m["km"]
-        if km > 0:
-            m["d"] = {
-                "verbrauch": de_num(m["kwh"] / km * 100, 2),
-                "co2": de_num(m["co2_kg"] * 1000 / km, 0),
-                "kosten": de_num(m["cost"] / km * 100, 2),
-                "verbrauch_base": f"{de_num(km)} km · {de_num(m['kwh'], 1)} kWh",
-                "co2_base": f"{de_num(km)} km · {de_num(m['co2_kg'], 1)} kg",
-                "kosten_base": f"{de_num(km)} km · {de_num(m['cost'], 2)} €",
-            }
-        else:
-            m["d"] = {"verbrauch": "—", "co2": "—", "kosten": "—",
-                      "verbrauch_base": "keine km-Werte", "co2_base": "keine km-Werte",
-                      "kosten_base": "keine km-Werte"}
-    metrics_layout = request.args.get("metrics_layout", "cards")
+    metrics, metrics_years = build_metrics(sessions, km_points, years, co2_factor)
 
     return dict(
         sessions=sessions, now=datetime.now(TZ),
@@ -464,7 +502,7 @@ def _index_context():
         km_base_value=KM_BASE_VALUE, km_base_label=km_base_label,
         km_per_charge=compute_km_per_charge(sessions),
         metrics=metrics, metrics_years=metrics_years,
-        co2_factor=co2_factor, metrics_layout=metrics_layout)
+        co2_factor=co2_factor)
 
 
 @app.route("/")

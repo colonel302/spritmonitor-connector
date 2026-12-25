@@ -59,33 +59,28 @@
                             {% endif %}
                         {% endfor %}
                     </div>
-                    {% if metrics_layout == 'header' and metrics %}
+                    {% if metrics %}
                     <!-- Variante D: Kennzahlen pro 100 km im Fahrzeug-Header -->
                     <div class="vehicle-metrics mt-3">
                         <div class="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-2">
-                            <span class="small opacity-75"><i class="bi bi-speedometer2"></i> Pro 100 km</span>
-                            <select id="metricsYearFilter" class="form-select form-select-sm w-auto"
-                                    aria-label="Zeitraum fuer Kennzahlen pro 100 km">
-                                <option value="all">Gesamt</option>
-                                {% for y in metrics_years %}<option value="{{ y }}">{{ y }}</option>{% endfor %}
-                            </select>
+                            <span class="small opacity-75"><i class="bi bi-speedometer2"></i> Pro 100 km · Gesamt</span>
                         </div>
                         <div class="vm-row">
                             {% set m = metrics['all']['d'] %}
                             <div class="vm-stat vm-blue">
-                                <span class="vm-value" id="m-verbrauch">{{ m.verbrauch }}</span>
+                                <span class="vm-value" id="h-verbrauch">{{ m.verbrauch }}</span>
                                 <span class="vm-unit">kWh/100km</span>
-                                <span class="vm-base" id="m-verbrauch-base">{{ m.verbrauch_base }}</span>
+                                <span class="vm-base" id="h-verbrauch-base">{{ m.verbrauch_base }}</span>
                             </div>
                             <div class="vm-stat vm-green">
-                                <span class="vm-value" id="m-co2">{{ m.co2 }}</span>
+                                <span class="vm-value" id="h-co2">{{ m.co2 }}</span>
                                 <span class="vm-unit">g/km</span>
-                                <span class="vm-base" id="m-co2-base">{{ m.co2_base }}</span>
+                                <span class="vm-base" id="h-co2-base">{{ m.co2_base }}</span>
                             </div>
                             <div class="vm-stat vm-orange">
-                                <span class="vm-value" id="m-kosten">{{ m.kosten }}</span>
+                                <span class="vm-value" id="h-kosten">{{ m.kosten }}</span>
                                 <span class="vm-unit">EUR/100km</span>
-                                <span class="vm-base" id="m-kosten-base">{{ m.kosten_base }}</span>
+                                <span class="vm-base" id="h-kosten-base">{{ m.kosten_base }}</span>
                             </div>
                         </div>
                     </div>
