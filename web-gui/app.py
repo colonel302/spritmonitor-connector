@@ -55,7 +55,7 @@ auth_mod.init_auth(app)
 
 @app.context_processor
 def _inject_globals():
-    return {"now": datetime.now(TZ), "version": get_version()}
+    return {"now": datetime.now(TZ), "version": get_version(), "cache_key": get_cache_key()}
 
 
 @app.after_request
@@ -103,6 +103,23 @@ except ValueError:
 KM_BASE_DATE = os.environ.get("KM_BASE_DATE", "") or None
 
 # Version aus VERSION-Datei lesen (fuer Footer-Anzeige)
+def get_cache_key() -> str:
+    """Cache-Bust-Schluessel fuer statische Dateien: git short SHA, damit
+    die Version nicht mehr fuer Cache-Busting hochgezaehlt werden muss
+    (Order 25.12.). Ohne .git (z. B. Docker-Build): Fallback auf Version."""
+    try:
+        import subprocess
+        out = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"],
+            cwd=os.path.dirname(__file__), capture_output=True, text=True, timeout=5)
+        sha = out.stdout.strip()
+        if out.returncode == 0 and sha:
+            return sha
+    except Exception:
+        pass
+    return get_version()
+
+
 def get_version() -> str:
     try:
         with open(os.path.join(os.path.dirname(__file__), "VERSION"), encoding="utf-8") as fh:
