@@ -308,17 +308,24 @@
             }
         });
 
-        // Status-Verteilung (Donut) — Farben/Farben namesbasiert, nicht positional
+        // Status-Verteilung (Donut) — gleiche Anzeige-Labels werden
+        // zusammengefasst (pending + cost_set => "nicht gesendet"), damit die
+        // Legende eine Zeile hat und beide Donuts gleich groß bleiben
         const statusCounts = {};
         {% for s in sessions %}statusCounts["{{ s.status }}"] = (statusCounts["{{ s.status }}"] || 0) + 1;{% endfor %}
         const statusLabels = {pending: 'nicht gesendet', cost_set: 'nicht gesendet', uploaded: 'uploaded', missing: 'fehlende Daten', error: 'Fehler'};
-        const chartStatusKeys = Object.keys(statusCounts);
+        const mergedStatus = {};
+        for (const [sk, sv] of Object.entries(statusCounts)) {
+            const g = statusLabels[sk] || sk;
+            mergedStatus[g] = (mergedStatus[g] || 0) + sv;
+        }
+        const chartStatusKeys = Object.keys(mergedStatus);
         window.statusChart = new Chart(document.getElementById('statusChart'), {
             type: 'doughnut',
             data: {
-                labels: chartStatusKeys.map(k => statusLabels[k] || k),
+                labels: chartStatusKeys,
                 datasets: [{
-                    data: Object.values(statusCounts),
+                    data: Object.values(mergedStatus),
                     backgroundColor: statusGradient,
                     borderWidth: 2,
                     borderColor: 'transparent',
@@ -347,7 +354,7 @@
         }
         function statusGradient(ctx) {
             const key = chartStatusKeys[ctx.dataIndex];
-            const map = { pending: 'blue', cost_set: 'blue', uploaded: 'green', missing: 'orange', error: 'purple' };
+            const map = { 'nicht gesendet': 'blue', 'uploaded': 'green', 'fehlende Daten': 'orange', 'Fehler': 'purple' };
             return ringGradient(ctx, PAL[map[key] || 'blue']);
         }
 
