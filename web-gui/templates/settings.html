@@ -49,6 +49,12 @@
                     <p class="small text-body-secondary">
                         Login ist aktiv — zum Ändern das aktuelle Passwort mitgeben.
                     </p>
+                    <p class="small opacity-75">
+                        BSI-Regeln: mindestens 8 Zeichen aus allen vier Zeichenarten
+                        (Groß-/Kleinbuchstaben, Ziffer, Sonderzeichen) oder mindestens
+                        25 Zeichen (Passphrase); gängige Passwörter und
+                        appspezifische Begriffe sind blockiert.
+                    </p>
                     <form method="post" action="{{ url_for('settings_password') }}">
                         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
                         <div class="mb-2">
@@ -59,12 +65,12 @@
                         <div class="mb-2">
                             <label class="form-label small" for="p1">Neues Passwort</label>
                             <input type="password" id="p1" name="pw1" class="form-control form-control-sm"
-                                   autocomplete="new-password" minlength="6" required>
+                                   autocomplete="new-password" minlength="8" required>
                         </div>
                         <div class="mb-3">
                             <label class="form-label small" for="p2">Neues Passwort wiederholen</label>
                             <input type="password" id="p2" name="pw2" class="form-control form-control-sm"
-                                   autocomplete="new-password" minlength="6" required>
+                                   autocomplete="new-password" minlength="8" required>
                         </div>
                         <button class="btn btn-sm btn-primary">
                             <i class="bi bi-check2 me-1"></i>Passwort ändern
@@ -77,17 +83,23 @@
                         Pflicht. (Wiederherstellung notfalls weiterhin per
                         <code>python app.py --set-password</code> möglich.)
                     </p>
+                    <p class="small opacity-75">
+                        BSI-Regeln: mindestens 8 Zeichen aus allen vier Zeichenarten
+                        (Groß-/Kleinbuchstaben, Ziffer, Sonderzeichen) oder mindestens
+                        25 Zeichen (Passphrase); gängige Passwörter und
+                        appspezifische Begriffe sind blockiert.
+                    </p>
                     <form method="post" action="{{ url_for('settings_password') }}">
                         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
                         <div class="mb-2">
-                            <label class="form-label small" for="p1">Passwort (min. 6 Zeichen)</label>
+                            <label class="form-label small" for="p1">Passwort (BSI-Regeln, s. Hinweis)</label>
                             <input type="password" id="p1" name="pw1" class="form-control form-control-sm"
-                                   autocomplete="new-password" minlength="6" required>
+                                   autocomplete="new-password" minlength="8" required>
                         </div>
                         <div class="mb-3">
                             <label class="form-label small" for="p2">Wiederholen</label>
                             <input type="password" id="p2" name="pw2" class="form-control form-control-sm"
-                                   autocomplete="new-password" minlength="6" required>
+                                   autocomplete="new-password" minlength="8" required>
                         </div>
                         <button class="btn btn-sm btn-primary">
                             <i class="bi bi-check2 me-1"></i>Passwort festlegen

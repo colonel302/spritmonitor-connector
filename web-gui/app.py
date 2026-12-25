@@ -1075,8 +1075,12 @@ def settings_password():
     if had and not auth_mod.verify_password(request.form.get("current", "")):
         flash("Aktuelles Passwort ist falsch.", "error")
         return redirect(url_for("settings_page"))
-    if pw1 != pw2 or len(pw1) < 6:
-        flash("Passwörter ungleich oder zu kurz (min. 6 Zeichen).", "error")
+    if pw1 != pw2:
+        flash("Passwörter ungleich.", "error")
+        return redirect(url_for("settings_page"))
+    policy_err = auth_mod.password_policy_error(pw1)
+    if policy_err:
+        flash(f"Passwort-Regeln (BSI): {policy_err}", "error")
         return redirect(url_for("settings_page"))
     auth_mod.set_password(pw1)
     session["auth_ok"] = True
@@ -1089,8 +1093,12 @@ if __name__ == "__main__":
     if "--set-password" in sys.argv:
         pw1 = getpass.getpass("Neues Passwort: ")
         pw2 = getpass.getpass("Passwort wiederholen: ")
-        if pw1 != pw2 or len(pw1) < 6:
-            print("Abbruch: Passwort ungleich oder zu kurz (< 6 Zeichen).")
+        if pw1 != pw2:
+            print("Abbruch: Passwörter ungleich.")
+            sys.exit(1)
+        policy_err = auth_mod.password_policy_error(pw1)
+        if policy_err:
+            print(f"Abbruch: Passwort-Regeln (BSI): {policy_err}")
             sys.exit(1)
         auth_mod.set_password(pw1)
         print(f"Passwort-Hash geschrieben: {auth_mod.AUTH_FILE}")

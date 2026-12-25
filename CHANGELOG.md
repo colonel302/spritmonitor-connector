@@ -3,12 +3,15 @@
 Der Changelog beschreibt immer nur die **aktuellste** Version.
 Fruehere History: GitHub-Commit-Historie, Pull Requests und CHANGELOG-ARCHIV.md.
 
-## 26.12.31-alpha — Pre-Release (25.12.2026)
+## 26.12.32-alpha — Pre-Release (25.12.2026)
 
-- Passwort-Wiederherstellung dokumentiert: DOCS.md-Abschnitt mit den drei
-  serverseitigen Wegen (CLI im Container, .auth.json im Volume loeschen,
-  Env-Hash GUI_PASSWORD_HASH); Login-Seite verweist jetzt auf die Docker-
-  Variante statt des reinen CLI-Hinweises
-- Sicherheitsmodell bleibt: Wiederherstellung nur mit Serverzugriff
-- Passkey/WebAuthn als Ausblick in DOCS.md dokumentiert (nicht umgesetzt,
-  Entscheidung Auftraggeber 25.12.2026)
+- Passwort-Policy nach BSI-Empfehlung ("Sichere Passwörter erstellen",
+  bsi.bund.de): entweder mindestens 8 Zeichen aus allen vier Zeichenarten
+  oder mindestens 25 Zeichen (Passphrase); zusaetzlich Blacklist
+  gaengiger Passwoerter + appspezifischer Begriffe, Obergrenze 128
+  Zeichen
+- Policy serverseitig in auth.py (password_policy_error) und fuer beide
+  Einstellungs-Formulare sowie den CLI-Wiederherstellungspfad wirksam;
+  Formular zeigt die Regeln an, minlength 8
+- Hinweis: bereits gesetzte Passwoerter lassen sich nicht nachpruefen
+  (nur Hash gespeichert) — bei Aenderungen greift die Policy automatisch
