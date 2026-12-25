@@ -3,15 +3,14 @@
 Der Changelog beschreibt immer nur die **aktuellste** Version.
 Fruehere History: GitHub-Commit-Historie und Pull Requests.
 
-## 26.12.25-alpha — Pre-Release (25.12.2026)
+## 26.12.26-alpha — Pre-Release (25.12.2026)
 
-- Kennzeichen-Renderer: vendorierter license-plate-generator (PolyForm NC 1.0.0,
-  Stand 907285c) als Node-CLI im web-gui-Image (Dockerfile Multi-Stage);
-  Flask rendert das Plate-PNG pro Fahrzeugname mit Cache und faellt auf die
-  SVG-Replike zurueck (fehlendes Node/CLI, Parsing-Fehler, PLATE_RENDER=off)
-- Dockerfile: Multi-Stage-Build; Bugfix: requirements.txt wurde bisher nie
-  in den Build-Kontext kopiert
-- third_party/license-plate-generator mit VENDOR.md (Lizenz, Sync-Workflow);
-  Fork-Anlage auf GitHub blockiert (PAT ohne Fork-Recht) — Workload offen
-- Nicht getestet lokal: Docker-Image-Build und PNG-Rendering (kein Node auf
-  der Entwicklungsmaschine) — Verifikation beim HA-Image-Build
+- Plate-URL bereinigt: /plate/<hash>.png ohne doppelte Endung (.png.png)
+- Ungenutzte Vendor-Dateien geloescht (static/vendor/kennzeichen/, seit
+  26.12.23 nicht mehr referenziert; Bootstrap/Chart.js/Station-Logos bleiben)
+- GHCR-Image-Pipeline: .github/workflows/build-gui.yml baut das web-gui-Image
+  auf main und pusht nach ghcr.io/colonel302/spritmonitor-gui;
+  docker-compose.yml erhaelt image:-Zeile fuer `docker compose pull`
+  (Auftrag: Container nicht immer selbst bauen)
+- Offen: fehlende Fahrzeug-Specs in Produktion — echte getconfig-Key-Namen
+  warten auf die curl-Ausgabe des Auftraggebers

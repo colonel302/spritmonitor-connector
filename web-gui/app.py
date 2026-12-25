@@ -490,16 +490,16 @@ def plate_image_url(name: str):
         except (subprocess.SubprocessError, OSError) as exc:
             app.logger.warning("Plate-Rendering fehlgeschlagen (%s): %s", name, exc)
             return None
-    return url_for("plate_image", key=filename)
+    return url_for("plate_image", key=key)
 
 
 @app.route("/plate/<key>.png")
 def plate_image(key: str):
     """Gerendertes Plate-PNG aus dem Cache (strenges Namensmuster, kein
-    Path-Traversal)."""
-    if not re.fullmatch(r"plate-[0-9a-f]{12}\.png", key):
+    Path-Traversal). URL: /plate/<12-stellig-hash>.png, Datei: plate-<hash>.png"""
+    if not re.fullmatch(r"[0-9a-f]{12}", key):
         abort(404)
-    return send_from_directory(PLATE_CACHE_DIR, key, max_age=86400)
+    return send_from_directory(PLATE_CACHE_DIR, f"plate-{key}.png", max_age=86400)
 
 
 def _index_context():
