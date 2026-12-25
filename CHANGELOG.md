@@ -3,11 +3,10 @@
 Der Changelog beschreibt immer nur die **aktuellste** Version.
 Fruehere History: GitHub-Commit-Historie und Pull Requests.
 
-## 26.12.14-alpha — Pre-Release (25.12.2026)
+## 26.12.15-alpha — Pre-Release (25.12.2026)
 
-- Diagramme im Neon-Text-Look (Ref: CodePen qEaXVPo): strahl-kerniger,
-  straffer Glow (6/20 px) statt breiter Halo-Ebene — die Flaechen wirken
-  wie Neon-Roehren, keine "Neon-Box"-Weichzeichnung
-- Hover laesst die Flaechen selbst greller werden: hoverBackgroundColor
-  mischt die Palette-Farbe Richtung Weiss (35 %) + staerkerer Glow auf dem
-  aktiven Element — ohne Flicker
+- Kreisdiagramme: Neon-Halos in der Farbe des jeweiligen Arcs (Status:
+  blau/gruen/orange/lila je Label; AC/DC: gruen/orange) — vorher fielen
+  alle Halos auf Lila zurueck, weil neonBase fehlte
+- "Gefahrene km pro Ladung": Hover laesst die Balken jetzt hell(er) werden
+  (hoverBackgroundColor Richtung Weiss) statt dunkler

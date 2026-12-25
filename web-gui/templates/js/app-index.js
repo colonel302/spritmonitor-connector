@@ -377,6 +377,7 @@
                 labels: chartStatusKeys,
                 datasets: [{
                     data: Object.values(mergedStatus),
+                    neonBase: chartStatusKeys.map((_, i) => statusPalKey(i)),
                     backgroundColor: statusGradient,
                     hoverBackgroundColor: (ctx) => brighten(PAL[statusPalKey(ctx.dataIndex)].base),
                     borderWidth: 2,
@@ -419,6 +420,7 @@
                 labels: ['AC', 'DC'],
                 datasets: [{
                     data: [typeCounts.ac, typeCounts.dc],
+                    neonBase: ['green', 'orange'],
                     backgroundColor: donutGradient,
                     hoverBackgroundColor: (ctx) => brighten(PAL[ctx.dataIndex === 0 ? 'green' : 'orange'].base),
                     borderWidth: 2,
@@ -558,7 +560,8 @@
                 new Chart(el, {
                     type: 'bar',
                     data: { labels: per.map(p => p.date),
-                            datasets: [{ label: 'km', data: per.map(p => p.km), backgroundColor: PAL.purple.base }] },
+                            datasets: [{ label: 'km', data: per.map(p => p.km), backgroundColor: PAL.purple.base,
+                                         hoverBackgroundColor: () => brighten(PAL.purple.base) }] },
                     options: { responsive: true, maintainAspectRatio: false,
                                plugins: { legend: { display: false } },
                                scales: { y: { beginAtZero: true } } }
