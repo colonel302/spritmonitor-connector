@@ -233,19 +233,19 @@
    mit gelbem Sternchen-Ring und D — flach wie im Original */
 .smplate {
     display: inline-flex;
-    align-items: stretch;
-    height: 26px;
+    align-items: center;
+    height: 22px;
     border: 2px solid #000;
     background: #fff;
     font-family: Arial, Helvetica, sans-serif;
-    font-weight: 700;
-    font-size: 17px;
+    font-weight: 400;
+    font-size: 15px;
     color: #000;
-    letter-spacing: .04em;
     vertical-align: middle;
 }
-.smplate__band { height: 100%; aspect-ratio: 10 / 22; display: block; }
-.smplate__text { display: flex; align-items: center; padding: 0 10px; white-space: nowrap; }
+.smplate__band { width: 10px; height: 22px; display: block; flex-shrink: 0; }
+.smplate__seal { width: 9px; height: 22px; display: block; flex-shrink: 0; }
+.smplate__text { display: flex; align-items: center; height: 22px; padding: 0 5px; white-space: nowrap; }
 
 /* Link im Fahrzeug-Header (blauer Hintergrund) muss immer lesbar sein
    (bestimmtheitsstark, damit kein Theme/Bootstrap zurueckfaellt) */

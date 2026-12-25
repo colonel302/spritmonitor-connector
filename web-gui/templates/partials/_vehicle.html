@@ -16,18 +16,31 @@
                       </div>
                     {% endif %}
                     {% if vehicle.name %}
-                    <!-- EU-Kennzeichen: Look wie bei Spritmonitor.de (blauer
-                         Streifen + gelber Sternchen-Ring + D), eigene Umsetzung
-                         nach deren Inline-SVG-Geometrie (Auftrag 25.12.) -->
+                    {% set nm = (vehicle.name|string).replace('-', ' ').replace('·', ' ') %}
+                    {% set nm_parts = nm.split(' ', 1) %}
+                    {% set city = nm_parts[0] %}
+                    {% set rest = nm_parts[1] if nm_parts|length > 1 else '' %}
+                    <!-- EU-Kennzeichen im Spritmonitor-Look (Auftrag 25.12.):
+                         22 px Hoehe, 2 px schwarzer Rand, blauer Streifen mit
+                         Sternchen-Ring + D, Oertercode, Pruef-Siegel, Rest.
+                         Briefe als Text in normaler Sans (deren Briefe sind
+                         serverseitig generierte Pfadangaben, fuer beliebige
+                         Namen nicht 1:1 uebernehmbar) -->
                     <span class="smplate" title="{{ vehicle.name }}">
                         <svg class="smplate__band" viewBox="0 0 10 22" aria-hidden="true" focusable="false">
                             <rect width="10" height="22" fill="#2963c6"></rect>
                             <circle cx="5" cy="6.6" r="3.1" fill="none" stroke="#f4e04d"
-                                    stroke-width="0.9" stroke-linecap="round" stroke-dasharray="0 1.623"></circle>
-                            <text x="5" y="19.5" text-anchor="middle" font-size="6.5" font-weight="700"
-                                  fill="#ffffff" font-family="Arial, Helvetica, sans-serif">D</text>
+                                    stroke-linecap="round" stroke-dasharray="0 1.623"></circle>
+                            <path transform="translate(2.70 13.2) scale(0.0460 0.0446)" fill="#fff"
+                                  d="m4 0h61q16 0 25 11 10 11 10 27v81q0 17-11 28-12 10-29 10h-55q-2 0-4-1-1-2-1-3v-16q0-1 1-2 2-1 4-1 3-1 4-3 2 0 2-2v-103q0-1-2-2l-1-1q-2-1-3-2-2 0-4-1-1-1-1-3v-13q0-1 1-3 1-1 3-1zm35 20q-3 0-3 4v104q0 4 4 4h19q7 0 11-3 5-4 5-11v-79q0-7-4-13-5-6-12-6h-19z"></path>
                         </svg>
-                        <span class="smplate__text">{{ vehicle.name }}</span>
+                        <span class="smplate__text">{{ city }}</span>
+                        <svg class="smplate__seal" viewBox="0 0 9 22" aria-hidden="true" focusable="false">
+                            <circle cx="4.5" cy="6.8" r="3" fill="#a9c6a4" stroke="#637163" stroke-width=".8"></circle>
+                            <circle cx="4.5" cy="14.4" r="3" fill="#dcdedb" stroke="#a4aaa2" stroke-width=".8"></circle>
+                            <rect x="2.7" y="13.8" width="3.6" height="1.2" fill="#c66363"></rect>
+                        </svg>
+                        {% if rest %}<span class="smplate__text">{{ rest }}</span>{% endif %}
                     </span>
                     {% endif %}
                 </div>
