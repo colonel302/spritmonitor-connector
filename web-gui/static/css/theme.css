@@ -95,10 +95,12 @@
             box-shadow: 0 12px 28px rgba(99, 102, 241, .18);
         }
         [data-ui-theme="neon"] .session-card:hover {
-            /* Neon-Box bleibt im Hover und wird staerker (nicht dunkler) */
-            box-shadow: 0 0 14px var(--fx-box, rgba(14, 165, 233, .9)),
-                        0 0 34px var(--fx-box2, rgba(14, 165, 233, .6)),
-                        inset 0 0 18px var(--fx-in, rgba(14, 165, 233, .25)),
+            /* Neon-Box-Hover wie Referenz-Pen qEaXVPo: drei Bloom-Ebenen in
+               voller Farbstärke (12/40/80 px) + Innen-Schimmer 20 px */
+            box-shadow: 0 0 12px var(--fx-f, rgba(14, 165, 233, 1)),
+                        0 0 40px var(--fx-f, rgba(14, 165, 233, 1)),
+                        0 0 80px var(--fx-f, rgba(14, 165, 233, 1)),
+                        inset 0 0 20px var(--fx-in2, rgba(14, 165, 233, .15)),
                         var(--glass-shadow);
         }
         .badge-pending { background: #0ea5e9; color: #fff; }      /* blau: nicht gesendet */
@@ -436,6 +438,6 @@ a:focus-visible, .theme-toggle:focus-visible, .nav-link:focus-visible {
                 inset 0 0 14px var(--fx-in, rgba(14, 165, 233, .18)),
                 var(--glass-shadow);
 }
-[data-ui-theme="neon"] .session-card.fx-box-green { --fx-b: rgba(16, 185, 129, .9); --fx-box: rgba(16, 185, 129, .8); --fx-box2: rgba(16, 185, 129, .5); --fx-in: rgba(16, 185, 129, .18); }
-[data-ui-theme="neon"] .session-card.fx-box-orange { --fx-b: rgba(249, 115, 22, .9); --fx-box: rgba(249, 115, 22, .8); --fx-box2: rgba(249, 115, 22, .5); --fx-in: rgba(249, 115, 22, .18); }
-[data-ui-theme="neon"] .session-card.fx-box-blue { --fx-b: rgba(14, 165, 233, .9); --fx-box: rgba(14, 165, 233, .8); --fx-box2: rgba(14, 165, 233, .5); --fx-in: rgba(14, 165, 233, .18); }
+[data-ui-theme="neon"] .session-card.fx-box-green { --fx-b: rgba(16, 185, 129, .9); --fx-box: rgba(16, 185, 129, .8); --fx-box2: rgba(16, 185, 129, .5); --fx-in: rgba(16, 185, 129, .18); --fx-f: rgba(16, 185, 129, 1); --fx-in2: rgba(16, 185, 129, .15); }
+[data-ui-theme="neon"] .session-card.fx-box-orange { --fx-b: rgba(249, 115, 22, .9); --fx-box: rgba(249, 115, 22, .8); --fx-box2: rgba(249, 115, 22, .5); --fx-in: rgba(249, 115, 22, .18); --fx-f: rgba(249, 115, 22, 1); --fx-in2: rgba(249, 115, 22, .15); }
+[data-ui-theme="neon"] .session-card.fx-box-blue { --fx-b: rgba(14, 165, 233, .9); --fx-box: rgba(14, 165, 233, .8); --fx-box2: rgba(14, 165, 233, .5); --fx-in: rgba(14, 165, 233, .18); --fx-f: rgba(14, 165, 233, 1); --fx-in2: rgba(14, 165, 233, .15); }
