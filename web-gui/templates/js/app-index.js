@@ -167,27 +167,33 @@
                     if (meta.hidden) return;
                     meta.data.forEach((el, i) => {
                         const pal = PAL[baseOf(ds, { dataIndex: i })];
-                        ctx.save();
-                        ctx.shadowBlur = 14;
-                        ctx.shadowColor = haloFor(pal.base, .6);
-                        if (typeof el.draw === 'function') el.draw(ctx);
-                        ctx.restore();
+                        // Neon-Rezept (Ref: CodePen qEaXVPo): drei Schichten
+                        // gleiche Hue (eng/kraftig -> mittel -> weit)
+                        for (const [blur, a] of [[6, .9], [20, .45], [40, .22]]) {
+                            ctx.save();
+                            ctx.shadowBlur = blur;
+                            ctx.shadowColor = haloFor(pal.base, a);
+                            if (typeof el.draw === 'function') el.draw(ctx);
+                            ctx.restore();
+                        }
                     });
                     // gestrichelte avg-Linie: Halo in ihrer Farbe
                     if (ds.borderDash && meta.data.length > 1) {
                         const pal = PAL[baseOf(ds, { dataIndex: 0 })];
-                        ctx.save();
-                        ctx.shadowBlur = 12;
-                        ctx.shadowColor = haloFor(pal.base, .5);
-                        ctx.beginPath();
-                        meta.data.forEach((pt, i) => {
-                            const q = pt.getProps(['x', 'y'], true);
-                            if (i === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y);
-                        });
-                        ctx.strokeStyle = pal.base;
-                        ctx.lineWidth = ds.borderWidth || 2;
-                        ctx.stroke();
-                        ctx.restore();
+                        for (const [blur, a] of [[6, .9], [20, .45]]) {
+                            ctx.save();
+                            ctx.shadowBlur = blur;
+                            ctx.shadowColor = haloFor(pal.base, a);
+                            ctx.beginPath();
+                            meta.data.forEach((pt, i) => {
+                                const q = pt.getProps(['x', 'y'], true);
+                                if (i === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y);
+                            });
+                            ctx.strokeStyle = pal.base;
+                            ctx.lineWidth = ds.borderWidth || 2;
+                            ctx.stroke();
+                            ctx.restore();
+                        }
                     }
                 });
             }
