@@ -107,6 +107,14 @@
             }
             return null;
         }
+        // mischt eine Farbe Richtung Weiss (fuer Hover: Flaechen werden greller)
+        function brighten(c, f) {
+            const p = parseColor(c);
+            if (!p) return c;
+            const k = f == null ? .35 : f;
+            const mix = (v) => Math.round(v + (255 - v) * k);
+            return `rgb(${mix(p[0])}, ${mix(p[1])}, ${mix(p[2])})`;
+        }
         function haloFor(c, alpha) {
             const p = parseColor(c);
             const rgb = p ? `${p[0] | 0}, ${p[1] | 0}, ${p[2] | 0}` : '129, 140, 248';
@@ -143,8 +151,8 @@
                 // damit auf dem dunklen Panel kein blauer Rand um die Donuts
                 // entsteht) + Hover-Rezept (Neon-Text-Hover aus dem Pen:
                 // Glow wird auf dem aktiven Element staerker)
-                const BASE = [[6, .9], [14, .5], [22, .25]];
-                const HOVER = [[10, 1], [26, .7], [48, .4]];
+                const BASE = [[6, 1], [20, .55]];
+                const HOVER = [[10, 1], [28, .7], [48, .35]];
                 const paint = (el, ds, i, layers) => {
                     const pal = PAL[baseOf(ds, { dataIndex: i })];
                     if (!pal || typeof el.draw !== 'function') return;
@@ -180,6 +188,7 @@
                     data: kwhData,
                     neonBase: 'purple',
                     backgroundColor: barGradient,
+                    hoverBackgroundColor: (ctx) => brighten(PAL[baseOf(ctx.dataset, ctx)].base),
                     borderRadius: 6,
                     maxBarThickness: 40
                 }, {
@@ -231,6 +240,7 @@
                     data: [],
                     neonBase: 'green',
                     backgroundColor: barGradient,
+                    hoverBackgroundColor: (ctx) => brighten(PAL[baseOf(ctx.dataset, ctx)].base),
                     borderRadius: 6,
                     maxBarThickness: 40
                 }, {
@@ -313,6 +323,7 @@
                     neonBase: scatterData.map(p =>
                         p.type === 'dc' ? 'orange' : 'green'),
                     backgroundColor: pointGradient,
+                    hoverBackgroundColor: (ctx) => brighten(PAL[baseOf(ctx.dataset, ctx)].base),
                     pointRadius: 6,
                     pointHoverRadius: 8
                 }]
@@ -367,6 +378,7 @@
                 datasets: [{
                     data: Object.values(mergedStatus),
                     backgroundColor: statusGradient,
+                    hoverBackgroundColor: (ctx) => brighten(PAL[statusPalKey(ctx.dataIndex)].base),
                     borderWidth: 2,
                     borderColor: 'transparent',
                     borderRadius: 8,
@@ -392,10 +404,13 @@
         function donutGradient(ctx) {
             return ringGradient(ctx, PAL[ctx.dataIndex === 0 ? 'green' : 'orange']);
         }
-        function statusGradient(ctx) {
-            const key = chartStatusKeys[ctx.dataIndex];
+        function statusPalKey(i) {
+            const key = chartStatusKeys[i];
             const map = { 'nicht gesendet': 'blue', 'uploaded': 'green', 'fehlende Daten': 'orange', 'Fehler': 'purple' };
-            return ringGradient(ctx, PAL[map[key] || 'blue']);
+            return map[key] || 'blue';
+        }
+        function statusGradient(ctx) {
+            return ringGradient(ctx, PAL[statusPalKey(ctx.dataIndex)]);
         }
 
         window.typeChart = new Chart(document.getElementById('typeChart'), {
@@ -405,6 +420,7 @@
                 datasets: [{
                     data: [typeCounts.ac, typeCounts.dc],
                     backgroundColor: donutGradient,
+                    hoverBackgroundColor: (ctx) => brighten(PAL[ctx.dataIndex === 0 ? 'green' : 'orange'].base),
                     borderWidth: 2,
                     borderColor: 'transparent',
                     borderRadius: 8,

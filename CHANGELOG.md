@@ -3,10 +3,11 @@
 Der Changelog beschreibt immer nur die **aktuellste** Version.
 Fruehere History: GitHub-Commit-Historie und Pull Requests.
 
-## 26.12.13-alpha — Pre-Release (25.12.2026)
+## 26.12.14-alpha — Pre-Release (25.12.2026)
 
-- Neon-Text-Hover-Effekt ergaenzt: beim Hover ueber ein Diagramm-Element
-  wird dessen Glow staerker intensifiziert (Ref: CodePen qEaXVPo neon-text
-  hover) — ohne Flicker
-- Basiskreis der Neon-Halos enger und saettiger (22 px statt 30 px):
-  keine blaeulichen Raender mehr um die Kreisdiagramme auf dem dunklen Panel
+- Diagramme im Neon-Text-Look (Ref: CodePen qEaXVPo): strahl-kerniger,
+  straffer Glow (6/20 px) statt breiter Halo-Ebene — die Flaechen wirken
+  wie Neon-Roehren, keine "Neon-Box"-Weichzeichnung
+- Hover laesst die Flaechen selbst greller werden: hoverBackgroundColor
+  mischt die Palette-Farbe Richtung Weiss (35 %) + staerkerer Glow auf dem
+  aktiven Element — ohne Flicker
