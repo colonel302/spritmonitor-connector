@@ -68,6 +68,16 @@
 
         <footer class="text-center mt-5">
             Spritmonitor Connector — Web-GUI v{{ version }}
+            {# Copyright + Quellen-Link (Nennungspflicht der Lizenz, Auftrag 25.12.) #}
+            <div class="small mt-1">
+                <a href="https://github.com/colonel302/spritmonitor-connector"
+                   target="_blank" rel="noopener"
+                   class="text-body-secondary text-decoration-none">
+                    <i class="bi bi-github me-1"></i>GitHub
+                </a>
+                <span class="mx-1">·</span>
+                <span class="text-body-secondary">© {{ now.year }} colonel302 · PolyForm Noncommercial 1.0.0</span>
+            </div>
             {% if not auth_required %}
               {# LAN-Hinweis verlinkt jetzt die Einstellungsseite (Auftrag 25.12.) #}
               <div class="mt-1">Hinweis: LAN-Modus ohne Passwortschutz —
