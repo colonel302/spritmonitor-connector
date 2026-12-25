@@ -25,7 +25,8 @@ import urllib.error
 from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
 from flask import (Flask, render_template, request, redirect, url_for, flash,
-                   jsonify, make_response, send_from_directory, abort)
+                   jsonify, make_response, send_from_directory, send_file,
+                   abort, session)
 
 import auth as auth_mod
 
@@ -593,7 +594,8 @@ def _index_context():
         km_per_charge=compute_km_per_charge(sessions),
         metrics=metrics, metrics_years=metrics_years,
         co2_factor=co2_factor,
-        plate_png_url=plate_image_url(vehicle.get("name", "")))
+        plate_png_url=plate_image_url(vehicle.get("name", "")),
+        custom_photo_url=url_for("vehicle_photo") if _vehicle_photo_path() else None)
 
 
 @app.route("/")
@@ -990,6 +992,97 @@ def sync():
         flash(f"Fehler: {result.get('error', 'unbekannt')}", "error")
 
     return redirect(url_for("index"))
+
+
+# ---------- Einstellungen: Fahrzeugfoto + Passwort (Auftrag 25.12.) ----------
+
+DATA_DIR = os.environ.get("DATA_DIR", "").strip() or os.path.dirname(os.path.abspath(__file__))
+PHOTO_EXTS = ("jpg", "jpeg", "png", "webp")
+PHOTO_MAX_BYTES = 8 * 1024 * 1024
+
+
+def _vehicle_photo_path() -> str | None:
+    """Eigenes Fahrzeugfoto aus dem State-Verzeichnis (Volume ueberlebt
+    Rebuilds), sonst None."""
+    for ext in PHOTO_EXTS:
+        p = os.path.join(DATA_DIR, f"vehicle-photo.{ext}")
+        if os.path.isfile(p):
+            return p
+    return None
+
+
+def _remove_vehicle_photos() -> None:
+    for ext in PHOTO_EXTS:
+        try:
+            os.remove(os.path.join(DATA_DIR, f"vehicle-photo.{ext}"))
+        except OSError:
+            pass
+
+
+@app.route("/vehicle-photo")
+def vehicle_photo():
+    p = _vehicle_photo_path()
+    if not p:
+        abort(404)
+    return send_file(p, max_age=300)
+
+
+@app.route("/settings")
+def settings_page():
+    """Seite fuer Fahrzeugfoto-Upload und Passwort-Verwaltung (Menuepunkt)."""
+    return render_template(
+        "settings.html",
+        custom_photo_url=url_for("vehicle_photo") if _vehicle_photo_path() else None)
+
+
+@app.route("/settings/photo", methods=["POST"])
+def settings_photo():
+    f = request.files.get("photo")
+    if not f or not f.filename:
+        flash("Keine Datei gewählt.", "error")
+    else:
+        ext = f.filename.rsplit(".", 1)[-1].lower() if "." in f.filename else ""
+        if ext not in PHOTO_EXTS:
+            flash("Nur JPG, PNG oder WebP erlaubt.", "error")
+        else:
+            data = f.read()
+            if not data:
+                flash("Datei ist leer.", "error")
+            elif len(data) > PHOTO_MAX_BYTES:
+                flash("Datei zu gross (max. 8 MB).", "error")
+            else:
+                _remove_vehicle_photos()
+                with open(os.path.join(DATA_DIR, f"vehicle-photo.{ext}"), "wb") as fh:
+                    fh.write(data)
+                flash("Eigenes Fahrzeugfoto übernommen.", "success")
+    return redirect(url_for("settings_page"))
+
+
+@app.route("/settings/photo/delete", methods=["POST"])
+def settings_photo_delete():
+    _remove_vehicle_photos()
+    flash("Eigenes Fahrzeugfoto entfernt — wieder Spritmonitor-Bild.", "success")
+    return redirect(url_for("settings_page"))
+
+
+@app.route("/settings/password", methods=["POST"])
+def settings_password():
+    """Passwort festlegen (LAN-Modus) oder ändern (Login-Modus, altes
+    Passwort noetig). Danach bleibt die Sitzung eingeloggt."""
+    pw1 = request.form.get("pw1", "")
+    pw2 = request.form.get("pw2", "")
+    had = auth_mod.password_set()
+    if had and not auth_mod.verify_password(request.form.get("current", "")):
+        flash("Aktuelles Passwort ist falsch.", "error")
+        return redirect(url_for("settings_page"))
+    if pw1 != pw2 or len(pw1) < 6:
+        flash("Passwörter ungleich oder zu kurz (min. 6 Zeichen).", "error")
+        return redirect(url_for("settings_page"))
+    auth_mod.set_password(pw1)
+    session["auth_ok"] = True
+    flash("Passwort geändert." if had else
+          "Passwort festgelegt — Login ab sofort Pflicht.", "success")
+    return redirect(url_for("settings_page"))
 
 
 if __name__ == "__main__":
