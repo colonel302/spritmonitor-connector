@@ -53,7 +53,11 @@
                 <!-- Rechte Spalte: Modell + Link + Specs-Grid -->
                 <div class="flex-grow-1" style="min-width: 0;">
                     {% if vehicle.get('make') or vehicle.get('model') %}
-                      <div class="fs-4 fw-bold">{{ vehicle.make }} {{ vehicle.model }}</div>
+                      {# Baujahr + Variante als Teil der Titelzeile (Auftrag 25.12.):
+                         "Mercedes-Benz CLA-Klasse (2026) - 350 EQ 4Matic" #}
+                      {% set ty = cfg.get('year') or cfg.get('year_of_manufacture') or cfg.get('manufacture_year') or cfg.get('constyear') %}
+                      {% set tv = cfg.get('modelname') %}
+                      <div class="fs-4 fw-bold">{{ vehicle.make }} {{ vehicle.model }}{% if ty %} ({{ ty }}){% endif %}{% if tv %} - {{ tv }}{% endif %}</div>
                     {% endif %}
                     {% if vehicle.id %}
                       <a class="opacity-75 small mb-1 d-inline-block text-decoration-none"
@@ -82,12 +86,10 @@
                             {'label': 'Kraftstoff', 'keys': ['fuel', 'kraftstoff', 'energy_type', 'energytype'], 'unit': ''},
                             {'label': 'Leistung', 'keys': ['power'], 'unit': ' kW'},
                             {'label': 'Getriebe', 'keys': ['transmission', 'gearbox'], 'unit': ''},
-                            {'label': 'Baujahr', 'keys': ['year', 'year_of_manufacture', 'manufacture_year', 'constyear'], 'unit': ''},
                             {'label': 'Erstzulassung', 'keys': ['first_registration', 'first_traffic', 'registration_date'], 'unit': ''},
                             {'label': 'Hubraum', 'keys': ['displacement', 'hubraum', 'cubic_capacity'], 'unit': ' cm³'},
                             {'label': 'Verbrauch', 'keys': ['consumption', 'energy_consumption', 'stromverbrauch', 'catalogmileage'], 'unit': ' ' ~ ('kWh/100km' if is_e else 'l/100km')},
                             {'label': 'Leergewicht', 'keys': ['weight', 'curb_weight', 'leergewicht'], 'unit': ' kg'},
-                            {'label': 'Variante', 'keys': ['modelname'], 'unit': ''},
                             {'label': 'Batterie/Tank', 'keys': ['tankvolume'], 'unit': ' ' ~ ('kWh' if is_e else 'l')},
                         ] %}
                             {% set nsv = namespace(val=none) %}
