@@ -3,8 +3,9 @@
 Der Changelog beschreibt immer nur die **aktuellste** Version.
 Fruehere History: GitHub-Commit-Historie, Pull Requests und CHANGELOG-ARCHIV.md.
 
-## 26.12.35-alpha — Pre-Release (25.12.2026)
+## 26.12.36-alpha — Pre-Release (26.12.2026)
 
-- Footer der Web-GUI: Copyright-Zeile (Jahr automatisch, Lizenzkuerzel)
-  plus Link zum GitHub-Repository — sichtbar macht die Nennungspflicht
-  der PolyForm-NC-Lizenz im laufenden Interface
+- Docker-Image: das eingebettete Plate-CLI liegt jetzt mit seinem
+  Lizenztext samt Required Notice unter /opt/plate-cli/LICENSE im Image
+  (PolyForm NC §Notices verlangt die Bedingungen bei jeder Kopie —
+  auch bei Image-Distribution ueber GHCR)
