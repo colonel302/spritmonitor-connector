@@ -31,6 +31,9 @@ COPY static/ static/
 COPY VERSION .
 COPY --from=platebuild /plate/out-cli /opt/plate-cli
 COPY --from=platebuild /plate/node_modules /opt/plate-cli/node_modules
+# PolyForm NC §Notices: jede Kopie des Plate-CLI muss die Lizenzbedingungen
+# samt Required Notice (Wagner) mitliefern — auch im Image.
+COPY third_party/license-plate-generator/LICENSE /opt/plate-cli/LICENSE
 
 RUN pip install --no-cache-dir -r requirements.txt
 
