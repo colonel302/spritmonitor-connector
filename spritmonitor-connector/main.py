@@ -19,8 +19,12 @@ Nur Standardbibliothek. Laeuft als Add-on mit SUPERVISOR_TOKEN.
 
 from __future__ import annotations
 
+import base64
 import json
 import os
+import re
+import socket
+import ssl
 import sys
 import threading
 import time
@@ -289,6 +293,156 @@ def ha_get_state(entity_id: str):
     data = ha_request(f"/states/{urllib.parse.quote(entity_id, safe='')}")
     if isinstance(data, dict):
         return data.get("state")
+    return None
+
+
+# --------------------------------------------------------------------------
+# Home-Assistant WebSocket-API (Long-Term-Statistics-Fallback)
+# --------------------------------------------------------------------------
+# Die REST-API (Supervisor-Proxy) liefert nur States aus der States-Tabelle;
+# aeltere Werte liegen in den Long-Term-Statistics und sind nur ueber die
+# WS-API (recorder/statistics_during_period) erreichbar. Minimaler
+# Stdlib-Client (Auftrag 27.12.); bei Fehlern (z. B. Auth) degradieren die
+# Aufrufer graceful auf die vorhandenen Quellen.
+
+_WS_WARNED = False
+
+
+def _ws_open(url: str, timeout: float = 10.0):
+    """Rohes WebSocket-Handshake (stdlib); liefert (sock, Restpuffer)."""
+    m = re.match(r"(wss?)://([^:/?#]+)(?::(\d+))?(/[^?#]*)?", url)
+    if not m:
+        raise ValueError(f"ungueltige WS-URL: {url}")
+    scheme, host, port, path = m.group(1), m.group(2), m.group(3), m.group(4) or "/"
+    if port is None:
+        port = "443" if scheme == "wss" else "80"
+    raw = socket.create_connection((host, int(port)), timeout=timeout)
+    if scheme == "wss":
+        raw = ssl.create_default_context().wrap_socket(raw, server_hostname=host)
+    raw.settimeout(timeout)
+    key = base64.b64encode(os.urandom(16)).decode()
+    raw.sendall((f"GET {path} HTTP/1.1\r\n"
+                 f"Host: {host}:{port}\r\n"
+                 f"Upgrade: websocket\r\nConnection: Upgrade\r\n"
+                 f"Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n").encode())
+    buf = b""
+    while b"\r\n\r\n" not in buf:
+        chunk = raw.recv(1)
+        if not chunk:
+            raise ConnectionError("WS-Handshake: Verbindung geschlossen")
+        buf += chunk
+    head, _, rest = buf.partition(b"\r\n\r\n")
+    status = head.split(b"\r\n", 1)[0].decode(errors="replace")
+    if " 101" not in status:
+        raise ConnectionError(f"WS-Handshake fehlgeschlagen: {status}")
+    return raw, rest
+
+
+def _ws_send(raw, obj: dict) -> None:
+    data = json.dumps(obj).encode()
+    mask = os.urandom(4)
+    head = bytearray([0x81])  # FIN + Textframe
+    n = len(data)
+    if n < 126:
+        head.append(0x80 | n)
+    elif n < 0x10000:
+        head.append(0x80 | 126)
+        head += n.to_bytes(2, "big")
+    else:
+        head.append(0x80 | 127)
+        head += n.to_bytes(8, "big")
+    head += mask
+    raw.sendall(bytes(head) + bytes(b ^ mask[i & 3] for i, b in enumerate(data)))
+
+
+def _ws_pong(raw, payload: bytes) -> None:
+    mask = os.urandom(4)
+    head = bytearray([0x8A, 0x80 | len(payload)])
+    head += mask
+    raw.sendall(bytes(head) + bytes(b ^ mask[i & 3] for i, b in enumerate(payload)))
+
+
+def _ws_recv(raw, buf: bytes):
+    """Naechste Text-JSON-Nachricht (Ping/Pong/Close behandelt)."""
+    while True:
+        while len(buf) < 2:
+            chunk = raw.recv(4096)
+            if not chunk:
+                raise ConnectionError("WS: Verbindung geschlossen")
+            buf += chunk
+        opcode = buf[0] & 0x0F
+        length = buf[1] & 0x7F
+        off = 2
+        if length == 126:
+            while len(buf) < off + 2:
+                buf += raw.recv(4096)
+            length = int.from_bytes(buf[off:off + 2], "big")
+            off += 2
+        elif length == 127:
+            while len(buf) < off + 8:
+                buf += raw.recv(4096)
+            length = int.from_bytes(buf[off:off + 8], "big")
+            off += 8
+        if buf[1] & 0x80:
+            off += 4
+        while len(buf) < off + length:
+            buf += raw.recv(65536)
+        payload = buf[off:off + length]
+        buf = buf[off + length:]
+        if opcode == 0x9:
+            _ws_pong(raw, payload)
+            continue
+        if opcode == 0xA:
+            continue
+        if opcode == 0x8:
+            raise ConnectionError("WS: Server schliesst")
+        return json.loads(payload.decode()), buf
+
+
+def ha_ws_call(opts: dict, cmd: dict):
+    """Einmaliger Aufruf der HA-WS-API (auth + Kommando). None bei Fehlern —
+    die Aufrufer degradieren dann auf die vorhandenen Quellen."""
+    global _WS_WARNED
+    url = str(opts.get("ha_ws_url") or "ws://homeassistant:8123/api/websocket")
+    token = str(opts.get("ha_ws_token") or "") or SUPERVISOR_TOKEN
+    if not token:
+        return None
+    raw = None
+    try:
+        raw, buf = _ws_open(url)
+        msg, buf = _ws_recv(raw, buf)
+        if msg.get("type") == "auth_required":
+            _ws_send(raw, {"type": "auth", "access_token": token})
+            msg, buf = _ws_recv(raw, buf)
+        if msg.get("type") != "auth_ok":
+            if not _WS_WARNED:
+                _WS_WARNED = True
+                log("WARNING: WS-Auth abgelehnt — Statistik-Fallback aus. "
+                    "Loesung: Long-Lived Access Token in HA erstellen (Profil -> "
+                    "Sicherheit) und als ha_ws_token in die Connector-Optionen "
+                    "setzen (ha_ws_url fuer eine andere WS-Adresse).")
+            return None
+        _ws_send(raw, dict(cmd, id=1))
+        while True:
+            msg, buf = _ws_recv(raw, buf)
+            if msg.get("id") == 1:
+                if msg.get("success"):
+                    return msg.get("result")
+                log(f"WARNING: WS-Kommando {cmd.get('type')} fehlgeschlagen: "
+                    f"{msg.get('error')}")
+                return None
+    except (ConnectionError, OSError, ValueError, json.JSONDecodeError) as err:
+        if not _WS_WARNED:
+            _WS_WARNED = True
+            log(f"WARNING: WS-API {url} nicht erreichbar: {err} — "
+                f"Statistik-Fallback fuer diese Session uebersprungen")
+        return None
+    finally:
+        if raw is not None:
+            try:
+                raw.close()
+            except OSError:
+                pass
     return None
 
 
@@ -818,6 +972,87 @@ def socs_at_charge_window(socs: list, w_start: datetime,
             round(end, 1) if end is not None else None)
 
 
+def _ha_day_stats_series(opts: dict, day, tz: ZoneInfo) -> list[tuple[datetime, float]]:
+    """Stuendlich gemittelte SOC-Werte (Long-Term-Statistics) fuer einen
+    Kalendertag — Fallback fuer Tage ohne State-Historie (aelter als der
+    Recorder-Purge; Auftrag 27.12.). Leer bei Fehlern (WS nicht erreichbar).
+    """
+    eid = str(opts.get("soc_entity") or "")
+    if not eid:
+        return []
+    start = datetime.combine(day, datetime.min.time(), tzinfo=tz)
+    res = ha_ws_call(opts, {
+        "type": "recorder/statistics_during_period",
+        "start_time": start.isoformat(),
+        "end_time": (start + timedelta(days=1)).isoformat(),
+        "statistic_ids": [eid],
+        "period": "hour",
+        "types": ["mean"],
+    })
+    series: list[tuple[datetime, float]] = []
+    if isinstance(res, list):
+        for entry in res:
+            if str(entry.get("statistic_id", "")) != eid:
+                continue
+            for st in entry.get("statistics") or []:
+                v = to_float(st.get("mean"))
+                if v is None:
+                    continue
+                try:
+                    ts = datetime.fromisoformat(str(st.get("start", "")))
+                except ValueError:
+                    continue
+                if ts.tzinfo is None:
+                    ts = ts.replace(tzinfo=timezone.utc)
+                series.append((ts.astimezone(tz), v))
+    series.sort(key=lambda item: item[0])
+    return series
+
+
+def _stats_rise_windows(series: list, min_rise: float = 3.0,
+                        max_gap: int = 1) -> list[tuple[datetime, datetime]]:
+    """Ladefenster aus stuendlichen SOC-Anstiegen: Start = Stunde vor dem
+    Anstieg, Ende = letzte steigende Stunde; kleine Dips (bis max_gap
+    Stunden) bleiben im Fenster. Rueckgabe: Liste (start, ende)."""
+    wins: list[tuple[datetime, datetime]] = []
+    cur: list | None = None
+    for i in range(1, len(series)):
+        prev_ts, prev_v = series[i - 1]
+        ts, v = series[i]
+        if v - prev_v >= min_rise:
+            if cur is None:
+                cur = [prev_ts, ts, 0]
+            else:
+                cur[1] = ts
+                cur[2] = 0
+        elif cur is not None:
+            cur[2] += 1
+            if cur[2] > max_gap:
+                wins.append((cur[0], cur[1]))
+                cur = None
+    if cur is not None:
+        wins.append((cur[0], cur[1]))
+    return wins
+
+
+def charge_windows_any(opts: dict, day, tz: ZoneInfo) -> list[tuple[datetime, float]]:
+    """Ladefenster (Start, Laenge min) eines Tages: erst die feine
+    State-Historie, sonst die stuendlichen Long-Term-Statistics."""
+    wins = _ha_day_charge_windows(opts, day, tz)
+    if wins:
+        return wins
+    return [(s.astimezone(tz), max(1.0, (e - s).total_seconds() / 60.0))
+            for s, e in _stats_rise_windows(_ha_day_stats_series(opts, day, tz))]
+
+
+def soc_series_any(opts: dict, day, tz: ZoneInfo) -> list[tuple[datetime, float]]:
+    """SOC-Samples eines Tages: States bevorzugt, sonst Statistics."""
+    series = _soc_day_series(opts, day, tz)
+    if series:
+        return series
+    return _ha_day_stats_series(opts, day, tz)
+
+
 def _rewrite_session_start(state: dict, s: dict, new_dt: datetime,
                            new_soc=None) -> None:
     """Setzt die Startzeit einer Session um und schreibt den Upload-Key
@@ -885,7 +1120,7 @@ def sync_ha_times(opts: dict, state: dict, tz: ZoneInfo) -> int:
             day = datetime.fromisoformat(st).date()
         except (ValueError, TypeError):
             continue
-        wins = _ha_day_charge_windows(opts, day, tz)
+        wins = charge_windows_any(opts, day, tz)
         if not wins:
             continue
         dur = to_float(s.get("duration_minutes")) or 0.0
@@ -895,7 +1130,7 @@ def sync_ha_times(opts: dict, state: dict, tz: ZoneInfo) -> int:
         # Echter SOC im selben Zug (Auftrag 27.12.): Platzhalter-Sessions
         # haben i. d. R. keinen SOC; der Key-Remap beruecksichtigt den
         # neuen SOC (keine Doppel-Uploads zu Spritmonitor)
-        socs = _soc_day_series(opts, day, tz)
+        socs = soc_series_any(opts, day, tz)
         ss, se = socs_at_charge_window(socs, w_start, w_start + timedelta(minutes=w_dur))
         if se is not None and s.get("end_soc") is None:
             s["end_soc"] = se
@@ -1013,6 +1248,7 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
                 changed = False
                 if cost and not (existing.get("total_cost") or 0):
                     existing["total_cost"] = round(cost, 2)
+                    existing.setdefault("sm_src", {})["cost"] = True
                     changed = True
                 # Ladedauer/Leistung/End-SOC aus der API nachziehen
                 # (aeltere Importe hatten pauschal 30 min) — manuell
@@ -1030,6 +1266,7 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
                             start_dt + timedelta(minutes=int(dur))
                         ).isoformat(timespec="seconds")
                         existing["duration_minutes"] = int(dur)
+                        existing.setdefault("sm_src", {})["dur"] = True
                         changed = True
                     except (ValueError, TypeError):
                         pass
@@ -1040,6 +1277,7 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
                 percent = to_float(e.get("percent"))
                 if percent is not None and existing.get("end_soc") is None:
                     existing["end_soc"] = round(percent)
+                    existing.setdefault("sm_src", {})["soc"] = True
                     changed = True
                 if existing.get("charge_type") != charge_type \
                         and not existing.get("charge_type_manual"):
@@ -1072,7 +1310,7 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
             # Ladevorgang in der HA-Historie, wird die echte Startzeit
             # genommen; sonst der 18:00-Platzhalter. Bei mehreren
             # Ladungen am Tag waehlt die zeitlich beste (a.d. Dauer).
-            ha_starts = _ha_day_charge_windows(opts, day, tz)
+            ha_starts = charge_windows_any(opts, day, tz)
             if ha_starts:
                 if dur > 0 and len(ha_starts) > 1:
                     ha_starts.sort(key=lambda w: abs(w[1] - dur))
@@ -1095,7 +1333,7 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
             if ha_starts:
                 w0 = ha_starts[0]
                 ss, se = socs_at_charge_window(
-                    _soc_day_series(opts, day, tz),
+                    soc_series_any(opts, day, tz),
                     w0[0], w0[0] + timedelta(minutes=w0[1]))
                 if ss is not None:
                     start_soc_val = ss
@@ -1122,6 +1360,9 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
                 "total_cost": round(cost, 2),
                 "note": note,
                 "sm_id": sm_id,
+                # Herkunft-Markierung fuer die GUI (gruen = Spritmonitor)
+                "sm_src": {"kwh": True, "cost": bool(cost), "odo": bool(odo),
+                           "dur": True, "soc": percent is not None, "type": True},
                 "status": "uploaded",
                 "clientid": session_clientid(key),
             }
@@ -1700,9 +1941,20 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
             for s in state.get("sessions", []):
                 if s.get("id") == session_id:
                     if soc_val is not None:
+                        # Key-Remap: der Session-Key enthaelt den Start-SOC
+                        old_key = session_key(str(s.get("start_time", "")),
+                                              s.get("start_soc"))
                         s["start_soc"] = soc_val
+                        new_key = session_key(str(s.get("start_time", "")), soc_val)
+                        if old_key != new_key:
+                            up = state.get("uploaded", [])
+                            up = [new_key if k == old_key else k for k in up]
+                            if new_key not in up:
+                                up.append(new_key)
+                            state["uploaded"] = up
                     if end_val is not None:
                         s["end_soc"] = end_val
+                    s["soc_manual"] = True  # GUI-Markierung (farbig)
                     # Kein "changed"-Status: SOC-Felder sind lokale
                     # GUI-Eingaben und werden nicht automatisch hochgeladen.
                     result = {"status": "ok", "session_status": s.get("status")}
@@ -1900,6 +2152,10 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
                 session["status"] = "uploaded"
                 session["kwh"] = kwh
                 session["total_cost"] = price
+                # GUI-Markierung: echte Werte aus der Rechnung, nicht aus
+                # Spritmonitor-Import oder HA-Sensor
+                session["kwh_manual"] = True
+                session["cost_manual"] = True
                 station = str(cmd.get("stationname", "")).strip()
                 if station:
                     session["stationname"] = station
