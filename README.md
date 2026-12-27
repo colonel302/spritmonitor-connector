@@ -38,6 +38,15 @@ optional Preis.
    (Vorlage: `secrets.example.json`). Pfad per `secrets_file`-Option änderbar.
    Die Datei wird durch `.gitignore` geschützt und nie committet.
 
+   **Warnung (auf eigene Gefahr):** Willst du diese Datei mit dem HA-Add-on
+   **File Editor** bearbeiten, musst du dort die Einstellung „Enforce
+   Basepath" anpassen (Konfiguration-Tab des File-Editor-Add-ons): standard-
+   mäßig ist sie aktiv und begrenzt das Navigieren auf `/config`; die
+   secrets-Datei liegt im Add-on-`/data` und damit **außerhalb** von
+   `/config`. Änderungen außerhalb deines `/config` erfolgen auf eigene
+   Gefahr — ein Fehlgriff kann das Add-on unbrauchbar machen. Lege vorher
+   ein Backup an.
+
    **Reihenfolge:** secrets-Datei hat Vorrang; wenn nicht vorhanden, werden
    die Token aus den App-Optionen verwendet.
 
@@ -62,6 +71,9 @@ Abschnitt „Local apps".
 - `charging_power_entity`, `soc_entity`, `odometer_entity`, `coupler_entity` (optional)
 - `battery_capacity_kwh` — nutzbare Batteriekapazität (z. B. 85), Grundlage der
   kWh-Schätzung (ΔSOC × Kapazität, ±2–4 %)
+- `battery_capacity_entity` — optional: Entity mit der nutzbaren Kapazität in kWh
+  (z. B. `number.*`/`sensor.*`); hat Vorrang vor `battery_capacity_kwh`
+  (leer = statischer Wert)
 - `start_power_kw: 1.0` / `end_power_kw: 0.5` / `end_grace_minutes: 10` — Session-Erkennung
 - `min_session_kwh: 0.5` — kleinere Sessions werden verworfen
 - `price_per_kwh: 0.0` — wenn > 0 wird `Menge × Preis` als Kosten übergeben
