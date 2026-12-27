@@ -6,7 +6,7 @@ description: >-
   historischer Sessions fuer einen frei waehlbaren Zeitraum.
 url: "https://github.com/colonel302/spritmonitor-connector"
 slug: spritmonitor-connector
-version: "26.12.16"
+version: "26.12.17"
 stage: experimental
 docker: python:3.12-alpine
 arch:
@@ -41,6 +41,10 @@ options:
   coupler_entity: sensor.mein_auto_ladeanschluss
   battery_capacity_entity: ""
   battery_capacity_kwh: 85
+  # Maximale AC-Ladeleistung (Grenze AC/DC): Sessions mit mehr Leistung
+  # gelten als DC (Schnellader). 22 = Drehstrom max. 22 kW; nur bei
+  # ausschliesslich 11-kW-AC-Ladung auf 11 stellen.
+  ac_max_kw: 22
   # --- Session-Erkennung ---
   poll_interval: 60
   start_power_kw: 1.0
@@ -82,6 +86,7 @@ schema:
   coupler_entity: str?
   battery_capacity_entity: str?
   battery_capacity_kwh: float
+  ac_max_kw: float(1,350)
   poll_interval: int(30,600)
   start_power_kw: float(0.5,10)
   end_power_kw: float(0.1,5)

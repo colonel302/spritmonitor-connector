@@ -585,10 +585,12 @@ class SpritmonitorClient:
                      quantity: float | None = None, price: float | None = None,
                      stationname: str = "", location: str = "") -> int:
         end_dt = datetime.fromisoformat(session["end_time"]).astimezone(tz)
-        # AC/DC automatisch erkennen: Spitzenleistung ueber 23 kW = DC
-        # (Schnellader). 23 waehlt, weil AC mit Drehstrom maximal 22 kW
-        # faehrt — alles darueber ist DC.
-        current_type = "dc" if session.get("max_power_kw", 0) > 23.0 else "ac"
+        # Ladetyp fuer Spritmonitor: bevorzugt den Typ der Session (ggf.
+        # manuell gesetzt — einzelne Quelle der Wahrheit); sonst aus der
+        # Spitzenleistung ableiten (Grenze 22 kW AC)
+        current_type = str(session.get("charge_type") or "").lower()
+        if current_type not in ("ac", "dc"):
+            current_type = "dc" if session.get("max_power_kw", 0) > 22.0 else "ac"
         # Echte Werte aus der Web-GUI uebersteuern die SOC-Schaetzung
         qty = session["kwh"] if quantity is None else quantity
         pr = round(session["kwh"] * price_per_kwh, 2) if price is None else round(price, 2)
@@ -606,7 +608,10 @@ class SpritmonitorClient:
             "charging_power": round(session["avg_power_kw"], 1),
             "charging_duration": round(session["duration_minutes"]),
             "charge_info": f"{current_type},source_vehicle",
-            "stationname": stationname or "Home",
+            # Anbieter: explizit uebergeben (GUI) oder das Feld der Session
+            # (z. B. manuell gesetzt); sonst "Home" — gilt fuer ALLE Upload-
+            # Pfade (26.12.17: Auto-Upload lieferte bisher immer "Home")
+            "stationname": stationname or session.get("stationname") or "Home",
             "clientid": session["clientid"],
         }
         if location:
@@ -842,6 +847,44 @@ def battery_capacity_kwh(opts: dict) -> float:
     return float(opts["battery_capacity_kwh"])
 
 
+def ac_max_kw(opts: dict) -> float:
+    """Maximale AC-Ladeleistung als Grenze AC->DC (Option ac_max_kw).
+
+    Drehstrom-AC faehrt maximal 22 kW (Drei-Phasen-32A); alles darueber
+    ist DC (Schnellader). Der Betreiber kann die Grenze ueber die
+    Add-on-Option anpassen (z. B. 11, wenn nur ein 11-kW-Lader existiert).
+    """
+    try:
+        v = float(opts.get("ac_max_kw") or 0.0)
+    except (TypeError, ValueError):
+        v = 0.0
+    return v if v > 0 else 22.0
+
+
+def classify_charge_type(max_power: float, kwh: float | None,
+                         duration_minutes: float, opts: dict) -> str:
+    """Ladetyp AC/DC ableiten (Prioritaet: Spitzenleistung > Schaetzung).
+
+    Mit gemessener Spitzenleistung: > ac_max_kw = DC, sonst AC. Ohne
+    Leistungsmessung (Peak 0, z. B. Spritmonitor-Import) wird die
+    Durchschnittsleistung aus kWh/Dauer geschaetzt (SOC-Delta x Kapazitaet)
+    und gegen dieselbe Grenze gehalten — vorher rutschten Sessions ohne
+    Leistungsdaten als AC durch, obwohl sie DC-Ladungen waren.
+    """
+    limit = ac_max_kw(opts)
+    if max_power and max_power > 0:
+        return "dc" if max_power > limit else "ac"
+    try:
+        kwh_v = float(kwh or 0.0)
+        dur_v = float(duration_minutes or 0.0)
+    except (TypeError, ValueError):
+        kwh_v, dur_v = 0.0, 0.0
+    if kwh_v > 0 and dur_v > 0:
+        est_avg_kw = kwh_v / (dur_v / 60.0)
+        return "dc" if est_avg_kw > limit else "ac"
+    return "ac"
+
+
 def build_session(start_time: datetime, end_time: datetime, start_soc, end_soc,
                   start_odo, end_odo, max_power: float, avg_power: float,
                   duration_minutes: float, opts: dict) -> dict | None:
@@ -862,8 +905,9 @@ def build_session(start_time: datetime, end_time: datetime, start_soc, end_soc,
         "avg_power_kw": avg_power,
         "duration_minutes": duration_minutes,
         "kwh": kwh,
-        # Ladetyp ableiten: > 30 kW = DC (Schnellader), sonst AC
-        "charge_type": "dc" if max_power > 23.0 else "ac",
+        # Ladetyp ableiten: ueber ac_max_kw = DC (Schnellader), sonst AC;
+        # ohne Leistungsmessung Abschätzung ueber kWh/Dauer
+        "charge_type": classify_charge_type(max_power, kwh, duration_minutes, opts),
     }
 
 
@@ -1348,17 +1392,19 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
             cost = to_float(e.get("cost")) or to_float(e.get("price")) or 0.0
             # Ladetyp: bevorzugt charge_info der API; wenn sie fehlt (z. B.
             # manuell angelegte Eintraege), aus der Leistung ableiten:
-            # ueber 23 kW = DC, sonst AC (Drehstrom-AC faehrt max. 22 kW)
+            # ueber ac_max_kw = DC, sonst AC. Ohne Leistungsangabe
+            # Durchschnittsleistung aus Menge/Dauer schaetzen (26.12.17:
+            # vorher rutschten DC-Ladungen ohne Leistungsdaten als AC durch)
             charge_info = str(e.get("charge_info", "") or "").lower()
             power = to_float(e.get("charging_power")) or 0.0
             if "dc" in charge_info:
                 charge_type = "dc"
             elif "ac" in charge_info:
                 charge_type = "ac"
-            elif power > 23.0:
-                charge_type = "dc"
             else:
-                charge_type = "ac"
+                charge_type = classify_charge_type(
+                    power, to_float(e.get("quantity")),
+                    to_float(e.get("charging_duration")) or 0.0, opts)
             try:
                 day = datetime.strptime(str(e.get("date", "")), "%d.%m.%Y").date()
             except ValueError:
@@ -1776,9 +1822,12 @@ def refine_session_from_history(opts: dict, session_dict: dict) -> None:
     # Durchschnittsleistung aus gemessener Energie neu berechnen, falls vorhanden
     if session_dict.get("measured") and session_dict.get("kwh") and raw_minutes > 0:
         session_dict["avg_power_kw"] = round(session_dict["kwh"] / raw_minutes * 60.0, 1)
-    # Ladetyp aus der echten Spitze neu ableiten (ausser manuell gesetzt)
+    # Ladetyp aus der echten Spitze neu ableiten (ausser manuell gesetzt);
+    # Schwelle aus ac_max_kw (26.12.17)
     if not session_dict.get("charge_type_manual"):
-        session_dict["charge_type"] = "dc" if peak > 23.0 else "ac"
+        session_dict["charge_type"] = classify_charge_type(
+            peak, session_dict.get("kwh"),
+            session_dict.get("duration_minutes") or 0.0, opts)
     log(f"Live-Session verfeinert (Rohhistorie): Peak {peak:.1f} kW, "
         f"Dauer {raw_minutes:.0f} min, Typ {session_dict['charge_type']}")
 

@@ -47,6 +47,7 @@ gelesen, 3. statische `battery_capacity_kwh`.
 | | `coupler_entity` | leer | Wenn gesetzt, endet eine Session sofort beim Ausstecken |
 | | `battery_capacity_entity` | leer | Manuelle Übersteuerung: Entity mit nutzbarer Kapazität in kWh; hat Vorrang |
 | | `battery_capacity_kwh` | 85 | Fallback: numerische nutzbare Kapazität (falls keine Sensor-Entity existiert) |
+| | `ac_max_kw` | 22 | Grenze AC/DC: Sessions mit mehr Leistung = DC (Schnellader). 22 = Drehstrom-Maximum; nur auf 11 stellen, wenn ausschließlich ein 11-kW-Lader existiert. Ohne gemessene Leistung wird die Durchschnittsleistung aus kWh/Dauer geschätzt und gegen diese Grenze gehalten (seit 26.12.17) |
 | | `poll_interval` | 60 | Abfrageintervall in Sekunden (30–600) |
 | | `start_power_kw` / `end_power_kw` / `end_grace_minutes` | 1.0 / 0.5 / 10 | Session-Erkennungsschwellen |
 | | `min_session_kwh` | 0.5 | Kleinere Sessions werden verworfen |
