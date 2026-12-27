@@ -129,6 +129,8 @@ Supervisor akzeptiert für App-Optionen kein `date`-Schema.
 |---|---|---|---|
 | `api_port` | — | `8091` | Port der HTTP-API für die Web-GUI |
 | `api_token` | — | leer | Optional: schützt die API. Wenn gesetzt, muss die Web-GUI denselben Token in `CONNECTOR_TOKEN` haben |
+| `gui_push_url` | — | leer | Web-GUI-Archiv (seit 26.12.6): Basis-URL der GUI, z. B. `http://192.168.101.241:8091`. Ist sie gesetzt, pusht das Add-on jede Session an die GUI und archiviert sie dort in SQLite — die Daten ueberleben auch eine Add-on-Deinstallation |
+| `gui_push_token` | — | leer | Ingest-Token der GUI. Selbst erzeugen (z. B. `openssl rand -hex 24`) und auf dem GUI-Server in der `.env` als `INGEST_TOKEN` hinterlegen (compose-Mapping beachten); Details in `spritmonitor-connector/DOCS.md`, Abschnitt „Web-GUI-Archiv", und in der `.env.example` des GUI-Repos |
 
 ### 5.6 Erweitert (Pfade)
 
@@ -232,6 +234,14 @@ Details und Installation: eigenes Repo
 <https://github.com/colonel302/spritmonitor-web-gui> (seit Release 26.12.1).
 Die App stellt dafuer eine HTTP-API auf Port **8091** bereit
 (`api_port` / `api_token`).
+
+**Archiv-Fallback (seit 26.12.6):** Mit `gui_push_url` + `gui_push_token`
+(Optionen oben, Abschnitt 5.5) pusht das Add-on jede erkannte Session an die
+GUI, wo sie in SQLite archiviert wird. Die GUI zeigt die Daten auch danach
+noch an, wenn der Connector leer ist oder gar nicht mehr läuft. Den Token
+erzeugst du selbst auf dem GUI-Server und hinterlegst ihn in der GUI-`.env`
+(`INGEST_TOKEN`) — Schritt-fuer-Schritt in der `DOCS.md` des Connector-Repos
+und in der `.env.example` des GUI-Repos.
 
 ## 10. Quellen
 

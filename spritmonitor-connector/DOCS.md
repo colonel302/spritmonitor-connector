@@ -58,7 +58,7 @@ gelesen, 3. statische `battery_capacity_kwh`.
 | | `sm_vehicle_id` / `sm_tank_id` | 0 / 0 | Fahrzeug-/Tank-IDs laut Spritmonitor-Konto |
 | | `price_per_kwh` | 0.0 | Wenn > 0, wird als Kosten übergeben |
 | | `history_start` / `history_end` / `history_only` | leer / leer / false | Historischer Abgleich |
-| | `gui_push_url` / `gui_push_token` | leer / leer | Web-GUI-Archiv (siehe unten) |
+| | `gui_push_url` / `gui_push_token` | leer / leer | Web-GUI-Archiv (siehe unten; Token selbst erzeugen und in der GUI-`.env` hinterlegen) |
 | | `api_port` / `api_token` | 8091 / leer | API für die Web-GUI |
 
 ### Web-GUI-Archiv (optional, seit 26.12.6)
