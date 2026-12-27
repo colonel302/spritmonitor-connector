@@ -15,3 +15,6 @@ nicht mehr gefuehrt.
   bleibt); Upload-Key wird mit umgeschrieben (kein Doppel-Upload)
 - Zeiten-Sync: 18:00-Platzhalter-Sessions ziehen beim Import/Backfill/
   Start die echten HA-Zeiten nach (manuelle Korrekturen bleiben)
+- Zeit-Offset konsistent lokal (vorher UTC-Speak bei Live/Backfill —
+  Edit und Anzeige stritten sich); Bestandsdaten werden normalisiert,
+  danach räumt der Start-Cleanup echte Duplikate auf

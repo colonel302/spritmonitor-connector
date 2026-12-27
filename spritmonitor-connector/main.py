@@ -771,12 +771,12 @@ def _ha_day_charge_windows(opts: dict, day, tz: ZoneInfo) -> list[tuple[datetime
         if cur_start is None:
             cur_start = last_hi = ts
         elif ts - last_hi > gap_limit:
-            wins.append((cur_start, max(1.0, (last_hi - cur_start).total_seconds() / 60.0)))
+            wins.append((cur_start.astimezone(tz), max(1.0, (last_hi - cur_start).total_seconds() / 60.0)))
             cur_start = last_hi = ts
         else:
             last_hi = ts
     if cur_start is not None:
-        wins.append((cur_start, max(1.0, (last_hi - cur_start).total_seconds() / 60.0)))
+        wins.append((cur_start.astimezone(tz), max(1.0, (last_hi - cur_start).total_seconds() / 60.0)))
     return wins
 
 
@@ -810,6 +810,31 @@ def sync_ha_times(opts: dict, state: dict, tz: ZoneInfo) -> int:
     n = 0
     for s in state.get("sessions", []):
         st = str(s.get("start_time", ""))
+        if not st:
+            continue
+        # Offset-Normalisierung: aeltere HA-Historie-Pfade schrieben UTC-
+        # Stempel (+00:00) — das Edit-Formular zeigte deshalb die UTC-
+        # Uhrzeit statt der lokalen (gleicher Moment, anderes Label).
+        # Umrechnen, ohne den Moment zu veraendern.
+        try:
+            dt = datetime.fromisoformat(st)
+        except (ValueError, TypeError):
+            dt = None
+        if dt is not None and dt.tzinfo is not None \
+                and dt.utcoffset() != dt.astimezone(tz).utcoffset():
+            _rewrite_session_start(state, s, dt.astimezone(tz))
+            et = str(s.get("end_time", ""))
+            try:
+                edt = datetime.fromisoformat(et)
+            except (ValueError, TypeError):
+                edt = None
+            if edt is not None and edt.tzinfo is not None \
+                    and edt.utcoffset() != edt.astimezone(tz).utcoffset():
+                s["end_time"] = edt.astimezone(tz).isoformat(timespec="seconds")
+            s["start_time_synced"] = True
+            n += 1
+            log(f"Zeiten-Sync: {st[:19]} (UTC) -> {s['start_time']} (lokal)")
+            continue
         if s.get("start_time_manual") or len(st) < 19 or st[11:19] != "18:00:00":
             continue
         try:
@@ -1095,7 +1120,9 @@ def run_history_backfill(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zo
                   for s in state.get("sessions", [])}
     uploaded_count = 0
     for raw in sessions:
-        start_ts, end_ts = raw["start_ts"], raw["last_high_ts"]
+        # HA-Historie liefert UTC-Stempel — lokal speichern, damit GUI-
+        # Edit und Anzeige dieselbe Uhrzeit zeigen (Auftrag 27.12.)
+        start_ts, end_ts = raw["start_ts"].astimezone(tz), raw["last_high_ts"].astimezone(tz)
         duration_min = max(1.0, (end_ts - start_ts).total_seconds() / 60.0)
         avg_power = raw["sum_ws"] / max(1.0, (end_ts - start_ts).total_seconds()) if (end_ts - start_ts).total_seconds() > 0 else raw["max_p"]
         # SOC/Odometer-Samples in beide Richtungen suchen: Der Sensor kann
@@ -1218,7 +1245,8 @@ def refine_session_from_history(opts: dict, session_dict: dict) -> None:
     session_dict["max_power_kw"] = round(peak, 1)
     if raw_minutes >= 1:
         session_dict["duration_minutes"] = round(raw_minutes, 1)
-        session_dict["end_time"] = last.isoformat(timespec="seconds")
+        # Rohdaten sind UTC — Endzeit lokal speichern
+        session_dict["end_time"] = last.astimezone(get_tz(opts["timezone"])).isoformat(timespec="seconds")
     # Durchschnittsleistung aus gemessener Energie neu berechnen, falls vorhanden
     if session_dict.get("measured") and session_dict.get("kwh") and raw_minutes > 0:
         session_dict["avg_power_kw"] = round(session_dict["kwh"] / raw_minutes * 60.0, 1)
@@ -1238,7 +1266,10 @@ def _energy_now(opts: dict) -> float | None:
 
 
 def process_live(opts: dict, state: dict) -> dict | None:
-    now = datetime.now(timezone.utc)
+    # Lokale Zeit statt UTC: Sessions-Liste und GUI-Edit sollen dieselbe
+    # Uhrzeit zeigen (Anzeige rechnet sonst doppelt um) (Auftrag 27.12.)
+    tz = get_tz(opts["timezone"])
+    now = datetime.now(tz)
     power = to_float(ha_get_state(opts["charging_power_entity"]))
     soc = to_float(ha_get_state(opts["soc_entity"]))
     odometer = to_float(ha_get_state(opts["odometer_entity"]))
@@ -1908,17 +1939,21 @@ def main() -> None:
         # Lokale Konfiguration ueberschreibt die Add-on-Options (Entities, Schwellen etc.)
         opts.update(load_local_config(opts))
         state = load_state()
-        # Einmalige Bereinigung vorhandener zeitlicher Duplikate (z. B.
-        # aus dem GUI-Sync vom 27.12.); hochgeladene Eintraege gewinnen.
-        if _dedupe_sessions(state):
-            save_state(state)
         tz = get_tz(opts["timezone"])
 
-        # Zeiten-Sync (26.12.7): vorhandene 18:00-Platzhalter-Sessions
-        # mit echten HA-Zeiten nachziehen, bevor das Archiv gepusht wird
+        # Zeiten-Sync (26.12.7): Offset-Normalisierung (UTC -> lokal) und
+        # echte HA-Zeiten fuer 18:00-Platzhalter, vor dem Archiv-Seed
         synced = sync_ha_times(opts, state, tz)
         if synced:
-            log(f"Zeiten-Sync: {synced} Session(s) auf echte HA-Zeiten nachgezogen")
+            log(f"Zeiten-Sync: {synced} Session(s) nachgezogen/normalisiert")
+
+        # Einmalige Bereinigung vorhandener zeitlicher Duplikate (z. B.
+        # aus dem GUI-Sync vom 27.12.); hochgeladene Eintraege gewinnen.
+        # Erst nach dem Sync: normalisierte Zeiten lassen Duplikate
+        # (SM-Import-Platzhalter vs. echte HA-Session) als Ueberlappung
+        # erkennen.
+        if _dedupe_sessions(state):
+            save_state(state)
 
         # Archiv-Seed (Auftrag 27.12.): alle bekannten Sessions an die
         # Web-GUI pushen, damit das SQLite-Archiv der GUI von Anfang an

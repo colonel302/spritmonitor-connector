@@ -24,3 +24,10 @@ Einstellungen → Add-ons → Repositories neu laden.
   beim Import, beim Backfill und beim Add-on-Start automatisch die
   echten HA-Zeiten nach (manuell korrigierte bleiben unberührt;
   Umfang = vorhandene HA-Historie, kein Löschen nötig)
+- **Zeit-Offset konsistent lokal:** Live- und Backfill-Sessions wurden
+  bisher als UTC-Stempel (+00:00) gespeichert — Anzeige und Edit
+  zeigten deshalb unterschiedliche Uhrzeiten (z. B. 10:44 vs. 09:44).
+  Alle Pfade speichern jetzt lokale Zeit; Bestandsdaten werden beim
+  Start auf lokale Zeit normalisiert (gleicher Moment). Danach räumt
+  der Start-Cleanup echte Duplikate auf (SM-Import-Platzhalter vs.
+  echte HA-Session desselben Ladevorgangs)
