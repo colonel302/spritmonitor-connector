@@ -1,12 +1,10 @@
 # Changelog — Spritmonitor Connector (HA Add-on)
 
-## 26.12.15 — Release (27.12.2026)
+## 26.12.16 — Release (27.12.2026)
 
-- Quellen-Prioritaet HA > manuell > Spritmonitor: SM fuellt nur noch
-  fehlende Felder, ueberlappende HA-Sessions werden nicht dupliziert,
-  HA-Werte werden nicht ueberschrieben
-- km-Markierung alter SM-Importe: `odo_manual` -> `odo_from_ha`
-  (Migration); manuelle Ueberschreibungen loeschen das HA-Flag
-- `end_time_from_ha` bei Backfill/Live/Sync fuer die GUI-Endeanzeige
-
-Baut auf 26.12.14 auf (Herkunfts-Flags fuer alle Werte)
+- **Historien-Import aus HA-Export-CSV** (Auftrag 27.12.): neue Aktion
+  `import_ha_csv` liest einen Export der HA-SOC-Historie
+  (`entity_id,state,last_changed`, UTC-Stempel) und zieht fuer
+  18:00-Platzhalter-Sessions echte Start-/Endzeiten, Dauer und SOC aus
+  den SOC-Anstiegen (HA > manuell > SM); manuell gesetzte Zeiten und
+  Sessions ohne HA-Fenster bleiben unangetastet

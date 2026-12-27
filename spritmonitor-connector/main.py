@@ -1200,6 +1200,86 @@ def sync_ha_times(opts: dict, state: dict, tz: ZoneInfo) -> int:
     return n
 
 
+def _import_ha_csv(state: dict, csv_text: str, opts: dict, tz: ZoneInfo) -> dict:
+    """Einmaliger Historien-Import (Auftrag 27.12.): liest einen
+    HA-Export-CSV (Spalten entity_id,state,last_changed; Stempel UTC)
+    und zieht fuer 18:00-Platzhalter-Sessions echte Start-/Endzeiten
+    aus den SOC-Anstiegen (HA > manuell > SM). Manuell gesetzte Zeiten
+    bleiben unangetastet; Sessions ohne HA-Fenster bleiben
+    Platzhalter. Dauer und Endzeit folgen dem HA-Fenster (die SM-
+    Dauer der Platzhalter ist unzuverlaessig)."""
+    import csv as _csvmod
+    import io as _io
+
+    series: list[tuple[datetime, float]] = []
+    try:
+        for r in _csvmod.DictReader(_io.StringIO(csv_text)):
+            val = to_float(str(r.get("state", "")))
+            if val is None:
+                continue
+            try:
+                dt = datetime.fromisoformat(
+                    str(r.get("last_changed", "")).replace("Z", "+00:00"))
+            except (ValueError, TypeError):
+                continue
+            series.append((dt.astimezone(tz), val))
+    except (_csvmod.Error, UnicodeError) as e:
+        return {"status": "error", "message": f"CSV nicht lesbar: {e}"}
+    if not series:
+        return {"status": "error", "message": "CSV enthaelt keine verwertbaren SOC-Werte"}
+    series.sort(key=lambda x: x[0])
+    wins = _stats_rise_windows(series)
+
+    fixed: list[dict] = []
+    skipped: list[str] = []
+    for s in state.get("sessions", []):
+        st = str(s.get("start_time", ""))
+        if len(st) < 19 or st[11:19] != "18:00:00" \
+                or s.get("start_time_manual") or s.get("start_time_synced"):
+            continue
+        try:
+            day = datetime.fromisoformat(st).date()
+        except (ValueError, TypeError):
+            continue
+        day_wins = [w for w in wins if w[0].date() == day]
+        if not day_wins:
+            skipped.append(st[:10])
+            continue
+        # Fenster bevorzugt, das die 18:00-Platzhalterzeit enthaelt,
+        # sonst das naechste daran liegende
+        ph = datetime.fromisoformat(st)
+        day_wins.sort(key=lambda w: (not (w[0] <= ph <= w[1]),
+                                     abs((w[0] - ph).total_seconds())))
+        w_start, w_end = day_wins[0]
+        dur_min = max(1.0, (w_end - w_start).total_seconds() / 60.0)
+        ss = nearest(series, w_start, "before")
+        if ss is None:
+            ss = nearest(series, w_start, "after")
+        if ss is not None:
+            ss = round(ss, 1)
+        se = nearest(series, w_end, "after")
+        if se is None:
+            se = nearest(series, w_end, "before")
+        _rewrite_session_start(state, s, w_start, new_soc=ss)
+        s["end_time"] = w_end.isoformat(timespec="seconds")
+        s["duration_minutes"] = round(dur_min, 1)
+        if se is not None:
+            s["end_soc"] = round(se, 1)
+            s["soc_from_ha"] = True
+        s["start_time_synced"] = True
+        s["end_time_from_ha"] = True
+        s["dur_from_ha"] = True
+        fixed.append({"id": s.get("id"), "date": st[:10],
+                      "start": s["start_time"], "end": s["end_time"],
+                      "dur": s["duration_minutes"],
+                      "soc": f"{s.get('start_soc')}->{s.get('end_soc')}"})
+    if fixed:
+        save_state(state)
+    log(f"Historien-Import (CSV): {len(fixed)} Session(s) korrigiert, "
+        + f"{len(skipped)} ohne HA-Fenster" + (f" ({', '.join(skipped)})" if skipped else ""))
+    return {"status": "ok", "fixed": fixed, "skipped_no_ha_window": skipped}
+
+
 def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: ZoneInfo) -> None:
     """Importiert Ladeeinträge von Spritmonitor in die GUI-Sessions-Liste.
 
@@ -2203,6 +2283,11 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
             else:
                 result = {"status": "error",
                           "message": f"Session {session_id} nicht gefunden"}
+    elif action == "import_ha_csv":
+        # Einmaliger Historien-Import aus einem HA-Export-CSV
+        # (entity_id,state,last_changed; UTC-Stempel) — echte HA-Zeiten
+        # fuer 18:00-Platzhalter (Auftrag 27.12.)
+        result = _import_ha_csv(state, str(cmd.get("csv", "")), opts, tz)
     elif action == "reset_changed":
         # "changed"-Status zuruecksetzen (Aenderungs-Warnung verwerfen):
         # der Status geht von "changed" zurueck auf "uploaded". Die Werte

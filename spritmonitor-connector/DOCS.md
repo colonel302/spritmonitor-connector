@@ -215,3 +215,29 @@ zweimal ausloesen:
   das Datum bleibt). Rein lokale Korrekturen: die Dauer geht beim Upload
   als `charging_duration` (Minuten) an Spritmonitor; die Startzeit bleibt
   lokal, weil die API kein Zeit-Feld kennt.
+## Historien-Import aus HA-Export-CSV (seit 26.12.16)
+
+Die HA-Historie reicht beim Starten des Add-ons oft nicht weit genug
+zurueck (Recorder-Purge); aeltere Sessions stehen dann mit dem
+18:00-Platzhalter da. Ab 26.12.16 kann ein **HA-Export der SOC-
+Historie** als CSV nachgeladen werden:
+
+1. Export erzeugen (Spalten `entity_id,state,last_changed`; Stempel
+   duerfen UTC sein) — z. B. ueber die REST-API
+   `/api/history/period` mit einem Long-Lived-Token, oder manuell
+   extrahiert.
+2. Import ausloesen:
+
+   ```bash
+   curl -X POST http://<HA>:8091/command \
+     -H "Authorization: Bearer <api_token>" \
+     -H "Content-Type: application/json" \
+     -d "{\"action\": \"import_ha_csv\", \"csv\": \"<CSV-Inhalt>\"}"
+   ```
+
+   (Alternativ einmal im HA-Add-on-Log pruefen: die Aktion meldet
+   korrigierte Sessions und Tage ohne HA-Fenster.)
+3. Regel: nur 18:00-Platzhalter ohne manuelle Zeit werden
+   korrigiert; Start/Ende/Dauer/SOC folgen dem SOC-Anstiegs-Fenster
+   der CSV (HA > manuell > SM); die Antwort listet `fixed` und
+   `skipped_no_ha_window`.
