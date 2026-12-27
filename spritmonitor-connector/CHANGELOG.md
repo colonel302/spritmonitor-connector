@@ -20,3 +20,7 @@ Einstellungen → Add-ons → Repositories neu laden.
   (HH:MM oder HH:MM:SS, das Datum bleibt); der Upload-Key wird mit
   umgeschrieben, damit nach der Korrektur nichts doppelt zu
   Spritmonitor geht
+- **Zeiten-Sync:** vorhandene Sessions mit 18:00-Platzhalter ziehen
+  beim Import, beim Backfill und beim Add-on-Start automatisch die
+  echten HA-Zeiten nach (manuell korrigierte bleiben unberührt;
+  Umfang = vorhandene HA-Historie, kein Löschen nötig)

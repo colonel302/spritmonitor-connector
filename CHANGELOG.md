@@ -13,3 +13,5 @@ nicht mehr gefuehrt.
   bleibt der 18:00-Platzhalter; Historie reicht ~10 Tage)
 - Neue lokale Korrektur „Startzeit" in der Web-GUI (HH:MM:SS, Datum
   bleibt); Upload-Key wird mit umgeschrieben (kein Doppel-Upload)
+- Zeiten-Sync: 18:00-Platzhalter-Sessions ziehen beim Import/Backfill/
+  Start die echten HA-Zeiten nach (manuelle Korrekturen bleiben)

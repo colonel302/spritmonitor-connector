@@ -780,6 +780,57 @@ def _ha_day_charge_windows(opts: dict, day, tz: ZoneInfo) -> list[tuple[datetime
     return wins
 
 
+def _rewrite_session_start(state: dict, s: dict, new_dt: datetime) -> None:
+    """Setzt die Startzeit einer Session um und schreibt den Upload-Key
+    mit (keine Doppel-Uploads zu Spritmonitor); die Endzeit folgt der
+    Dauer. Die clientid bleibt bewusst unveraendert."""
+    old_ts = str(s.get("start_time", ""))
+    old_key = session_key(old_ts, s.get("start_soc"))
+    new_iso = new_dt.isoformat(timespec="seconds")
+    new_key = session_key(new_iso, s.get("start_soc"))
+    if old_key != new_key:
+        up = state.get("uploaded", [])
+        if old_key in up:
+            up = [new_key if k == old_key else k for k in up]
+            if new_key not in up:
+                up.append(new_key)
+            state["uploaded"] = up
+    s["start_time"] = new_iso
+    dur = to_float(s.get("duration_minutes")) or 0.0
+    if dur > 0:
+        s["end_time"] = (new_dt + timedelta(minutes=dur)).isoformat(timespec="seconds")
+
+
+def sync_ha_times(opts: dict, state: dict, tz: ZoneInfo) -> int:
+    """Zieht echte Startzeiten aus der HA-Historie fuer vorhandene
+    Sessions mit 18:00-Platzhalter nach (HA bevorzugt, Auftrag 27.12.).
+    Manuell gesetzte Zeiten (start_time_manual) bleiben unangetastet;
+    der Umfang ist durch die HA-Historie begrenzt (purge_keep_days).
+    Gibt die Anzahl nachgezogener Sessions zurueck."""
+    n = 0
+    for s in state.get("sessions", []):
+        st = str(s.get("start_time", ""))
+        if s.get("start_time_manual") or len(st) < 19 or st[11:19] != "18:00:00":
+            continue
+        try:
+            day = datetime.fromisoformat(st).date()
+        except (ValueError, TypeError):
+            continue
+        wins = _ha_day_charge_windows(opts, day, tz)
+        if not wins:
+            continue
+        dur = to_float(s.get("duration_minutes")) or 0.0
+        if dur > 0 and len(wins) > 1:
+            wins.sort(key=lambda w: abs(w[1] - dur))
+        _rewrite_session_start(state, s, wins[0][0])
+        s["start_time_synced"] = True
+        n += 1
+        log(f"Zeiten-Sync: {st[:10]} -> {s['start_time']} (HA-Historie)")
+    if n:
+        save_state(state)
+    return n
+
+
 def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: ZoneInfo) -> None:
     """Importiert Ladeeinträge von Spritmonitor in die GUI-Sessions-Liste.
 
@@ -984,6 +1035,10 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
                 f"uebernommen ({qty:.2f} kWh, {cost:.2f} EUR)")
         except (ValueError, TypeError, KeyError) as err:
             log(f"WARNING: Importeintrag uebersprungen (unlesbar): {err}")
+    # Zeiten-Sync: vorhandene 18:00-Platzhalter auf echte HA-Zeiten
+    synced = sync_ha_times(opts, state, tz)
+    if synced:
+        log(f"Import: {synced} Session(s) auf echte HA-Zeiten nachgezogen")
     save_state(state)
     _push_enqueue_all(state)
     _push_flush(opts, state)
@@ -1120,6 +1175,10 @@ def run_history_backfill(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zo
 
     log(f"Backfill abgeschlossen: {uploaded_count} neue(r) Ladevorgang/ves hochgeladen, "
         f"{len(sessions)} Session(s) gefunden.")
+    # Zeiten-Sync: vorhandene 18:00-Platzhalter auf echte HA-Zeiten
+    synced = sync_ha_times(opts, state, tz)
+    if synced:
+        log(f"Backfill: {synced} Session(s) auf echte HA-Zeiten nachgezogen")
     _push_enqueue_all(state)
     _push_flush(opts, state)
     save_state(state)
@@ -1638,20 +1697,7 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
                                   "message": "Startzeit der Session ungueltig"}
                         break
                     new_dt = old_dt.replace(hour=hms[0], minute=hms[1], second=hms[2])
-                    new_iso = new_dt.isoformat(timespec="seconds")
-                    old_key = session_key(old_ts, s.get("start_soc"))
-                    new_key = session_key(new_iso, s.get("start_soc"))
-                    if old_key != new_key:
-                        up = state.get("uploaded", [])
-                        if old_key in up:
-                            up = [new_key if k == old_key else k for k in up]
-                            if new_key not in up:
-                                up.append(new_key)
-                            state["uploaded"] = up
-                    s["start_time"] = new_iso
-                    dur = to_float(s.get("duration_minutes")) or 0.0
-                    if dur > 0:
-                        s["end_time"] = (new_dt + timedelta(minutes=dur)).isoformat(timespec="seconds")
+                    _rewrite_session_start(state, s, new_dt)
                     s["start_time_manual"] = True
                     result = {"status": "ok", "session_status": s.get("status")}
                     save_state(state)
@@ -1867,6 +1913,12 @@ def main() -> None:
         if _dedupe_sessions(state):
             save_state(state)
         tz = get_tz(opts["timezone"])
+
+        # Zeiten-Sync (26.12.7): vorhandene 18:00-Platzhalter-Sessions
+        # mit echten HA-Zeiten nachziehen, bevor das Archiv gepusht wird
+        synced = sync_ha_times(opts, state, tz)
+        if synced:
+            log(f"Zeiten-Sync: {synced} Session(s) auf echte HA-Zeiten nachgezogen")
 
         # Archiv-Seed (Auftrag 27.12.): alle bekannten Sessions an die
         # Web-GUI pushen, damit das SQLite-Archiv der GUI von Anfang an
