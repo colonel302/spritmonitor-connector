@@ -767,10 +767,12 @@ def _migrate_odo_markers(state: dict) -> int:
     """Einmalige km-Markierungs-Bereinigung (26.12.15, 27.12.): Der alte
     SM-Import-Code setzte odo_manual=True pauschal fuer JEDE importierte
     Session; die GUI zeigte das als «manuell» (bernstein). Sessions mit
-    Spritmonitor-Heritage (sm_id/sm_src) stammen in ihrem km-Wert aus der
-    SM-API -> sm_src.odo (gruen), der falsche Manual-Flag faellt. Sessions
-    ohne SM-Heritage behalten odo_manual (echte manuelle Eingabe ueber die
-    Web-GUI bleibt bernstein)."""
+    Quellen-Prioritaet (Auftrag 27.12.): HA > manuell > Spritmonitor.
+    Spritmonitor ist Export-Ziel und diente nur als Notnaehr-Quelle; die
+    km-Werte sind Fahrzeugdaten und gehoeren deshalb nach der
+    Umstellung auf odo_from_ha (cyan) statt sm_src.odo (gruen). Sessions
+    ohne SM-Heritage behalten odo_manual (echte manuelle Eingabe ueber
+    die Web-GUI bleibt bernstein)."""
     n = 0
     for s in state.get("sessions", []):
         if not s.get("odo_manual"):
@@ -778,7 +780,7 @@ def _migrate_odo_markers(state: dict) -> int:
         if not (s.get("sm_id") or s.get("sm_src")):
             continue
         s["odo_manual"] = False
-        s.setdefault("sm_src", {})["odo"] = True
+        s["odo_from_ha"] = True
         n += 1
     if n:
         log(f"Migriere km-Markierung: {n} SM-Import-Session(s) "
@@ -1188,6 +1190,7 @@ def sync_ha_times(opts: dict, state: dict, tz: ZoneInfo) -> int:
             s["end_soc"] = se
         _rewrite_session_start(state, s, w_start, new_soc=ss)
         s["start_time_synced"] = True
+        s["end_time_from_ha"] = True
         n += 1
         log(f"Zeiten-Sync: {st[:10]} -> {s['start_time']} (HA-Historie"
             + (f", SOC {s.get('start_soc')}->{s.get('end_soc')}" if s.get("soc_from_ha") else "")
@@ -1311,7 +1314,10 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
                 if dur <= 0:
                     dur = 60
                 st_ts = existing.get("start_time", "")
-                if not existing.get("duration_manual"):
+                # Prioritaet HA > manuell > SM: HA-abgeleitete Dauer wird
+                # nicht durch den SM-Wert ueberschrieben
+                if not existing.get("duration_manual") \
+                        and not existing.get("dur_from_ha"):
                     try:
                         start_dt = datetime.fromisoformat(st_ts)
                         existing["end_time"] = (
@@ -1325,14 +1331,17 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
                 if power > 0 and not (existing.get("avg_power_kw") or 0):
                     existing["avg_power_kw"] = round(power, 2)
                     existing["max_power_kw"] = round(power, 2)
+                    existing.setdefault("sm_src", {})["power"] = True
                     changed = True
                 percent = to_float(e.get("percent"))
                 if percent is not None and existing.get("end_soc") is None:
                     existing["end_soc"] = round(percent)
                     existing.setdefault("sm_src", {})["soc"] = True
                     changed = True
+                # HA-abgeleiteter Typ (power_from_ha) bleibt vor SM-Wert
                 if existing.get("charge_type") != charge_type \
-                        and not existing.get("charge_type_manual"):
+                        and not existing.get("charge_type_manual") \
+                        and not existing.get("power_from_ha"):
                     existing["charge_type"] = charge_type
                     changed = True
                 if changed:
@@ -1376,6 +1385,44 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
             end_ts = start_ts + timedelta(minutes=duration)
             power = to_float(e.get("charging_power")) or 0.0
             percent = to_float(e.get("percent"))
+            # Prioritaet HA > manuell > SM (Auftrag 27.12.): eine
+            # ueberlappende vorhandene Session (z. B. HA-rekonstruiert mit
+            # abweichender kWh) wird NICHT dupliziert — sonst wuerde der
+            # GUI-Dedupe die HA-Session opfern (uploaded > pending).
+            # Stattdessen nur fehlende Felder aus SM nachtragen.
+            existing_ov = _find_overlapping(
+                state.get("sessions", []),
+                {"start_time": start_ts.isoformat(timespec="seconds"),
+                 "end_time": end_ts.isoformat(timespec="seconds")})
+            if existing_ov is not None:
+                if not existing_ov.get("sm_id"):
+                    existing_ov["sm_id"] = sm_id
+                changed = False
+                if cost and not (existing_ov.get("total_cost") or 0):
+                    existing_ov["total_cost"] = round(cost, 2)
+                    existing_ov.setdefault("sm_src", {})["cost"] = True
+                    changed = True
+                if percent is not None and existing_ov.get("end_soc") is None:
+                    existing_ov["end_soc"] = round(percent)
+                    existing_ov.setdefault("sm_src", {})["soc"] = True
+                    changed = True
+                if odo and not (existing_ov.get("end_odometer") or 0):
+                    existing_ov["end_odometer"] = odo
+                    if not existing_ov.get("start_odometer"):
+                        existing_ov["start_odometer"] = odo
+                    existing_ov.setdefault("sm_src", {})["odo"] = True
+                    changed = True
+                if changed:
+                    updated += 1
+                    log(f"Import: Eintrag {sm_id} hat fehlende Werte zu "
+                        f"ueberlappender Session nachgetragen "
+                        f"(HA-Werte bleiben erhalten)")
+                else:
+                    log(f"Import: Eintrag {sm_id} vom "
+                        f"{day.strftime('%d.%m.%Y')} uebersprungen "
+                        f"(HA-Session ueberlappend, nichts zu ergaenzen)")
+                seen_day_kwh.add(day_kwh)
+                continue
             # Echter SOC aus der HA-Historie (Auftrag 27.12.): Start =
             # Talwert vor dem Anstieg, Ende = Maximum im Fenster; die
             # SM-Prozentzahl bleibt Fallback fuer den End-SOC
@@ -1406,7 +1453,8 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
                 "avg_power_kw": round(power, 2),
                 "duration_minutes": duration,
                 "kwh": round(qty, 2),
-                "measured": True,
+                # kein "measured": der Wert stammt aus der SM-Liste (gruen),
+                # nicht aus der HA-Messung (cyan) — Prioritaet HA > SM
                 "charge_type": charge_type,
                 "total_cost": round(cost, 2),
                 "note": note,
@@ -1555,6 +1603,7 @@ def run_history_backfill(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zo
         # Leistung und Dauer stammen aus dem HA-Power-Fenster
         session["power_from_ha"] = True
         session["dur_from_ha"] = True
+        session["end_time_from_ha"] = True
         key = session_key(session["start_time"], session["start_soc"])
         session["clientid"] = session_clientid(key)
         session["id"] = session["clientid"][:12]  # Kurz-ID fuer GUI (wie bei Live-Sessions)
@@ -1742,6 +1791,7 @@ def process_live(opts: dict, state: dict) -> dict | None:
     # Leistung/Dauer kommen aus dem Live-Polling der HA-Sensoren
     session_dict["power_from_ha"] = True
     session_dict["dur_from_ha"] = True
+    session_dict["end_time_from_ha"] = True
     session_dict["clientid"] = session_clientid(
         session_key(session_dict["start_time"], session_dict["start_soc"]))
     session_dict["id"] = session_dict["clientid"][:12]  # Kurz-ID fuer die GUI
@@ -1973,6 +2023,8 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
                     s["start_odometer"] = odo
                     s["end_odometer"] = odo
                     s["odo_manual"] = manual and odo > 0
+                    if s["odo_manual"]:
+                        s["odo_from_ha"] = False  # manual verdraengt HA-Flag
                     # Kein "changed"-Status: der km-Stand wird nur lokal
                     # gefuehrt (Chart) und ist kein editierbares Feld auf
                     # Spritmonitor — eine Korrektur dort passiert manuell.
@@ -2043,6 +2095,7 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
                     if end_val is not None:
                         s["end_soc"] = end_val
                     s["soc_manual"] = True  # GUI-Markierung (farbig)
+                    s["soc_from_ha"] = False  # manual verdraengt HA-Flag
                     # Kein "changed"-Status: SOC-Felder sind lokale
                     # GUI-Eingaben und werden nicht automatisch hochgeladen.
                     result = {"status": "ok", "session_status": s.get("status")}
@@ -2095,6 +2148,7 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
                 if s.get("id") == session_id:
                     s["duration_minutes"] = dur_val
                     s["duration_manual"] = True
+                    s["dur_from_ha"] = False  # manual verdraengt HA-Flag
                     # Ø-Leistung aus der neuen Dauer neu berechnen
                     if s.get("kwh") and dur_val > 0:
                         s["avg_power_kw"] = round(s["kwh"] / (dur_val / 60.0), 1)
@@ -2142,6 +2196,7 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
                     new_dt = old_dt.replace(hour=hms[0], minute=hms[1], second=hms[2])
                     _rewrite_session_start(state, s, new_dt)
                     s["start_time_manual"] = True
+                    s["start_time_synced"] = False  # manual verdraengt HA-Flag
                     result = {"status": "ok", "session_status": s.get("status")}
                     save_state(state)
                     break
@@ -2247,6 +2302,7 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
                 # Spritmonitor-Import oder HA-Sensor
                 session["kwh_manual"] = True
                 session["cost_manual"] = True
+                session["measured"] = False  # Rechnung verdraengt HA-Messung
                 station = str(cmd.get("stationname", "")).strip()
                 if station:
                     session["stationname"] = station
@@ -2421,6 +2477,14 @@ def main() -> None:
 
         # Manuelle Kosteneintraege (Versicherung, Steuer, ...) hochladen
         upload_costs(opts, state, sm)
+
+        # Optionaler HA-seitiger Trigger fuer «Ladehistorie von
+        # Spritmonitor» (Auftrag 27.12.): idempotenter Import als Thread,
+        # damit der Add-on-Start nicht blockiert
+        if opts.get("import_sm_on_start"):
+            log("import_sm_on_start=true — SM-Import laeuft beim Start")
+            threading.Thread(target=import_sm_fuelings,
+                             args=(opts, state, sm, tz), daemon=True).start()
 
         # HTTP-API fuer die Web-GUI starten
         start_api_server(opts)
