@@ -51,6 +51,7 @@ DEFAULTS = {
     "soc_entity": "sensor.mein_auto_soc",
     "odometer_entity": "sensor.mein_auto_odometer",
     "coupler_entity": "",
+    "battery_capacity_entity": "",
     "battery_capacity_kwh": 85.0,
     "poll_interval": 60,
     "start_power_kw": 1.0,
@@ -552,13 +553,27 @@ def session_key(start_time: str, start_soc) -> str:
 # Session-Abschluss bauen (gemeinsam fuer Live und History)
 # --------------------------------------------------------------------------
 
+def battery_capacity_kwh(opts: dict) -> float:
+    """Nutzbare Batteriekapazitaet in kWh: aus der Entity
+    battery_capacity_entity, falls gesetzt und numerisch > 0; sonst
+    Fallback auf die statische Option battery_capacity_kwh."""
+    eid = str(opts.get("battery_capacity_entity") or "")
+    if eid:
+        val = to_float(ha_get_state(eid))
+        if val is not None and val > 0:
+            return val
+        log(f"WARNING: battery_capacity_entity '{eid}' ohne nutzbaren Wert "
+            f"- Fallback auf battery_capacity_kwh")
+    return float(opts["battery_capacity_kwh"])
+
+
 def build_session(start_time: datetime, end_time: datetime, start_soc, end_soc,
                   start_odo, end_odo, max_power: float, avg_power: float,
                   duration_minutes: float, opts: dict) -> dict | None:
     if start_soc is None or end_soc is None:
         log(f"WARNING: Session {start_time} ohne SOC-Daten — uebersprungen")
         return None
-    kwh = max(0.0, (end_soc - start_soc) / 100.0 * opts["battery_capacity_kwh"])
+    kwh = max(0.0, (end_soc - start_soc) / 100.0 * battery_capacity_kwh(opts))
     if kwh < opts["min_session_kwh"]:
         return None
     return {
@@ -1657,7 +1672,7 @@ def main() -> None:
                 return
 
         log(f"Spritmonitor Connector laeuft. Poll={opts['poll_interval']}s, "
-            f"Batterie={opts['battery_capacity_kwh']} kWh, Fahrzeug={opts['_sm_vehicle']}")
+            f"Batterie={battery_capacity_kwh(opts)} kWh, Fahrzeug={opts['_sm_vehicle']}")
 
         while True:
             try:

@@ -6,7 +6,7 @@ description: >-
   historischer Sessions fuer einen frei waehlbaren Zeitraum.
 url: "https://github.com/colonel302/spritmonitor-connector"
 slug: spritmonitor-connector
-version: "26.12.1"
+version: "26.12.2"
 stage: experimental
 docker: python:3.12-alpine
 arch:
@@ -25,6 +25,7 @@ options:
   soc_entity: sensor.mein_auto_soc
   odometer_entity: sensor.mein_auto_odometer
   coupler_entity: sensor.mein_auto_ladeanschluss
+  battery_capacity_entity: ""
   battery_capacity_kwh: 85
   poll_interval: 60
   start_power_kw: 1.0
@@ -55,6 +56,7 @@ schema:
   soc_entity: str
   odometer_entity: str
   coupler_entity: str?
+  battery_capacity_entity: str?
   battery_capacity_kwh: float
   poll_interval: int(30,600)
   start_power_kw: float(0.5,10)
