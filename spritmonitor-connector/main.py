@@ -743,6 +743,43 @@ def _push_flush(opts: dict, state: dict) -> bool:
     return True
 
 
+def _ha_day_charge_windows(opts: dict, day, tz: ZoneInfo) -> list[tuple[datetime, float]]:
+    """Lade-Fenster (Start, Laenge in Minuten) aus der HA-Historie fuer
+    einen Kalendertag. Beim Import wird HA bevorzugt (Auftrag 27.12.),
+    damit statt des 18:00-Platzhalters echte Zeiten stehen. Leere Liste,
+    wenn kein Token/keine Daten — die HA-Historie reicht nur ~10 Tage
+    zurueck, aeltere Tage bleiben beim Platzhalter (im GUI korrigierbar).
+    """
+    eid = str(opts.get("charging_power_entity") or "")
+    if not eid or not SUPERVISOR_TOKEN:
+        return []
+    start = datetime.combine(day, datetime.min.time(), tzinfo=tz)
+    end = start + timedelta(days=1)
+    try:
+        series = ha_history([eid], start, end)
+        power = series.get(eid, [])
+    except (RuntimeError, urllib.error.URLError, OSError, json.JSONDecodeError) as err:
+        log(f"WARNING: HA-Historie fuer {day} nicht verfuegbar: {err}")
+        return []
+    thr = float(opts.get("start_power_kw", 1.5) or 1.5)
+    gap_limit = timedelta(minutes=max(float(opts.get("end_grace_minutes", 10) or 10) * 3, 30))
+    wins: list[tuple[datetime, float]] = []
+    cur_start = last_hi = None
+    for ts, p in power:
+        if p is None or p < thr:
+            continue
+        if cur_start is None:
+            cur_start = last_hi = ts
+        elif ts - last_hi > gap_limit:
+            wins.append((cur_start, max(1.0, (last_hi - cur_start).total_seconds() / 60.0)))
+            cur_start = last_hi = ts
+        else:
+            last_hi = ts
+    if cur_start is not None:
+        wins.append((cur_start, max(1.0, (last_hi - cur_start).total_seconds() / 60.0)))
+    return wins
+
+
 def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: ZoneInfo) -> None:
     """Importiert Ladeeinträge von Spritmonitor in die GUI-Sessions-Liste.
 
@@ -883,8 +920,6 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
                     log(f"Import: Werte fuer Eintrag {sm_id} "
                         f"nachgetragen")
                 continue
-            # Datum "TT.MM.JJJJ" -> Sessionstart (Abend, wie bei Live-Sessions)
-            start_ts = datetime.combine(day, datetime.min.time().replace(hour=18), tzinfo=tz)
             odo = to_float(e.get("odometer")) or 0.0
             note = str(e.get("note", "") or "")
             # Eintraege ohne Energiemenge (0 kWh) sind Platzhalter wie
@@ -903,6 +938,20 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
             # Ladedauer aus der API uebernehmen (Feld charging_duration,
             # Minuten); 30 min nur als Fallback, wenn die API nichts liefert
             dur = to_float(e.get("charging_duration")) or 0.0
+            # HA bevorzugt (Auftrag 27.12.): gab es am Tag einen echten
+            # Ladevorgang in der HA-Historie, wird die echte Startzeit
+            # genommen; sonst der 18:00-Platzhalter. Bei mehreren
+            # Ladungen am Tag waehlt die zeitlich beste (a.d. Dauer).
+            ha_starts = _ha_day_charge_windows(opts, day, tz)
+            if ha_starts:
+                if dur > 0 and len(ha_starts) > 1:
+                    ha_starts.sort(key=lambda w: abs(w[1] - dur))
+                start_ts = ha_starts[0][0]
+                log(f"Import: echte HA-Startzeit fuer "
+                    f"{day.strftime('%d.%m.%Y')} uebernommen "
+                    f"({start_ts.strftime('%H:%M')})")
+            else:
+                start_ts = datetime.combine(day, datetime.min.time().replace(hour=18), tzinfo=tz)
             duration = int(dur) if dur > 0 else 30
             end_ts = start_ts + timedelta(minutes=duration)
             power = to_float(e.get("charging_power")) or 0.0
@@ -1516,27 +1565,30 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
             result = {"status": "error",
                       "message": f"Session {session_id} nicht gefunden"}
     elif action == "set_duration":
-        # Ladedauer manuell setzen (Minuten oder "H:MM"). Rein lokale
-        # Korrektur wie Ladetyp/SOC/km: kein "changed"-Status; die Dauer
-        # geht nur beim Upload als charging_duration an Spritmonitor.
+        # Ladedauer manuell setzen (Minuten, "H:MM" oder "H:MM:SS").
+        # Rein lokale Korrektur wie Ladetyp/SOC/km: kein "changed"-Status;
+        # die Dauer geht nur beim Upload als charging_duration (Minuten)
+        # an Spritmonitor.
         session_id = cmd.get("session_id")
         raw = str(cmd.get("duration", "")).strip().replace(",", ".")
         dur_val = None
         try:
             if ":" in raw:
                 parts = raw.split(":")
-                if len(parts) != 2:
+                if len(parts) not in (2, 3):
                     raise ValueError(raw)
                 dur_val = float(parts[0]) * 60 + float(parts[1])
+                if len(parts) == 3:
+                    dur_val += float(parts[2]) / 60.0
             else:
                 dur_val = float(raw)
         except (TypeError, ValueError):
             dur_val = None
         if dur_val is None or not 0 < dur_val <= 1440:
             result = {"status": "error",
-                      "message": "ungueltige Ladedauer (Minuten oder H:MM, 1-1440)"}
+                      "message": "ungueltige Ladedauer (Minuten, H:MM oder H:MM:SS, 1-1440)"}
         else:
-            dur_val = round(dur_val, 1)
+            dur_val = round(dur_val, 2)
             for s in state.get("sessions", []):
                 if s.get("id") == session_id:
                     s["duration_minutes"] = dur_val
@@ -1544,6 +1596,63 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
                     # Ø-Leistung aus der neuen Dauer neu berechnen
                     if s.get("kwh") and dur_val > 0:
                         s["avg_power_kw"] = round(s["kwh"] / (dur_val / 60.0), 1)
+                    result = {"status": "ok", "session_status": s.get("status")}
+                    save_state(state)
+                    break
+            else:
+                result = {"status": "error",
+                          "message": f"Session {session_id} nicht gefunden"}
+    elif action == "set_start_time":
+        # Startzeit manuell korrigieren (HH:MM oder HH:MM:SS); der
+        # Datums-Teil bleibt. Rein lokale Korrektur wie die Dauer. Der
+        # Upload-Key wird mit umgeschrieben, damit eine hochgeladene
+        # Session nach der Korrektur nicht erneut zu Spritmonitor geht;
+        # die clientid bleibt (Spritmonitor dedupliziert darueber).
+        session_id = cmd.get("session_id")
+        raw = str(cmd.get("time", "")).strip()
+        hms = None
+        try:
+            parts = raw.split(":")
+            if len(parts) not in (2, 3):
+                raise ValueError(raw)
+            hh = int(parts[0]); mm = int(parts[1])
+            ss = int(parts[2]) if len(parts) == 3 else 0
+            if not (0 <= hh <= 23 and 0 <= mm <= 59 and 0 <= ss <= 59):
+                raise ValueError(raw)
+            hms = (hh, mm, ss)
+        except (TypeError, ValueError):
+            hms = None
+        if hms is None:
+            result = {"status": "error",
+                      "message": "ungueltige Zeit (HH:MM oder HH:MM:SS)"}
+        else:
+            for s in state.get("sessions", []):
+                if s.get("id") == session_id:
+                    old_ts = str(s.get("start_time", ""))
+                    try:
+                        old_dt = datetime.fromisoformat(old_ts)
+                    except (ValueError, TypeError):
+                        old_dt = None
+                    if old_dt is None:
+                        result = {"status": "error",
+                                  "message": "Startzeit der Session ungueltig"}
+                        break
+                    new_dt = old_dt.replace(hour=hms[0], minute=hms[1], second=hms[2])
+                    new_iso = new_dt.isoformat(timespec="seconds")
+                    old_key = session_key(old_ts, s.get("start_soc"))
+                    new_key = session_key(new_iso, s.get("start_soc"))
+                    if old_key != new_key:
+                        up = state.get("uploaded", [])
+                        if old_key in up:
+                            up = [new_key if k == old_key else k for k in up]
+                            if new_key not in up:
+                                up.append(new_key)
+                            state["uploaded"] = up
+                    s["start_time"] = new_iso
+                    dur = to_float(s.get("duration_minutes")) or 0.0
+                    if dur > 0:
+                        s["end_time"] = (new_dt + timedelta(minutes=dur)).isoformat(timespec="seconds")
+                    s["start_time_manual"] = True
                     result = {"status": "ok", "session_status": s.get("status")}
                     save_state(state)
                     break

@@ -167,3 +167,16 @@ starten. Optional `history_only: true` für einen einmaligen Lauf.
 Duplikate sind durch deterministische `clientid` + lokale Upload-Liste verhindert.
 
 Details: siehe README im Repository-Root.
+
+## Zeiten & Ladedauer (seit 26.12.7)
+
+- Importierte Spritmonitor-Einträge enthalten kein Uhrzeit-Feld (die API
+  liefert und akzeptiert nur das Datum). Das Add-on übernimmt deshalb
+  die **echte Startzeit aus der HA-Historie**, wenn am jeweiligen Tag ein
+  Ladevorgang erkannt wurde; andernfalls steht der Platzhalter 18:00
+  (die HA-Historie reicht nur ~10 Tage zurück).
+- Beides lässt sich in der Web-GUI manuell korrigieren: Ladedauer
+  (`95`, `1:35` oder `1:35:20`) und Startzeit (`HH:MM` oder `HH:MM:SS`,
+  das Datum bleibt). Rein lokale Korrekturen: die Dauer geht beim Upload
+  als `charging_duration` (Minuten) an Spritmonitor; die Startzeit bleibt
+  lokal, weil die API kein Zeit-Feld kennt.
