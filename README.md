@@ -130,3 +130,11 @@ der API). Zusätzlich lokale Upload-Liste in `/data/state.json`.
 Versionsschema `YY.MM.patch` (z. B. `26.12.1` in `config.yaml`).
 Die Pre-Release-Historie ist archiviert und wird im Repo nicht mehr
 geführt; der aktuelle Eintrag steht in [`CHANGELOG.md`](CHANGELOG.md).
+
+## Lizenz
+
+Dieses Repository (HA-Add-on) fuehrt derzeit **keine Lizenz**: alle Rechte
+vorbehalten (all rights reserved). Wer den Code nutzen oder anpassen
+moechte, fragt am besten ueber ein Issue an. Die optionale Web-GUI liegt
+unter PolyForm Noncommercial 1.0.0 in einem eigenen Repo:
+<https://github.com/colonel302/spritmonitor-web-gui>
