@@ -1,21 +1,19 @@
 # Changelog — HA App (spritmonitor-connector)
 
-## v26.12.28-alpha
+Der Changelog beschreibt immer nur die **aktuellste** Version.
+Die Pre-Release-Historie (26.12.x-alpha) ist archiviert (Git-Historie und
+lokal im Projekte-Ordner) und wird hier nicht mehr geführt.
 
-**Status: experimentell** — `stage: experimental` steht in der config.yaml
-(Commit c40f16c); falls HA den Marker nicht anzeigt, das Add-on-Repository
-unter Einstellungen → Add-ons → Repositories neu laden.
+## 26.12.1 — Release (27.12.2026)
 
-- Neues Versionsschema `YY.MM.x-alpha` ersetzt das alte `0.1.x`-Schema
-  (`-alpha` = Pre-Release); Add-on-CHANGELOG erhält wieder einen Eintrag
-  pro Release (stand zuletzt auf v0.1.45)
-- Connector cacht die Spritmonitor-Statistiken (Metrics) lokal, 1800 s
-  Throttle, mit Fallback auf den letzten bekannten Stand (26.12.22)
-- CO2-Faktor konfigurierbar über `co2_g_per_kwh` (Standard 465 g/kWh)
-  (26.12.21)
-- `/vehicle`-Endpoint liefert die rohe `getconfig.json`-Config für die
-  Web-GUI; deren Spec-Raster liest die echten Keys (ab 26.12.27)
+**Status: experimentell** — `stage: experimental` steht in der config.yaml;
+falls HA den Marker nicht anzeigt, das Add-on-Repository unter
+Einstellungen → Add-ons → Repositories neu laden.
 
----
-
-📜 **Frühere Stände:** [CHANGELOG-ARCHIV.md](../CHANGELOG-ARCHIV.md)
+- Repo-Split: die Web-GUI lebt seit dieser Version in einem eigenen Repo
+  (<https://github.com/colonel302/spritmonitor-web-gui>); für das Add-on
+  selbst gibt es in dieser Version **keine funktionalen Änderungen**
+- README: Installation über den HA-Marketplace (Add-on-Store) ausformuliert;
+  `repository.yaml` zusätzlich zu `repository.json` angelegt
+- Versionsschema `YY.MM.patch`; dieses Add-on-CHANGELOG führt nur noch den
+  aktuellen Release-Eintrag (ältere Einträge: Git-Historie / lokales Archiv)
