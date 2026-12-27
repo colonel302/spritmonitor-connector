@@ -168,6 +168,41 @@ Duplikate sind durch deterministische `clientid` + lokale Upload-Liste verhinder
 
 Details: siehe README im Repository-Root.
 
+## Dashboard-Button fuer den SM-Import (seit 26.12.15)
+
+Der SM-Import («Ladehistorie von Spritmonitor laden») laesst sich aus HA
+zweimal ausloesen:
+
+1. **Option:** `import_sm_on_start: true` — der idempotente Import laeuft
+   beim Add-on-Start (fuellt nur fehlende Felder, Dedupe wie ueblich).
+2. **Dashboard-Button:** per `shell_command` + `input_button` + Automation,
+   der Befehl triggert sofort dieselbe Command-Queue:
+
+   ```yaml
+   # configuration.yaml
+   shell_command:
+     spritmonitor_ladehistorie_import: >-
+       curl -sf -X POST http://localhost:8091/command
+       -H "Content-Type: application/json"
+       -d '{"action": "import_sm"}'
+
+   input_button:
+     spritmonitor_ladehistorie:
+       name: "Ladehistorie von Spritmonitor laden"
+
+   automation:
+     - alias: "Spritmonitor: Ladehistorie-Import triggern"
+       trigger:
+         - platform: state
+           entity_id: input_button.spritmonitor_ladehistorie
+       action:
+         - service: shell_command.spritmonitor_ladehistorie_import
+   ```
+
+   Im Dashboard: Button-Karte fuer `input_button.spritmonitor_ladehistorie`.
+   Ist in den Add-on-Optionen ein `api_token` gesetzt, den Header
+   `-H "Authorization: Bearer <token>"` an curl anhaengen.
+
 ## Zeiten & Ladedauer (seit 26.12.7)
 
 - Importierte Spritmonitor-Einträge enthalten kein Uhrzeit-Feld (die API
