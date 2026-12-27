@@ -1,9 +1,5 @@
 # Changelog — Spritmonitor Connector (HA Add-on)
 
-Der Changelog beschreibt immer nur die **aktuellste** Version.
-Die Pre-Release-Historie (26.12.x-alpha) ist archiviert und wird im Repo
-nicht mehr gefuehrt.
-
 ## 26.12.8 — Release (27.12.2026)
 
 Baut auf 26.12.7 auf (Ladedauer H:MM:SS, echte HA-Zeiten beim Import,
