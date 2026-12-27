@@ -1379,7 +1379,6 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
                 "soc_from_ha": soc_from_ha,
                 "start_odometer": odo,
                 "end_odometer": odo,
-                "odo_manual": True,
                 "max_power_kw": round(power, 2),
                 "avg_power_kw": round(power, 2),
                 "duration_minutes": duration,
@@ -1474,12 +1473,25 @@ def run_history_backfill(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zo
         # Sekunden vor dem Session-Ende nicht mehr aktualisieren (dann findet
         # "after" nichts) oder erst nach dem Session-Start melden (dann
         # findet "before" nichts).
-        start_soc = nearest(soc_samples, start_ts, "before")
-        if start_soc is None:
-            start_soc = nearest(soc_samples, start_ts, "after")
-        end_soc = nearest(soc_samples, end_ts, "after")
-        if end_soc is None:
-            end_soc = nearest(soc_samples, end_ts, "before")
+        # SOC bevorzugt ueber das Lade-Fenster (Tal vor dem Anstieg /
+        # Maximum am Ende): Einzel-Samples koennen am Ende 79.x melden,
+        # obwohl geladen bis 80% stattfand (Auftrag 27.12.). Daraus
+        # berechnet sich auch die kWh-Schaetzung (SOC-Differenz).
+        soc_win_start, soc_win_end = socs_at_charge_window(
+            soc_samples, start_ts, end_ts)
+        if soc_win_start is not None:
+            start_soc = soc_win_start
+        else:
+            start_soc = nearest(soc_samples, start_ts, "before")
+            if start_soc is None:
+                start_soc = nearest(soc_samples, start_ts, "after")
+        if soc_win_end is not None:
+            end_soc = soc_win_end
+        else:
+            end_soc = nearest(soc_samples, end_ts, "after")
+            if end_soc is None:
+                end_soc = nearest(soc_samples, end_ts, "before")
+        soc_from_ha = (soc_win_start is not None or soc_win_end is not None)
         start_odo = nearest(odo_samples, start_ts, "before")
         if start_odo is None:
             start_odo = nearest(odo_samples, start_ts, "after")
@@ -1510,6 +1522,12 @@ def run_history_backfill(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zo
             session["measured"] = True
         else:
             session["measured"] = False
+        # Herkunft-Markierung fuer die GUI: SOC/kWh aus der HA-Historie,
+        # km-Stand aus dem HA-Odometer-Sensor (nicht manuell!)
+        if soc_from_ha:
+            session["soc_from_ha"] = True
+        if start_odo is not None or end_odo is not None:
+            session["odo_from_ha"] = True
         key = session_key(session["start_time"], session["start_soc"])
         session["clientid"] = session_clientid(key)
         session["id"] = session["clientid"][:12]  # Kurz-ID fuer GUI (wie bei Live-Sessions)
