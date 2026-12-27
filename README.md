@@ -79,7 +79,10 @@ Abschnitt „Local apps".
 
 ## Konfiguration (Defaults, über die App-Optionen anpassbar)
 
-- `charging_power_entity`, `soc_entity`, `odometer_entity`, `coupler_entity` (optional)
+- **Deine Felder (bitte anpassen):** `charging_power_entity`, `soc_entity`,
+  `odometer_entity` und `sm_bearer_token` (alternativ secrets-Datei)
+- `coupler_entity` (optional) — wenn gesetzt, endet eine Session sofort beim
+  Ausstecken
 - `battery_capacity_kwh` — nutzbare Batteriekapazität (z. B. 85), Grundlage der
   kWh-Schätzung (ΔSOC × Kapazität, ±2–4 %)
 - `battery_capacity_entity` — optionale Übersteuerung: Entity mit der nutzbaren
