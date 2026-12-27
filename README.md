@@ -38,14 +38,25 @@ optional Preis.
    (Vorlage: `secrets.example.json`). Pfad per `secrets_file`-Option änderbar.
    Die Datei wird durch `.gitignore` geschützt und nie committet.
 
-   **Warnung (auf eigene Gefahr):** Willst du diese Datei mit dem HA-Add-on
-   **File Editor** bearbeiten, musst du dort die Einstellung „Enforce
-   Basepath" anpassen (Konfiguration-Tab des File-Editor-Add-ons): standard-
-   mäßig ist sie aktiv und begrenzt das Navigieren auf `/config`; die
-   secrets-Datei liegt im Add-on-`/data` und damit **außerhalb** von
-   `/config`. Änderungen außerhalb deines `/config` erfolgen auf eigene
-   Gefahr — ein Fehlgriff kann das Add-on unbrauchbar machen. Lege vorher
-   ein Backup an.
+   **Warnung (auf eigene Gefahr):** Die secrets-Datei liegt im Add-on-`/data`,
+   also außerhalb des Home-Assistant-`/config`. Das **File-Editor**-Add-on
+   erreicht dieses Verzeichnis nicht — die Einstellung „Enforce Basepath"
+   wirkt nur auf die Navigation innerhalb des eigenen Container-Dateisystems
+   (Container-Isolation), egal ob aktiv oder deaktiviert. Der zuverlässige
+   Weg ist das offizielle **Terminal & SSH**-Add-on:
+
+   1. `docker ps` → Container des Add-ons finden (auf HA OS i. d. R.
+      `addon_spritmonitor-connector`)
+   2. Host-Pfad von `/data` anzeigen:
+      `docker inspect <container> --format '{{range .Mounts}}{{.Destination}} {{.Source}}{{"\n"}}{{end}}'`
+   3. `docker exec -it <container> sh` → `/data/.config/secrets.json` mit
+      `vi` bearbeiten bzw. anlegen (auf HA OS liegt `/data` typischerweise
+      unter `/usr/share/hassio/…`, Schritt 2 zeigt den genauen Pfad)
+
+   Änderungen außerhalb deines `/config` erfolgen auf eigene Gefahr — ein
+   Fehlgriff kann das Add-on unbrauchbar machen. Lege vorher ein Backup an.
+   Nach dem Bearbeiten das Add-on neu starten (secrets werden beim Start
+   gelesen).
 
    **Reihenfolge:** secrets-Datei hat Vorrang; wenn nicht vorhanden, werden
    die Token aus den App-Optionen verwendet.
