@@ -227,8 +227,10 @@ mit der du erkannte Sessions anzeigst, den **Gesamtbetrag** pro Session
 nachtraegst (fuer Laternenparker ohne fixen Tarif), Sessions loeschst und
 einen historischen Sync startest.
 
-Details: siehe [`web-gui/README.md`](web-gui/README.md). Die App stellt dafuer
-eine HTTP-API auf Port **8091** bereit (`api_port` / `api_token`).
+Details und Installation: eigenes Repo
+<https://github.com/colonel302/spritmonitor-web-gui> (seit Release 26.12.1).
+Die App stellt dafuer eine HTTP-API auf Port **8091** bereit
+(`api_port` / `api_token`).
 
 ## 10. Quellen
 

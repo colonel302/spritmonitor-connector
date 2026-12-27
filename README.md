@@ -40,13 +40,21 @@ optional Preis.
    **Reihenfolge:** secrets-Datei hat Vorrang; wenn nicht vorhanden, werden
    die Token aus den App-Optionen verwendet.
 
-## Installation
+## Installation ueber den HA-Marketplace (Add-on-Store)
 
-**Local Add-on:** Ordner `spritmonitor-connector/` nach `/config/addons/` kopieren →
-Add-on Store → Drei-Punkte-Menü → „Check for updates" → Abschnitt „Local add-ons".
+1. **Home Assistant → Einstellungen → Apps (Add-ons) → App-Store**
+2. Menü oben rechts (⋮) → **Repositories**
+3. URL einfügen: `https://github.com/colonel302/spritmonitor-connector` → **Save**
+4. Zurück im App-Store: das Add-on erscheint unter dem Repository-Namen →
+   **Installieren**
 
-**Repo:** Dieses Repository als Add-on-Repository einbinden
-(Add-on Store → Repositories → URL).
+Das Repository-Manifest liegt am Repo-Root (`repository.yaml`, der
+Supervisor liest zusätzlich kompatibilityhalber `repository.json`). Erscheint
+das Add-on nicht: **Einstellungen → System → Logs** (Supervisor-Log).
+
+**Local Add-on (ohne Repo):** Ordner `spritmonitor-connector/` nach
+`/config/local/apps/` kopieren → Apps → ⋮ → „Check for updates" →
+Abschnitt „Local apps".
 
 ## Konfiguration (Defaults passen für Mercedes CLA)
 
@@ -95,10 +103,11 @@ Zusaetzlich zur HA-Add-on-Installation kann auf einem Server eine **Web-GUI** la
 - Sessions loeschst
 - einen historischen Sync fuer einen bestimmten Zeitraum startest
 
-Details: siehe [`web-gui/README.md`](web-gui/README.md).
-
-Der Connector stellt dafuer eine HTTP-API auf Port **8091** bereit (konfigurierbar
-via `api_port` / `api_token` in den Add-on-Optionen).
+Die GUI liegt seit Release 26.12.1 in einem eigenen Repo:
+<https://github.com/colonel302/spritmonitor-web-gui> (Installation und
+Voraussetzungen dort). Der Connector stellt dafuer eine HTTP-API auf Port
+**8091** bereit (konfigurierbar via `api_port` / `api_token` in den
+Add-on-Optionen).
 
 ## Historische Daten nachladen
 
@@ -118,5 +127,6 @@ der API). Zusätzlich lokale Upload-Liste in `/data/state.json`.
 
 ## Versionierung
 
-`x.y.z` in `config.yaml`. Releases starting at `0.1.0`, jede Änderung erhöht die
-letzte Ziffer und wird als **Pre-Release** auf GitHub veröffentlicht.
+Versionsschema `YY.MM.patch` (z. B. `26.12.1` in `config.yaml`).
+Die Pre-Release-Historie ist archiviert und wird im Repo nicht mehr
+geführt; der aktuelle Eintrag steht in [`CHANGELOG.md`](CHANGELOG.md).
