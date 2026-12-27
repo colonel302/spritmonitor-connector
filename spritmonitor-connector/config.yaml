@@ -6,7 +6,7 @@ description: >-
   historischer Sessions fuer einen frei waehlbaren Zeitraum.
 url: "https://github.com/colonel302/spritmonitor-connector"
 slug: spritmonitor-connector
-version: "26.12.4"
+version: "26.12.5"
 stage: experimental
 docker: python:3.12-alpine
 arch:
@@ -20,14 +20,16 @@ homeassistant: "2024.1.0"
 homeassistant_api: true
 ports:
   "8091/tcp": 8091
-# Reihenfolge: zuerst die Pflicht-Entitaeten, dann optionale Werte
-# (mit Default). Pflicht-Markierung (*) steht in DOCS.md/README — die
-# HA-Options-UI ist ein YAML-Editor ohne Formular-Markierungen.
+# Reihenfolge: zuerst die Felder, die der Betreiber anpassen muss
+# (Entitaeten + Bearer-Token), danach die Optionalen mit Defaults.
+# Sichtbare Trennung + Pflicht-Sternchen (*) stehen in DOCS.md/README —
+# die HA-Options-UI ist ein YAML-Editor ohne Formular-Markierungen.
 options:
-  # --- Pflicht ---
+  # --- Deine Felder (bitte anpassen) ---
   charging_power_entity: sensor.mein_auto_ladeleistung
   soc_entity: sensor.mein_auto_soc
   odometer_entity: sensor.mein_auto_odometer
+  sm_bearer_token: ""
   # --- Batterie ---
   coupler_entity: sensor.mein_auto_ladeanschluss
   battery_capacity_entity: ""
@@ -47,8 +49,7 @@ options:
   streets: city,autobahn,land
   auto_upload: false
   heating: auto
-  # --- Spritmonitor ---
-  sm_bearer_token: ""
+  # --- Spritmonitor (Defaults uebernehmen) ---
   sm_app_token: "190e3b1080a39777f369a4e9875df3d7"
   secrets_file: /data/.config/secrets.json
   sm_vehicle_id: 0
@@ -65,6 +66,7 @@ schema:
   charging_power_entity: str
   soc_entity: str
   odometer_entity: str
+  sm_bearer_token: password?
   coupler_entity: str?
   battery_capacity_entity: str?
   battery_capacity_kwh: float
@@ -81,7 +83,6 @@ schema:
   streets: str?
   auto_upload: bool
   heating: str?
-  sm_bearer_token: password?
   sm_app_token: password?
   secrets_file: str?
   sm_vehicle_id: int

@@ -22,21 +22,28 @@ Einstellungen → Add-ons → Repositories → dieses Repository neu laden.
 
 ## Optionen
 
-Pflichtfelder sind mit `*` markiert. Die HA-Options-UI ist ein YAML-Editor
-ohne Formular-Markierungen; die Felder stehen hier (und in `config.yaml`)
-deshalb in dieser Reihenfolge: zuerst die Pflichtangaben, danach die
-optionalen Werte mit ihren Defaults.
+Die HA-Options-UI ist ein YAML-Editor ohne Formular-Markierungen; die
+Reihenfolge in `config.yaml` und hier ist deshalb: zuerst die Felder, die du
+anpassen musst, danach die Optionalen. Pflicht-Markierung: `*`.
 
 **Batteriekapazität** (Quelle in Priorität): 1. `battery_capacity_entity`
 (manuelle Übersteuerung), 2. Spritmonitor direkt — `tankvolume` aus
 `getconfig.json`, nur bei `fuelconfiguration: 5` (Elektro), beim Start
 gelesen, 3. statische `battery_capacity_kwh`.
 
+### 1 — Deine Felder (bitte anpassen)
+
 | | Option | Standard | Bedeutung |
 |---|---|---|---|
 | * | `charging_power_entity` | `sensor.mein_auto_ladeleistung` | Ladeleistung in kW — Grundlage der Session-Erkennung |
 | * | `soc_entity` | `sensor.mein_auto_soc` | Batteriestand in % — daraus wird die geladene Menge (kWh) berechnet |
 | * | `odometer_entity` | `sensor.mein_auto_odometer` | km-Stand — wird pro Session übertragen |
+| * | `sm_bearer_token` | leer | Dein Bearer-Token (alternativ secrets-Datei; Datei hat Vorrang) |
+
+### 2 — Optionale Werte (Defaults funktionieren meist)
+
+| | Option | Standard | Bedeutung |
+|---|---|---|---|
 | | `coupler_entity` | leer | Wenn gesetzt, endet eine Session sofort beim Ausstecken |
 | | `battery_capacity_entity` | leer | Manuelle Übersteuerung: Entity mit nutzbarer Kapazität in kWh; hat Vorrang |
 | | `battery_capacity_kwh` | 85 | Fallback: numerische nutzbare Kapazität (falls keine Sensor-Entity existiert) |
@@ -46,7 +53,6 @@ gelesen, 3. statische `battery_capacity_kwh`.
 | | `energy_entity` | leer | Alternativer Energiezähler (kWh) |
 | | `timezone` | Europe/Berlin | Zeitzone |
 | | `tire_type` / `driving_style` / `climate_on` / `streets` / `auto_upload` / `heating` | auto / normal / true / city,autobahn,land / false / auto | Fahrzeugprofil für Spritmonitor |
-| | `sm_bearer_token` | leer | Bearer-Token (alternativ secrets-Datei; Datei hat Vorrang) |
 | | `sm_app_token` | vorkonfiguriert | Offizieller Community-App-Token |
 | | `secrets_file` | `/data/.config/secrets.json` | Pfad zur secrets-Datei |
 | | `sm_vehicle_id` / `sm_tank_id` | 0 / 0 | Fahrzeug-/Tank-IDs laut Spritmonitor-Konto |
