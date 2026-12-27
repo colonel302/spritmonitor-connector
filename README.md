@@ -138,6 +138,13 @@ Voraussetzungen dort). Der Connector stellt dafuer eine HTTP-API auf Port
 **8091** bereit (konfigurierbar via `api_port` / `api_token` in den
 Add-on-Optionen).
 
+**Archiv-Fallback (seit 26.12.6):** Mit den Add-on-Optionen `gui_push_url` +
+`gui_push_token` pusht der Connector jede Session an die GUI; die GUI
+archiviert sie in SQLite (eigenes Volume) und zeigt sie auch bei leerem oder
+nicht erreichbarem Connector an. Token selbst erzeugen und auf dem
+GUI-Server in der `.env` hinterlegen — Details in
+[`DOCS.md`](spritmonitor-connector/DOCS.md), Abschnitt „Web-GUI-Archiv".
+
 ## Historische Daten nachladen
 
 1. `history_start` / `history_end` setzen (Format `JJJJ-MM-TT HH:MM`)
