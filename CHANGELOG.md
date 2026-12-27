@@ -1,9 +1,10 @@
 # Changelog — Spritmonitor Connector (HA Add-on)
 
-## 26.12.12 — Release (27.12.2026)
+## 26.12.13 — Release (27.12.2026)
 
-- Zeitliche Duplikate werden jetzt auch am Ende von Backfill und SM-Import
-  bereinigt (`_dedupe_sessions` nach dem Sync) — der Überlappungs-Check
-  im Lauf sah nur Platzhalter-Zeiten, erst der Sync machte sie überlappend
+- Backfill-SOC ueber das Lade-Fenster (Tal/Maximum) statt Einzel-Sample —
+  die kWh-Schaetzung (SOC-Differenz) bekommt dadurch die echten Werte
+- Herkunft-Markierung: `soc_from_ha` + `odo_from_ha` bei Backfill;
+  SM-Importe: km-Stand nicht mehr als manuell markiert
 
-Baut auf 26.12.11 auf (90-Tage-Fenster + Altsessions-Markierung)
+Baut auf 26.12.12 auf (Duplikate nach Backfill/Import bereinigt)
