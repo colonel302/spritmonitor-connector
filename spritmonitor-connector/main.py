@@ -1405,6 +1405,10 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
     synced = sync_ha_times(opts, state, tz)
     if synced:
         log(f"Import: {synced} Session(s) auf echte HA-Zeiten nachgezogen")
+    # Dedup nach dem Sync — gleicher Grund wie im Backfill
+    dupes = _dedupe_sessions(state)
+    if dupes:
+        log(f"Import: {dupes} zeitliche Duplikate nach dem Sync bereinigt")
     save_state(state)
     _push_enqueue_all(state)
     _push_flush(opts, state)
@@ -1547,6 +1551,13 @@ def run_history_backfill(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zo
     synced = sync_ha_times(opts, state, tz)
     if synced:
         log(f"Backfill: {synced} Session(s) auf echte HA-Zeiten nachgezogen")
+    # Dedup NACH dem Sync: der Ueberlappungs-Check im Lauf vergleicht noch
+    # gegen 18:00-Platzhalter; erst dieser Sync macht sie zur echten
+    # Ueberlappung. Ohne diesen Schritt entsteht pro Lauf ein Zwilling
+    # (beobachtet 27.12. via "Letzte Ladung"). uploaded gewinnt.
+    dupes = _dedupe_sessions(state)
+    if dupes:
+        log(f"Backfill: {dupes} zeitliche Duplikate nach dem Sync bereinigt")
     _push_enqueue_all(state)
     _push_flush(opts, state)
     save_state(state)

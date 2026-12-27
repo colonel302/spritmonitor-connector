@@ -1,10 +1,9 @@
 # Changelog — Spritmonitor Connector (HA Add-on)
 
-## 26.12.11 — Release (27.12.2026)
+## 26.12.12 — Release (27.12.2026)
 
-- Import „Letzte Ladung": 90-Tage-Fenster statt 7 (Statistics-Fallback
-  deckt ältere Tage ab)
-- Quellen-Markierung für Altsessions nachtragen (sm_id → sm_src),
-  damit die GUI-Färbung auch für alte Importe greift
+- Zeitliche Duplikate werden jetzt auch am Ende von Backfill und SM-Import
+  bereinigt (`_dedupe_sessions` nach dem Sync) — der Überlappungs-Check
+  im Lauf sah nur Platzhalter-Zeiten, erst der Sync machte sie überlappend
 
-Baut auf 26.12.10 auf (Long-Term-Statistics-Fallback + Herkunfts-Flags)
+Baut auf 26.12.11 auf (90-Tage-Fenster + Altsessions-Markierung)
