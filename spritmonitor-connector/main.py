@@ -695,6 +695,54 @@ def _remember_session_for_gui(state: dict, session: dict) -> None:
         sessions.append(session)
 
 
+# --------------------------------------------------------------------------
+# Push-Archiv in die Web-GUI (Auftrag 27.12.): die GUI persistiert die
+# Sessions in SQLite (eigenes Volume) — so ueberleben sie auch eine
+# Add-on-Deinstallation. Der Connector pusht jede erkannte/aktualisierte
+# Session;periodischer Abgleich faengt Statusaenderungen (uploaded) auf.
+# --------------------------------------------------------------------------
+
+PUSH_INTERVAL = 300  # s
+
+
+def _push_enqueue(state: dict, session: dict) -> None:
+    q = state.setdefault("push_queue", [])
+    sid = str(session.get("id") or "")
+    q[:] = [s for s in q if str(s.get("id") or "") != sid]
+    q.append(dict(session))
+
+
+def _push_enqueue_all(state: dict) -> None:
+    state["push_queue"] = [dict(s) for s in state.get("sessions", [])]
+
+
+def _push_flush(opts: dict, state: dict) -> bool:
+    """Leert die Push-Queue gegen /api/ingest/sessions der Web-GUI; bei
+    Fehler bleibt die Queue stehen (Retry im naechsten Zyklus)."""
+    url = str(opts.get("gui_push_url") or "").strip().rstrip("/")
+    tok = str(opts.get("gui_push_token") or "").strip()
+    q = state.get("push_queue") or []
+    if not url or not tok or not q:
+        return False
+    try:
+        req = urllib.request.Request(
+            url + "/api/ingest/sessions",
+            data=json.dumps({"sessions": q[:500]},
+                            ensure_ascii=False).encode("utf-8"),
+            method="POST")
+        req.add_header("Content-Type", "application/json")
+        req.add_header("X-Ingest-Token", tok)
+        req.add_header("User-Agent", "Spritmonitor-Connector HA Add-on")
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            resp.read()
+    except (urllib.error.URLError, OSError, ValueError) as err:
+        log(f"WARNING: GUI-Push fehlgeschlagen ({len(q)} Session(s) in Queue): {err}")
+        return False
+    state["push_queue"] = []
+    log(f"GUI-Push: {min(len(q), 500)} Session(s) im Archiv der Web-GUI")
+    return True
+
+
 def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: ZoneInfo) -> None:
     """Importiert Ladeeinträge von Spritmonitor in die GUI-Sessions-Liste.
 
@@ -888,6 +936,8 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
         except (ValueError, TypeError, KeyError) as err:
             log(f"WARNING: Importeintrag uebersprungen (unlesbar): {err}")
     save_state(state)
+    _push_enqueue_all(state)
+    _push_flush(opts, state)
     log(f"Import abgeschlossen: {imported} neue(r) Ladeeintrag/traege uebernommen, "
         f"{updated} Kosten nachgetragen, {removed} Duplikate bereinigt.")
 
@@ -1021,6 +1071,9 @@ def run_history_backfill(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zo
 
     log(f"Backfill abgeschlossen: {uploaded_count} neue(r) Ladevorgang/ves hochgeladen, "
         f"{len(sessions)} Session(s) gefunden.")
+    _push_enqueue_all(state)
+    _push_flush(opts, state)
+    save_state(state)
 
 
 # --------------------------------------------------------------------------
@@ -1706,6 +1759,14 @@ def main() -> None:
             save_state(state)
         tz = get_tz(opts["timezone"])
 
+        # Archiv-Seed (Auftrag 27.12.): alle bekannten Sessions an die
+        # Web-GUI pushen, damit das SQLite-Archiv der GUI von Anfang an
+        # gefuellt ist (nach Add-on-Neuinstallation = Sofort-Wiederherstellung)
+        if str(opts.get("gui_push_url") or "").strip():
+            _push_enqueue_all(state)
+            _push_flush(opts, state)
+            save_state(state)
+
         # Token: erst secrets-Datei, dann Options-Fallback (UI)
         secrets = load_secrets(opts)
         bearer = str(secrets.get("sm_bearer_token") or opts.get("sm_bearer_token") or "")
@@ -1777,6 +1838,9 @@ def main() -> None:
                     else:
                         log(f"Live: Ladevorgang existiert bereits "
                             f"(Status {existing.get('status', '?')}) — nicht doppelt angehaengt")
+                    # frische Live-Session sofort ins GUI-Archiv pushen
+                    _push_enqueue(state, completed)
+                    _push_flush(opts, state)
                     save_state(state)
                     if opts.get("auto_upload"):
                         upload_session(opts, state, sm, tz, completed)
@@ -1792,6 +1856,15 @@ def main() -> None:
                         refresh_metrics_cache(sm, opts, state, tz)
                     except Exception as err:  # noqa: BLE001 — Cache darf den Loop nicht stoppen
                         log(f"Metrics-Cache: {err}")
+                # Periodischer GUI-Archiv-Abgleich (faengt auch Status-
+                # aenderungen wie 'uploaded' und Retry fehlgeschlagener
+                # Pushes auf)
+                if time.time() - float(state.get("_last_push", 0)) > PUSH_INTERVAL:
+                    state["_last_push"] = time.time()
+                    if str(opts.get("gui_push_url") or "").strip():
+                        _push_enqueue_all(state)
+                        _push_flush(opts, state)
+                        save_state(state)
             except Exception as err:  # noqa: BLE001 — Loop darf nie sterben
                 log(f"ERROR: Unerwarteter Fehler im Zyklus: {err}")
             # Schlaf, aber sofort aufweckbar wenn ein API-Kommando eingeht
