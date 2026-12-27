@@ -6,7 +6,7 @@ description: >-
   historischer Sessions fuer einen frei waehlbaren Zeitraum.
 url: "https://github.com/colonel302/spritmonitor-connector"
 slug: spritmonitor-connector
-version: "26.12.2"
+version: "26.12.3"
 stage: experimental
 docker: python:3.12-alpine
 arch:
@@ -20,37 +20,47 @@ homeassistant: "2024.1.0"
 homeassistant_api: true
 ports:
   "8091/tcp": 8091
+# Reihenfolge: zuerst die Pflicht-Entitaeten, dann optionale Werte
+# (mit Default). Pflicht-Markierung (*) steht in DOCS.md/README — die
+# HA-Options-UI ist ein YAML-Editor ohne Formular-Markierungen.
 options:
+  # --- Pflicht ---
   charging_power_entity: sensor.mein_auto_ladeleistung
   soc_entity: sensor.mein_auto_soc
   odometer_entity: sensor.mein_auto_odometer
+  # --- Batterie ---
   coupler_entity: sensor.mein_auto_ladeanschluss
   battery_capacity_entity: ""
   battery_capacity_kwh: 85
+  # --- Session-Erkennung ---
   poll_interval: 60
   start_power_kw: 1.0
   end_power_kw: 0.5
   end_grace_minutes: 10
   min_session_kwh: 0.5
+  energy_entity: sensor.auto_mercedes_benz_cla_klasse_insgesamt_geladene_energie
+  # --- Fahrzeug/Profil ---
   timezone: Europe/Berlin
-  sm_bearer_token: ""
-  sm_app_token: "190e3b1080a39777f369a4e9875df3d7"
-  secrets_file: /data/.config/secrets.json
-  sm_vehicle_id: 0
-  sm_tank_id: 0
-  price_per_kwh: 0.0
-  history_start: ""
-  history_end: ""
-  history_only: false
-  api_port: 8091
-  api_token: ""
   tire_type: auto
   driving_style: normal
   climate_on: true
   streets: city,autobahn,land
   auto_upload: false
   heating: auto
-  energy_entity: sensor.auto_mercedes_benz_cla_klasse_insgesamt_geladene_energie
+  # --- Spritmonitor ---
+  sm_bearer_token: ""
+  sm_app_token: "190e3b1080a39777f369a4e9875df3d7"
+  secrets_file: /data/.config/secrets.json
+  sm_vehicle_id: 0
+  sm_tank_id: 0
+  price_per_kwh: 0.0
+  # --- Historischer Abgleich ---
+  history_start: ""
+  history_end: ""
+  history_only: false
+  # --- API ---
+  api_port: 8091
+  api_token: ""
 schema:
   charging_power_entity: str
   soc_entity: str
@@ -63,7 +73,14 @@ schema:
   end_power_kw: float(0.1,5)
   end_grace_minutes: int(2,60)
   min_session_kwh: float(0.1,10)
+  energy_entity: str?
   timezone: str
+  tire_type: str
+  driving_style: str
+  climate_on: bool
+  streets: str?
+  auto_upload: bool
+  heating: str?
   sm_bearer_token: password?
   sm_app_token: password?
   secrets_file: str?
@@ -75,10 +92,3 @@ schema:
   history_only: bool
   api_port: int(1024,65535)
   api_token: password?
-  tire_type: str
-  driving_style: str
-  climate_on: bool
-  streets: str?
-  auto_upload: bool
-  heating: str?
-  energy_entity: str?

@@ -20,6 +20,35 @@ Einstellungen → Add-ons → Repositories → dieses Repository neu laden.
    in der secrets-Datei `/data/.config/secrets.json` (Vorlage:
    `.config/secrets.example.json`). Die secrets-Datei hat Vorrang.
 
+## Optionen
+
+Pflichtfelder sind mit `*` markiert. Die HA-Options-UI ist ein YAML-Editor
+ohne Formular-Markierungen; die Felder stehen hier (und in `config.yaml`)
+deshalb in dieser Reihenfolge: zuerst die Pflichtangaben, danach die
+optionalen Werte mit ihren Defaults.
+
+| | Option | Standard | Bedeutung |
+|---|---|---|---|
+| * | `charging_power_entity` | `sensor.mein_auto_ladeleistung` | Ladeleistung in kW — Grundlage der Session-Erkennung |
+| * | `soc_entity` | `sensor.mein_auto_soc` | Batteriestand in % — daraus wird die geladene Menge (kWh) berechnet |
+| * | `odometer_entity` | `sensor.mein_auto_odometer` | km-Stand — wird pro Session übertragen |
+| | `coupler_entity` | leer | Wenn gesetzt, endet eine Session sofort beim Ausstecken |
+| | `battery_capacity_entity` | leer | Entity mit nutzbarer Kapazität in kWh; hat Vorrang |
+| | `battery_capacity_kwh` | 85 | Fallback: numerische nutzbare Kapazität (falls keine Sensor-Entity existiert) |
+| | `poll_interval` | 60 | Abfrageintervall in Sekunden (30–600) |
+| | `start_power_kw` / `end_power_kw` / `end_grace_minutes` | 1.0 / 0.5 / 10 | Session-Erkennungsschwellen |
+| | `min_session_kwh` | 0.5 | Kleinere Sessions werden verworfen |
+| | `energy_entity` | leer | Alternativer Energiezähler (kWh) |
+| | `timezone` | Europe/Berlin | Zeitzone |
+| | `tire_type` / `driving_style` / `climate_on` / `streets` / `auto_upload` / `heating` | auto / normal / true / city,autobahn,land / false / auto | Fahrzeugprofil für Spritmonitor |
+| | `sm_bearer_token` | leer | Bearer-Token (alternativ secrets-Datei; Datei hat Vorrang) |
+| | `sm_app_token` | vorkonfiguriert | Offizieller Community-App-Token |
+| | `secrets_file` | `/data/.config/secrets.json` | Pfad zur secrets-Datei |
+| | `sm_vehicle_id` / `sm_tank_id` | 0 / 0 | Fahrzeug-/Tank-IDs laut Spritmonitor-Konto |
+| | `price_per_kwh` | 0.0 | Wenn > 0, wird als Kosten übergeben |
+| | `history_start` / `history_end` / `history_only` | leer / leer / false | Historischer Abgleich |
+| | `api_port` / `api_token` | 8091 / leer | API für die Web-GUI |
+
 ## Passwort vergessen / Wiederherstellung
 
 Der Login-Schutz laesst sich bewusst nur **serverseitig** aufheben —
