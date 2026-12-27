@@ -1,10 +1,12 @@
 # Changelog — Spritmonitor Connector (HA Add-on)
 
-## 26.12.16 — Release (27.12.2026)
+## 26.12.17 — Release (28.12.2026)
 
-- **Historien-Import aus HA-Export-CSV** (Auftrag 27.12.): neue Aktion
-  `import_ha_csv` liest einen Export der HA-SOC-Historie
-  (`entity_id,state,last_changed`, UTC-Stempel) und zieht fuer
-  18:00-Platzhalter-Sessions echte Start-/Endzeiten, Dauer und SOC aus
-  den SOC-Anstiegen (HA > manuell > SM); manuell gesetzte Zeiten und
-  Sessions ohne HA-Fenster bleiben unangetastet
+- **AC/DC-Einstufung überarbeitet**: neue Option `ac_max_kw` (Default 22)
+  als Grenze AC/DC. Sessions ohne Leistungsmessung (Peak 0, z. B.
+  Spritmonitor-Import) werden nicht mehr automatisch als AC gewertet,
+  sondern über die geschätzte Durchschnittsleistung (kWh/Dauer) eingeteilt
+- **Upload nutzt den Typ der Session**: `charge_info` bei Spritmonitor
+  übernimmt den (ggf. manuell gesetzten) Ladetyp der Session
+- **Anbieter bei Auto-Upload**: `add_charging` übernimmt `stationname`
+  aus der Session — Backfill/`import_last` sendeten bisher immer "Home"
