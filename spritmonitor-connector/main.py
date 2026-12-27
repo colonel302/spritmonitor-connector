@@ -763,6 +763,35 @@ def _dedupe_sessions(state: dict) -> int:
     return removed
 
 
+def _migrate_sm_src(state: dict) -> int:
+    """Einmalige Quellen-Markierung fuer Altsessions (GUI-Faerbung,
+    27.12.): Sessions mit Spritmonitor-Import (sm_id) ohne sm_src
+    bekommen ihre Herkunft nachgeleitet. Felder mit manuellem/HA-/
+    Mess-Flag bleiben unmarkiert bzw. behalten ihren Marker."""
+    n = 0
+    for s in state.get("sessions", []):
+        if not s.get("sm_id") or "sm_src" in s:
+            continue
+        src: dict = {}
+        if s.get("kwh") and not s.get("measured") and not s.get("kwh_manual"):
+            src["kwh"] = True
+        if s.get("total_cost") and not s.get("cost_manual"):
+            src["cost"] = True
+        if (s.get("start_odometer") or s.get("end_odometer")) \
+                and not s.get("odo_manual"):
+            src["odo"] = True
+        if s.get("duration_minutes") and not s.get("duration_manual"):
+            src["dur"] = True
+        if (s.get("end_soc") is not None and not s.get("soc_manual")
+                and not s.get("soc_from_ha")):
+            src["soc"] = True
+        s["sm_src"] = src
+        n += 1
+    if n:
+        log(f"Migriere Quellen-Markierung fuer {n} Altsession(s)")
+    return n
+
+
 # --------------------------------------------------------------------------
 # Session-Abschluss bauen (gemeinsam fuer Live und History)
 # --------------------------------------------------------------------------
@@ -2096,9 +2125,11 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
         # Backfill nur fuer ein kurzes finales Fenster, ohne Upload zu
         # Spritmonitor (Status pending, echte Werte aus der Web-GUI).
         try:
-            days = max(1, int(cmd.get("days", 7) or 7))
+            # 90 Tage statt 7: mit dem Statistics-Fallback (26.12.10+)
+            # sind auch aeltere Tage mit echten Zeiten/SOC fuellbar
+            days = max(1, int(cmd.get("days", 90) or 90))
         except (TypeError, ValueError):
-            days = 7
+            days = 90
         end = datetime.now(tz)
         start = end - timedelta(days=days)
         opts_last = dict(opts)
@@ -2267,6 +2298,10 @@ def main() -> None:
         opts.update(load_local_config(opts))
         state = load_state()
         tz = get_tz(opts["timezone"])
+
+        # Quellen-Markierung fuer Altsessions nachtragen (GUI-Faerbung)
+        if _migrate_sm_src(state):
+            save_state(state)
 
         # Zeiten-Sync (26.12.7): Offset-Normalisierung (UTC -> lokal) und
         # echte HA-Zeiten fuer 18:00-Platzhalter, vor dem Archiv-Seed
