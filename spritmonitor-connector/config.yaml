@@ -64,6 +64,9 @@ options:
   history_start: ""
   history_end: ""
   history_only: false
+  # HA-seitiger Trigger fuer den SM-Import (wie der GUI-Button
+  # «Ladehistorie von Spritmonitor laden»); idempotent, default aus
+  import_sm_on_start: false
   # --- API ---
   api_port: 8091
   api_token: ""
@@ -98,5 +101,6 @@ schema:
   history_start: str?
   history_end: str?
   history_only: bool
+  import_sm_on_start: bool
   api_port: int(1024,65535)
   api_token: password?
