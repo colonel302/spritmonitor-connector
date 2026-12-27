@@ -66,16 +66,54 @@ gelesen, 3. statische `battery_capacity_kwh`.
 Die Web-GUI kann die Lade-Sessions persistent in einer SQLite-Datenbank
 ablegen und zeigt sie auch dann an, wenn der Connector gerade leer ist
 oder gar nicht läuft (z. B. nach einer Add-on-Deinstallation). Dafür pusht
-der Connector jede erkannte/aktualisierte Session an die GUI.
+der Connector jede erkannte/aktualisierte Session an die GUI
+(`POST /api/ingest/sessions`, Token-Auth).
 
-Einrichtung:
+**`gui_push_url` — welche Adresse?**
 
-1. In der Web-GUI den Ingest-Token holen: im Container
-   `/data/.ingest_token` lesen (oder env `INGEST_TOKEN` setzen).
-2. Im Add-on `gui_push_url` (z. B. `http://192.168.101.241:8091`) und
-   `gui_push_token` eintragen und das Add-on neu starten.
+- Empfohlen: die LAN-Adresse der GUI, z. B. `http://192.168.101.241:8091`
+  (oder ein interner DNS-Name). Die Daten bleiben im Heimnetz, und es gibt
+  weder TLS- noch NAT-Hürden.
+- Die öffentliche Adresse (`https://sprit.colonels.eu`) funktioniert
+  ebenfalls technisch — der Ingest-Endpoint ist über den Proxy erreichbar.
+  Voraussetzung ist aber, dass der HA-Host diese Adresse tatsächlich
+  erreichen kann (viele Router spiegeln die eigene öffentliche IP für LAN-
+  Clients nicht zurück — NAT-Loopback) und das Zertifikat vertraut wird.
+  Test vom HA-Host aus:
+  `curl -s -o /dev/null -w "%{http_code}" https://sprit.colonels.eu/api/ingest/sessions`
+  → `401` ist ein gutes Zeichen (Endpoint läuft, Token fehlt nur).
+
+**`gui_push_token` — woher kommt der Token?**
+
+Der Token wird nicht von Spritmonitor ausgegeben, sondern serverseitig von
+der GUI erzeugt: Beim Start legt die GUI `/data/.ingest_token` in ihrem
+eigenen Volume an (oder liest die env `INGEST_TOKEN`, wenn gesetzt).
+Dieselbe Werte- Zeile wird dann im Add-on eingetragen.
+
+Token lesen/rotieren auf dem Server (Docker-Gruppe nötig):
+
+    docker exec spritmonitor-gui cat /data/.ingest_token
+    # Rotieren:  echo <neuer-wert> | docker exec -i spritmonitor-gui tee /data/.ingest_token
+
+Fehlt die Datei und ist `INGEST_TOKEN` nicht gesetzt, erzeugt die GUI bei
+der nächsten Ingest-Anfrage automatisch einen neuen Token und legt ihn in
+die Datei.
+
+**Einrichtung**
+
+1. Token auf dem Server lesen (siehe oben).
+2. Im Add-on unter den Optionen (Abschnitt „Deine Optionen“ ganz oben)
+   `gui_push_url` + `gui_push_token` eintragen und das Add-on neu starten.
+   Beim ersten Start werden alle vorhandenen Sessions als Seed an die GUI
+   gepusht.
 
 Ohne gesetzte URL passiert nichts (Feature bleibt still inaktiv).
+
+**Hinweis zur Reihenfolge:** Die HA-Options-UI zeigt bei bestehenden
+Installationen die gespeicherte Reihenfolge der Optionen — ein Add-on-
+Update ändert sie nicht. Wer umsortieren will, verschiebt die Zeilen im
+HA-Options-Editor (der Editor ist frei formatierbar); frische
+Installationen starten in der Repo-Reihenfolge.
 
 ## Passwort vergessen / Wiederherstellung
 
