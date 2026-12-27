@@ -27,13 +27,13 @@
 1. **HA → Einstellungen → Geräte & Dienste → Entitäten**
 2. Nach „Mercedes" oder deinem Fahrzeugnamen suchen
 3. Notiere dir die **Entity-IDs** der folgenden Sensoren:
-   - `sensor.mein_auto_ladeleistung` (oder ähnlich, z. B. `sensor.en_bw_33_e_charging_power`)
+   - `sensor.mein_auto_ladeleistung` (oder ähnlich — je nach Fahrzeugname)
    - `sensor.mein_auto_soc` (Batteriestand)
    - `sensor.mein_auto_odometer` (km-Stand)
    - Optional: `sensor.mein_auto_ladeanschluss` (Stecker-Status)
 
 **Tipp:** Die Entity-IDs sehen oft so aus: `sensor.<fahrzeug_kennung>_<attribut>`  
-Beispiel: `sensor.en_bw_33_e_charging_power` → Fahrzeug-Kennung = `en_bw_33_e`, Attribut = `charging_power`
+Beispiel: `sensor.auto_charging_power` → Fahrzeug-Kennung = `auto`, Attribut = `charging_power`
 
 ## 3. Spritmonitor-Token besorgen
 
@@ -93,7 +93,7 @@ Pflichtfelder sind mit **✓** markiert, der Rest hat sinnvolle Defaults.
 
 | Option | Pflicht | Standard | Bedeutung |
 |---|---|---|---|
-| `battery_capacity_kwh` | — | `85` | Nutzbare Batteriekapazität in kWh. Grundlage: geladene kWh = ΔSOC % × Kapazität / 100. Bei deinem CLA: 85 kWh |
+| `battery_capacity_kwh` | — | `85` | Nutzbare Batteriekapazität in kWh. Grundlage: geladene kWh = ΔSOC % × Kapazität / 100. Standard `85` passt zu einem 85-kWh-Akku — bei abweichender Kapazität eigenen Wert eintragen |
 | `poll_interval` | — | `60` | Sekunden zwischen den Sensor-Abfragen (30–600) |
 | `start_power_kw` | — | `1.0` | Ab welcher Ladeleistung eine Session startet (kW) |
 | `end_power_kw` | — | `0.5` | Unter welche Leistung die Session als „beendet" gilt (kW) |

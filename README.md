@@ -1,8 +1,9 @@
 # Spritmonitor Connector (Home Assistant Add-on)
 
-Erkennt Ladesessions des Mercedes aus den mbapi2020-Sensoren (Ladeleistung, SOC,
-Odometer, optionale Steckverbindung) und trägt jede abgeschlossene Session als
-Ladevorgang zu [Spritmonitor](https://www.spritmonitor.de) ein:
+Erkennt Ladesessions (z. B. Mercedes-Benz via mbapi2020) aus den Ladesensoren
+(Ladeleistung, SOC, Odometer, optionale Steckverbindung) und trägt jede
+abgeschlossene Session als Ladevorgang zu
+[Spritmonitor](https://www.spritmonitor.de) ein:
 Menge in kWh, km-Stand, SOC nach dem Laden, Durchschnittsleistung, Dauer und
 optional Preis.
 
@@ -56,10 +57,11 @@ das Add-on nicht: **Einstellungen → System → Logs** (Supervisor-Log).
 `/config/local/apps/` kopieren → Apps → ⋮ → „Check for updates" →
 Abschnitt „Local apps".
 
-## Konfiguration (Defaults passen für Mercedes CLA)
+## Konfiguration (Defaults, über die App-Optionen anpassbar)
 
 - `charging_power_entity`, `soc_entity`, `odometer_entity`, `coupler_entity` (optional)
-- `battery_capacity_kwh: 85` — Grundlage der kWh-Schätzung (ΔSOC × Kapazität, ±2–4 %)
+- `battery_capacity_kwh` — nutzbare Batteriekapazität (z. B. 85), Grundlage der
+  kWh-Schätzung (ΔSOC × Kapazität, ±2–4 %)
 - `start_power_kw: 1.0` / `end_power_kw: 0.5` / `end_grace_minutes: 10` — Session-Erkennung
 - `min_session_kwh: 0.5` — kleinere Sessions werden verworfen
 - `price_per_kwh: 0.0` — wenn > 0 wird `Menge × Preis` als Kosten übergeben
