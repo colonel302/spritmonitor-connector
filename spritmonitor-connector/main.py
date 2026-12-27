@@ -1390,7 +1390,8 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
                 "sm_id": sm_id,
                 # Herkunft-Markierung fuer die GUI (gruen = Spritmonitor)
                 "sm_src": {"kwh": True, "cost": bool(cost), "odo": bool(odo),
-                           "dur": True, "soc": percent is not None, "type": True},
+                           "dur": True, "soc": percent is not None, "type": True,
+                           "power": True, "station": True},
                 "status": "uploaded",
                 "clientid": session_clientid(key),
             }
@@ -1528,6 +1529,9 @@ def run_history_backfill(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zo
             session["soc_from_ha"] = True
         if start_odo is not None or end_odo is not None:
             session["odo_from_ha"] = True
+        # Leistung und Dauer stammen aus dem HA-Power-Fenster
+        session["power_from_ha"] = True
+        session["dur_from_ha"] = True
         key = session_key(session["start_time"], session["start_soc"])
         session["clientid"] = session_clientid(key)
         session["id"] = session["clientid"][:12]  # Kurz-ID fuer GUI (wie bei Live-Sessions)
@@ -1712,6 +1716,9 @@ def process_live(opts: dict, state: dict) -> dict | None:
         session_dict["measured"] = True
     else:
         session_dict["measured"] = False
+    # Leistung/Dauer kommen aus dem Live-Polling der HA-Sensoren
+    session_dict["power_from_ha"] = True
+    session_dict["dur_from_ha"] = True
     session_dict["clientid"] = session_clientid(
         session_key(session_dict["start_time"], session_dict["start_soc"]))
     session_dict["id"] = session_dict["clientid"][:12]  # Kurz-ID fuer die GUI
@@ -2029,6 +2036,7 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
         for s in state.get("sessions", []):
             if s.get("id") == session_id:
                 s["stationname"] = name
+                s["station_manual"] = True
                 result = {"status": "ok", "session_status": s.get("status")}
                 save_state(state)
                 break
@@ -2219,8 +2227,10 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
                 station = str(cmd.get("stationname", "")).strip()
                 if station:
                     session["stationname"] = station
+                    session["station_manual"] = True
                 if note:
                     session["note"] = note
+                    session["note_manual"] = True
                 state.setdefault("uploaded", []).append(
                     session_key(session["start_time"], session.get("start_soc")))
                 save_state(state)
