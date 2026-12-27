@@ -83,25 +83,46 @@ der Connector jede erkannte/aktualisierte Session an die GUI
   `curl -s -o /dev/null -w "%{http_code}" https://sprit.colonels.eu/api/ingest/sessions`
   → `401` ist ein gutes Zeichen (Endpoint läuft, Token fehlt nur).
 
-**`gui_push_token` — woher kommt der Token?**
+**`gui_push_token` — Token selbst erzeugen und in der `.env` hinterlegen
+(empfohlen)**
 
-Der Token wird nicht von Spritmonitor ausgegeben, sondern serverseitig von
-der GUI erzeugt: Beim Start legt die GUI `/data/.ingest_token` in ihrem
-eigenen Volume an (oder liest die env `INGEST_TOKEN`, wenn gesetzt).
-Dieselbe Werte- Zeile wird dann im Add-on eingetragen.
+Der Token wird nicht von Spritmonitor ausgegeben, sondern von deinem
+eigenen Server. Die GUI liest ihn in dieser Reihenfolge:
 
-Token lesen/rotieren auf dem Server (Docker-Gruppe nötig):
+1. env `INGEST_TOKEN` (in der `.env` des Compose-Verzeichnisses gesetzt),
+2. Datei `/data/.ingest_token` (wird beim ersten Bedarf automatisch erzeugt).
+
+So legst du den Token manuell fest:
+
+1. Token erzeugen — einer der beiden Befehle genügt:
+   - auf dem Server: `openssl rand -hex 24`
+   - Windows/PowerShell: `[guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N")`
+2. Im Server-Verzeichnis `/opt/spritmonitor-connector/web-gui/.env` die Zeile
+   `INGEST_TOKEN=<wert>` eintragen (Root-Zugriff noetig).
+3. Im selben Verzeichnis in der `docker-compose.yml` unter `environment:`
+   diese Zeile ergaenzen:
+
+       - INGEST_TOKEN=${INGEST_TOKEN:-}
+
+   **Wichtig:** ohne diese Zeile erreicht der `.env`-Wert den Container
+   nicht — compose reicht nur Variablen durch, die dort referenziert sind.
+4. Anwenden: `docker compose up -d` (erzeugt den Container neu).
+5. Pruefen: `docker exec spritmonitor-gui printenv INGEST_TOKEN` muss den
+   Wert aus der `.env` ausgeben.
+6. Dieselbe Werte in das HA-Add-on unter `gui_push_token` eintragen.
+
+**Rotieren:** Wert in der `.env` ändern, `docker compose up -d`, und die
+Add-on-Option aktualisieren.
+
+**Fallback ohne `.env`:** Sind weder `INGEST_TOKEN` gesetzt noch die Datei
+vorhanden, erzeugt die GUI bei der ersten Ingest-Anfrage automatisch einen
+Token nach `/data/.ingest_token`. Lesen (Docker-Gruppe reicht):
 
     docker exec spritmonitor-gui cat /data/.ingest_token
-    # Rotieren:  echo <neuer-wert> | docker exec -i spritmonitor-gui tee /data/.ingest_token
-
-Fehlt die Datei und ist `INGEST_TOKEN` nicht gesetzt, erzeugt die GUI bei
-der nächsten Ingest-Anfrage automatisch einen neuen Token und legt ihn in
-die Datei.
 
 **Einrichtung**
 
-1. Token auf dem Server lesen (siehe oben).
+1. Token wie oben festlegen (empfohlen ueber die `.env`).
 2. Im Add-on unter den Optionen (Abschnitt „Deine Optionen“ ganz oben)
    `gui_push_url` + `gui_push_token` eintragen und das Add-on neu starten.
    Beim ersten Start werden alle vorhandenen Sessions als Seed an die GUI
