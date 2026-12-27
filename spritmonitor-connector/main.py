@@ -554,16 +554,23 @@ def session_key(start_time: str, start_soc) -> str:
 # --------------------------------------------------------------------------
 
 def battery_capacity_kwh(opts: dict) -> float:
-    """Nutzbare Batteriekapazitaet in kWh: aus der Entity
-    battery_capacity_entity, falls gesetzt und numerisch > 0; sonst
-    Fallback auf die statische Option battery_capacity_kwh."""
+    """Nutzbare Batteriekapazitaet in kWh, Quellen in Prioritaet:
+    1. battery_capacity_entity (manuelle Uebersteuerung via HA-Entity)
+    2. Spritmonitor direkt: tankvolume aus getconfig.json (nur Elektro,
+       fuelconfiguration == 5), beim Add-on-Start gelesen
+    3. statische Option battery_capacity_kwh (finaler Fallback)"""
     eid = str(opts.get("battery_capacity_entity") or "")
     if eid:
         val = to_float(ha_get_state(eid))
         if val is not None and val > 0:
             return val
         log(f"WARNING: battery_capacity_entity '{eid}' ohne nutzbaren Wert "
-            f"- Fallback auf battery_capacity_kwh")
+            f"- naechste Quelle: Spritmonitor/getconfig, dann statisch")
+    cfg = opts.get("_sm_vehicle_config") or {}
+    if str(cfg.get("fuelconfiguration", "")) == "5":  # 5 = Elektro
+        val = to_float(str(cfg.get("tankvolume", "")))
+        if val is not None and val > 0:
+            return val
     return float(opts["battery_capacity_kwh"])
 
 

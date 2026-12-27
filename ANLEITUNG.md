@@ -86,7 +86,7 @@ Pflichtfelder sind mit **✓** markiert, der Rest hat sinnvolle Defaults.
 |---|---|---|---|
 | `charging_power_entity` | ✓ | `sensor.mein_auto_ladeleistung` | Ladeleistung in kW — Grundlage der Session-Erkennung |
 | `soc_entity` | ✓ | `sensor.mein_auto_soc` | Batteriestand in % — daraus wird die geladene Menge (kWh) berechnet |
-| `battery_capacity_entity` | — | leer | Optional: Entity mit der nutzbaren Batteriekapazität in kWh (z. B. `number.*`); hat Vorrang vor `battery_capacity_kwh` |
+| `battery_capacity_entity` | — | leer | Übersteuerung: Entity mit nutzbarer Batteriekapazität in kWh (z. B. `number.*`); ohne Entity liest der Add-on `tankvolume` aus `getconfig.json` (Elektro), Fallback `battery_capacity_kwh` |
 | `odometer_entity` | ✓ | `sensor.mein_auto_odometer` | km-Stand — wird pro Session als km-Stand + Strecke übertragen |
 | `coupler_entity` | — | leer | Steckverbindung-Status. Wenn gesetzt, endet eine Session sofort beim Ausstecken |
 
