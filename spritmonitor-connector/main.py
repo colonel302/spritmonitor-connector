@@ -763,6 +763,29 @@ def _dedupe_sessions(state: dict) -> int:
     return removed
 
 
+def _migrate_odo_markers(state: dict) -> int:
+    """Einmalige km-Markierungs-Bereinigung (26.12.15, 27.12.): Der alte
+    SM-Import-Code setzte odo_manual=True pauschal fuer JEDE importierte
+    Session; die GUI zeigte das als «manuell» (bernstein). Sessions mit
+    Spritmonitor-Heritage (sm_id/sm_src) stammen in ihrem km-Wert aus der
+    SM-API -> sm_src.odo (gruen), der falsche Manual-Flag faellt. Sessions
+    ohne SM-Heritage behalten odo_manual (echte manuelle Eingabe ueber die
+    Web-GUI bleibt bernstein)."""
+    n = 0
+    for s in state.get("sessions", []):
+        if not s.get("odo_manual"):
+            continue
+        if not (s.get("sm_id") or s.get("sm_src")):
+            continue
+        s["odo_manual"] = False
+        s.setdefault("sm_src", {})["odo"] = True
+        n += 1
+    if n:
+        log(f"Migriere km-Markierung: {n} SM-Import-Session(s) "
+            f"odo_manual -> sm_src.odo")
+    return n
+
+
 def _migrate_sm_src(state: dict) -> int:
     """Einmalige Quellen-Markierung fuer Altsessions (GUI-Faerbung,
     27.12.): Sessions mit Spritmonitor-Import (sm_id) ohne sm_src
@@ -2338,8 +2361,10 @@ def main() -> None:
         state = load_state()
         tz = get_tz(opts["timezone"])
 
-        # Quellen-Markierung fuer Altsessions nachtragen (GUI-Faerbung)
-        if _migrate_sm_src(state):
+        # Quellen-Markierung fuer Altsessions nachtragen (GUI-Faerbung);
+        # zuerst das falsche odo_manual alter SM-Importe korrigieren
+        # (26.12.15)
+        if _migrate_odo_markers(state) or _migrate_sm_src(state):
             save_state(state)
 
         # Zeiten-Sync (26.12.7): Offset-Normalisierung (UTC -> lokal) und
