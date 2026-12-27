@@ -780,12 +780,56 @@ def _ha_day_charge_windows(opts: dict, day, tz: ZoneInfo) -> list[tuple[datetime
     return wins
 
 
-def _rewrite_session_start(state: dict, s: dict, new_dt: datetime) -> None:
+def _soc_day_series(opts: dict, day, tz: ZoneInfo) -> list[tuple[datetime, float]]:
+    """SOC-Samples eines Kalendertags aus der Recorder-Historie
+    ('unavailable'/None verworfen). Leer, wenn keine Entity/kein Token."""
+    eid = str(opts.get("soc_entity") or "")
+    if not eid or not SUPERVISOR_TOKEN:
+        return []
+    start = datetime.combine(day, datetime.min.time(), tzinfo=tz)
+    try:
+        series = ha_history([eid], start, start + timedelta(days=1))
+    except (RuntimeError, urllib.error.URLError, OSError, json.JSONDecodeError, ValueError):
+        return []
+    return [(ts, v) for ts, v in series.get(eid, []) if v is not None]
+
+
+def socs_at_charge_window(socs: list, w_start: datetime,
+                          w_end: datetime) -> tuple[float | None, float | None]:
+    """Start-/End-SOC zu einem Lade-Fenster (Auftrag 27.12.: SOC aus der
+    HA-Historie statt Schaetzung).
+
+    Start = der tiefste Wert rund um den Fensteranfang (das Tal beim
+    Einstecken — also der Wert VOR dem SOC-Anstieg); Ende = der hoechste
+    Wert im Fenster. Samples ausserhalb der HA-Historie fehlen einfach;
+    der Aufrufer behaelt dann den alten Wert/die Schaetzung bei."""
+    lo = w_start - timedelta(minutes=45)
+    hi = w_start + timedelta(minutes=10)
+    start = None
+    for ts, v in socs:
+        if lo <= ts <= hi and (start is None or v < start):
+            start = v
+    end = None
+    for ts, v in socs:
+        if w_start - timedelta(minutes=5) <= ts <= w_end + timedelta(minutes=10) \
+                and (end is None or v > end):
+            end = v
+    return (round(start, 1) if start is not None else None,
+            round(end, 1) if end is not None else None)
+
+
+def _rewrite_session_start(state: dict, s: dict, new_dt: datetime,
+                           new_soc=None) -> None:
     """Setzt die Startzeit einer Session um und schreibt den Upload-Key
     mit (keine Doppel-Uploads zu Spritmonitor); die Endzeit folgt der
-    Dauer. Die clientid bleibt bewusst unveraendert."""
+    Dauer. Ist new_soc gesetzt und die Session hat noch keinen start_soc,
+    wird der echte SOC uebernommen — beide Keys beruecksichtigen ihn.
+    Die clientid bleibt bewusst unveraendert."""
     old_ts = str(s.get("start_time", ""))
     old_key = session_key(old_ts, s.get("start_soc"))
+    if new_soc is not None and s.get("start_soc") is None:
+        s["start_soc"] = new_soc
+        s["soc_from_ha"] = True
     new_iso = new_dt.isoformat(timespec="seconds")
     new_key = session_key(new_iso, s.get("start_soc"))
     if old_key != new_key:
@@ -847,10 +891,20 @@ def sync_ha_times(opts: dict, state: dict, tz: ZoneInfo) -> int:
         dur = to_float(s.get("duration_minutes")) or 0.0
         if dur > 0 and len(wins) > 1:
             wins.sort(key=lambda w: abs(w[1] - dur))
-        _rewrite_session_start(state, s, wins[0][0])
+        w_start, w_dur = wins[0]
+        # Echter SOC im selben Zug (Auftrag 27.12.): Platzhalter-Sessions
+        # haben i. d. R. keinen SOC; der Key-Remap beruecksichtigt den
+        # neuen SOC (keine Doppel-Uploads zu Spritmonitor)
+        socs = _soc_day_series(opts, day, tz)
+        ss, se = socs_at_charge_window(socs, w_start, w_start + timedelta(minutes=w_dur))
+        if se is not None and s.get("end_soc") is None:
+            s["end_soc"] = se
+        _rewrite_session_start(state, s, w_start, new_soc=ss)
         s["start_time_synced"] = True
         n += 1
-        log(f"Zeiten-Sync: {st[:10]} -> {s['start_time']} (HA-Historie)")
+        log(f"Zeiten-Sync: {st[:10]} -> {s['start_time']} (HA-Historie"
+            + (f", SOC {s.get('start_soc')}->{s.get('end_soc')}" if s.get("soc_from_ha") else "")
+            + ")")
     if n:
         save_state(state)
     return n
@@ -1032,13 +1086,30 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
             end_ts = start_ts + timedelta(minutes=duration)
             power = to_float(e.get("charging_power")) or 0.0
             percent = to_float(e.get("percent"))
-            key = session_key(start_ts.isoformat(timespec="seconds"), None)
+            # Echter SOC aus der HA-Historie (Auftrag 27.12.): Start =
+            # Talwert vor dem Anstieg, Ende = Maximum im Fenster; die
+            # SM-Prozentzahl bleibt Fallback fuer den End-SOC
+            start_soc_val = None
+            end_soc_val = round(percent) if percent is not None else None
+            soc_from_ha = False
+            if ha_starts:
+                w0 = ha_starts[0]
+                ss, se = socs_at_charge_window(
+                    _soc_day_series(opts, day, tz),
+                    w0[0], w0[0] + timedelta(minutes=w0[1]))
+                if ss is not None:
+                    start_soc_val = ss
+                    soc_from_ha = True
+                if se is not None and end_soc_val is None:
+                    end_soc_val = se
+            key = session_key(start_ts.isoformat(timespec="seconds"), start_soc_val)
             session = {
                 "id": session_clientid(key)[:12],
                 "start_time": start_ts.isoformat(timespec="seconds"),
                 "end_time": end_ts.isoformat(timespec="seconds"),
-                "start_soc": None,
-                "end_soc": round(percent) if percent is not None else None,
+                "start_soc": start_soc_val,
+                "end_soc": end_soc_val,
+                "soc_from_ha": soc_from_ha,
                 "start_odometer": odo,
                 "end_odometer": odo,
                 "odo_manual": True,

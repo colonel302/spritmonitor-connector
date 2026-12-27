@@ -1,19 +1,12 @@
 # Changelog — HA App (spritmonitor-connector)
 
-## 26.12.8 — Release (27.12.2026)
+## 26.12.9 — Release (27.12.2026)
 
-Baut auf 26.12.7 auf (Ladedauer `95`/`1:35`/`1:35:20`, echte HA-Zeiten
-beim Import, lokale Startzeit-Korrektur, Zeiten-Sync). Neu in 26.12.8:
+- **Start-/End-SOC aus der HA-Historie:** Lade-Sessions bekommen ihren
+  echten SOC statt der Schätzung — Start = tiefster Wert vor dem
+  SOC-Anstieg (Tal beim Einstecken), Ende = Maximum im Lade-Fenster.
+  Gilt für neue Importe und für vorhandene 18:00-Platzhalter beim
+  Sync; der Key-Remap berücksichtigt den SOC (keine Doppel-Uploads).
+  `unavailable`-Samples der Historie werden verworfen
 
-- **Zeit-Offset konsistent lokal:** Live- und Backfill-Sessions wurden
-  bisher als UTC-Stempel (+00:00) gespeichert — GUI-Edit und Anzeige
-  zeigten deshalb unterschiedliche Uhrzeiten (z. B. 09:44 vs. 10:44).
-  Alle Pfade speichern jetzt lokale Zeit; Bestandsdaten werden beim
-  Add-on-Start auf lokale Zeit normalisiert (gleicher Moment,
-  Upload-Key wird mitgeschrieben)
-- **Start-Reihenfolge korrigiert:** der Zeiten-Sync läuft jetzt VOR
-  dem Duplikat-Cleanup — dadurch erkennen normalisierte Zeiten das
-  doppelte Vorkommen desselben Ladevorgangs (SM-Import-Platzhalter
-  vs. echte HA-Session) als zeitliche Überlappung; der Cleanup
-  entfernt das Duplikat beim Add-on-Start (hochgeladener Stand
-  gewinnt, manuell gesetzte Zeiten bleiben unangetastet)
+Baut auf 26.12.8 auf (Zeit-Offset konsistent lokal; Sync vor Cleanup)
