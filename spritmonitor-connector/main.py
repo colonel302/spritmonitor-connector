@@ -550,6 +550,66 @@ def session_key(start_time: str, start_soc) -> str:
 
 
 # --------------------------------------------------------------------------
+# Duplikatschutz ueber Zeitueberlappung (Auftrag 27.12.)
+# --------------------------------------------------------------------------
+# Live-Erkennung und History-Rekonstruktion koennen fuer denselben Lade-
+# vorgang leicht abweichende Zeitstempel/SOCs liefern; exakte Keys
+# greifen dann nicht und es entstehen Duplikate (beobachtet nach GUI-
+# Sync 27.12.). Deshalb zusaetzlich Zeitueberlappung pruefen.
+
+_STATUS_PRIORITY = {"uploaded": 3, "cost_set": 2, "changed": 2,
+                    "pending": 1, "error": 0}
+
+
+def _sessions_overlap(a: dict, b: dict, grace_minutes: float = 15.0) -> bool:
+    """Zeitliche Ueberlappung zweier Sessions (mit kleiner Toleranz)."""
+    try:
+        a0 = datetime.fromisoformat(str(a.get("start_time", "")))
+        a1 = datetime.fromisoformat(str(a.get("end_time", "")))
+        b0 = datetime.fromisoformat(str(b.get("start_time", "")))
+        b1 = datetime.fromisoformat(str(b.get("end_time", "")))
+    except ValueError:
+        return False
+    g = timedelta(minutes=grace_minutes)
+    return a0 - g < b1 and b0 - g < a1
+
+
+def _find_overlapping(sessions: list, session: dict) -> dict | None:
+    """Erste Session in der Liste, die zeitlich mit `session` kollidiert."""
+    for s in sessions:
+        if _sessions_overlap(s, session):
+            return s
+    return None
+
+
+def _dedupe_sessions(state: dict) -> int:
+    """Entfernt zeitliche Duplikate aus der Sessions-Liste (Start-Cleanup).
+
+    Innerhalb einer ueberlappenden Gruppe bleibt der Eintrag mit dem
+    hoeheren Status (uploaded > cost_set/changed > pending > error);
+    bei Gleichstand der fruehere Start. Entfernte Duplikate werden
+    geloggt. Rueckgabe: Anzahl entfernter Eintraege.
+    """
+    sessions = sorted(state.get("sessions", []),
+                      key=lambda s: str(s.get("start_time", "")))
+    kept: list = []
+    removed = 0
+    for s in sessions:
+        dup = _find_overlapping(kept, s)
+        if dup is None:
+            kept.append(s)
+            continue
+        removed += 1
+        log(f"Cleanup: zeitliches Duplikat entfernt — "
+            f"{str(s.get('start_time', ''))[:16]} (Status {s.get('status', '?')})")
+        if (_STATUS_PRIORITY.get(str(s.get("status", "")), 0)
+                > _STATUS_PRIORITY.get(str(dup.get("status", "")), 0)):
+            kept[kept.index(dup)] = s  # besserer Eintrag gewinnt
+    state["sessions"] = kept
+    return removed
+
+
+# --------------------------------------------------------------------------
 # Session-Abschluss bauen (gemeinsam fuer Live und History)
 # --------------------------------------------------------------------------
 
@@ -931,6 +991,13 @@ def run_history_backfill(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zo
         if key in uploaded or key in local_keys:
             _remember_session_for_gui(state, session)
             log(f"Backfill: {key} uebersprungen (bereits vorhanden)")
+            continue
+        # Zusaetzlicher Zeitueberlappungs-Check (Auftrag 27.12.): derselbe
+        # Ladevorgang kann aus der History leicht abweichende Zeitstempel/
+        # SOCs liefern — exakte Keys greifen dann nicht.
+        if _find_overlapping(state.get("sessions", []), session) is not None:
+            log(f"Backfill: Ladevorgang uebersprungen (zeitliches Duplikat "
+                f"zu vorhandener Session, Start {session['start_time']})")
             continue
         if opts.get("auto_upload"):
             try:
@@ -1633,6 +1700,10 @@ def main() -> None:
         # Lokale Konfiguration ueberschreibt die Add-on-Options (Entities, Schwellen etc.)
         opts.update(load_local_config(opts))
         state = load_state()
+        # Einmalige Bereinigung vorhandener zeitlicher Duplikate (z. B.
+        # aus dem GUI-Sync vom 27.12.); hochgeladene Eintraege gewinnen.
+        if _dedupe_sessions(state):
+            save_state(state)
         tz = get_tz(opts["timezone"])
 
         # Token: erst secrets-Datei, dann Options-Fallback (UI)
@@ -1686,8 +1757,26 @@ def main() -> None:
                 completed = process_live(opts, state)
                 save_state(state)
                 if completed:
-                    # Session in die Sessions-Liste aufnehmen (fuer GUI)
-                    state.setdefault("sessions", []).append(completed)
+                    # Session in die Sessions-Liste aufnehmen (fuer GUI) —
+                    # zuerst Duplikats-Check (Auftrag 27.12.): existiert
+                    # derselbe Ladevorgang schon (z. B. Backfill), wird er
+                    # nicht doppelt angehaengt. Unbesetzte Eintraege
+                    # (pending/error) werden mit den Live-Daten ersetzt.
+                    existing = _find_overlapping(state.get("sessions", []),
+                                                 completed)
+                    if existing is None:
+                        state.setdefault("sessions", []).append(completed)
+                    elif (_STATUS_PRIORITY.get(str(existing.get("status", "")), 0)
+                          <= 1):
+                        keep_id = existing.get("id")
+                        keep_sm = existing.get("sm_id")
+                        completed["id"] = keep_id
+                        if keep_sm:
+                            completed["sm_id"] = keep_sm
+                        state["sessions"][state["sessions"].index(existing)] = completed
+                    else:
+                        log(f"Live: Ladevorgang existiert bereits "
+                            f"(Status {existing.get('status', '?')}) — nicht doppelt angehaengt")
                     save_state(state)
                     if opts.get("auto_upload"):
                         upload_session(opts, state, sm, tz, completed)
