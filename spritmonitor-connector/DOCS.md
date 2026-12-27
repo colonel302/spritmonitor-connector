@@ -27,13 +27,18 @@ ohne Formular-Markierungen; die Felder stehen hier (und in `config.yaml`)
 deshalb in dieser Reihenfolge: zuerst die Pflichtangaben, danach die
 optionalen Werte mit ihren Defaults.
 
+**Batteriekapazität** (Quelle in Priorität): 1. `battery_capacity_entity`
+(manuelle Übersteuerung), 2. Spritmonitor direkt — `tankvolume` aus
+`getconfig.json`, nur bei `fuelconfiguration: 5` (Elektro), beim Start
+gelesen, 3. statische `battery_capacity_kwh`.
+
 | | Option | Standard | Bedeutung |
 |---|---|---|---|
 | * | `charging_power_entity` | `sensor.mein_auto_ladeleistung` | Ladeleistung in kW — Grundlage der Session-Erkennung |
 | * | `soc_entity` | `sensor.mein_auto_soc` | Batteriestand in % — daraus wird die geladene Menge (kWh) berechnet |
 | * | `odometer_entity` | `sensor.mein_auto_odometer` | km-Stand — wird pro Session übertragen |
 | | `coupler_entity` | leer | Wenn gesetzt, endet eine Session sofort beim Ausstecken |
-| | `battery_capacity_entity` | leer | Entity mit nutzbarer Kapazität in kWh; hat Vorrang |
+| | `battery_capacity_entity` | leer | Manuelle Übersteuerung: Entity mit nutzbarer Kapazität in kWh; hat Vorrang |
 | | `battery_capacity_kwh` | 85 | Fallback: numerische nutzbare Kapazität (falls keine Sensor-Entity existiert) |
 | | `poll_interval` | 60 | Abfrageintervall in Sekunden (30–600) |
 | | `start_power_kw` / `end_power_kw` / `end_grace_minutes` | 1.0 / 0.5 / 10 | Session-Erkennungsschwellen |

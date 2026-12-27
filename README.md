@@ -82,9 +82,10 @@ Abschnitt „Local apps".
 - `charging_power_entity`, `soc_entity`, `odometer_entity`, `coupler_entity` (optional)
 - `battery_capacity_kwh` — nutzbare Batteriekapazität (z. B. 85), Grundlage der
   kWh-Schätzung (ΔSOC × Kapazität, ±2–4 %)
-- `battery_capacity_entity` — optional: Entity mit der nutzbaren Kapazität in kWh
-  (z. B. `number.*`/`sensor.*`); hat Vorrang vor `battery_capacity_kwh`
-  (leer = statischer Wert)
+- `battery_capacity_entity` — optionale Übersteuerung: Entity mit der nutzbaren
+  Kapazität in kWh (z. B. `number.*`/`sensor.*`); ohne Entity liest der Add-on
+  `tankvolume` aus `getconfig.json` (Elektro, `fuelconfiguration: 5`) und
+  fällt zuletzt auf `battery_capacity_kwh` zurück
 - `start_power_kw: 1.0` / `end_power_kw: 0.5` / `end_grace_minutes: 10` — Session-Erkennung
 - `min_session_kwh: 0.5` — kleinere Sessions werden verworfen
 - `price_per_kwh: 0.0` — wenn > 0 wird `Menge × Preis` als Kosten übergeben
