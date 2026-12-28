@@ -20,3 +20,9 @@
   Das Flag wird jetzt bei der Erzeugung gesetzt; eine einmalige
   Migration trägt es für Altsessions nach (manuelle Zeiten und
   18:00-Platzhalter bleiben unangetastet)
+- **Ladetyp-Herkunft markiert** — Beim Nachtragen des Ladetyps aus dem
+  Spritmonitor-Import fehlte `sm_src.type`: die GUI zeigte am AC/DC-Badge
+  nur sporadisch einen Herkunftspunkt (26.12. cyan, vier manuelle ✎,
+  sechs SM-Importe ohne Marker). Der Import markiert den Typ jetzt, und
+  eine einmalige Migration ergänzt `sm_src.type` für Altsessions
+  (manuelle und HA-abgeleitete Typen behalten ihren Marker)

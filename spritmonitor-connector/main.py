@@ -843,6 +843,29 @@ def _migrate_start_time_markers(state: dict) -> int:
     return n
 
 
+def _migrate_charge_type_markers(state: dict) -> int:
+    """Ladetyp-Provenienz fuer Altsessions nachtragen (Auftrag 28.12.):
+    Sessions mit sm_id, deren Ladetyp weder manuell gesetzt
+    (charge_type_manual) noch aus der HA-Leistung abgeleitet
+    (power_from_ha) ist, stammt aus dem Spritmonitor-Import — sm_src.type
+    fehlte bisher (20.10., 23.11., 27.11., 28.11., 06.12., 20.12.),
+    weshalb die GUI am Ladetyp-Badge keinen Gruen-Punkt zeigte.
+    Manuelle und HA-abgeleitete Typen behalten ihren Vorrang-Marker."""
+    n = 0
+    for s in state.get("sessions", []):
+        if s.get("charge_type_manual") or s.get("power_from_ha"):
+            continue
+        if not s.get("charge_type") or not s.get("sm_id"):
+            continue
+        src = s.setdefault("sm_src", {})
+        if not src.get("type"):
+            src["type"] = True
+            n += 1
+    if n:
+        log(f"Migriere Ladetyp-Markierung fuer {n} Altsession(s)")
+    return n
+
+
 # --------------------------------------------------------------------------
 # Session-Abschluss bauen (gemeinsam fuer Live und History)
 # --------------------------------------------------------------------------
@@ -1582,6 +1605,9 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
                         and not existing.get("charge_type_manual") \
                         and not existing.get("power_from_ha"):
                     existing["charge_type"] = charge_type
+                    # Herkunft markieren (28.12.): ohne sm_src.type zeigte
+                    # die GUI am Badge keinen Gruen-Punkt
+                    existing.setdefault("sm_src", {})["type"] = True
                     changed = True
                 if changed:
                     updated += 1
@@ -2687,7 +2713,8 @@ def main() -> None:
         # zuerst das falsche odo_manual alter SM-Importe korrigieren
         # (26.12.15)
         if (_migrate_odo_markers(state) or _migrate_sm_src(state)
-                or _migrate_start_time_markers(state)):
+                or _migrate_start_time_markers(state)
+                or _migrate_charge_type_markers(state)):
             save_state(state)
 
         # Zeiten-Sync (26.12.7): Offset-Normalisierung (UTC -> lokal) und
