@@ -1,7 +1,14 @@
 # Changelog — HA App (spritmonitor-connector)
 
-## 26.12.18 — Release (28.12.2026)
+## 26.12.19 — Release (28.12.2026)
 
+- **Update-Pfad für den Ladetyp-Fix** — 26.12.18 war in HA installiert,
+  bevor die Ladetyp-Migration (`sm_src.type`) in `main` gelandet ist; die
+  Versionsnummer änderte sich danach nicht, also bot der HA-Add-on-Store
+  kein Update an und die Korrektur erreichte bestehende Installationen
+  nicht (Badge-Marker blieben aus). 26.12.19 gibt den Ladetyp-Fix
+  (Import-Marker + einmalige Migration) unter neuer Versionsnummer frei;
+  sonst identisch zu 26.12.18 (Endzeit, SOC-Sync, Startzeit-Markierung)
 - **Endzeit folgt immer Start + Dauer**: `set_duration` und
   `set_start_time` berechnen die Endzeit jetzt neu und setzen die
   HA-Endzeit-Markierung (`end_time_from_ha`) zurück — die Endzeit ist ein
