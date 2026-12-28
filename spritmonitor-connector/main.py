@@ -822,6 +822,27 @@ def _migrate_sm_src(state: dict) -> int:
     return n
 
 
+def _migrate_start_time_markers(state: dict) -> int:
+    """Startzeit-Provenienz fuer Altsessions nachtragen (Auftrag 28.12.):
+    Sessions, deren Zeiten aus dem HA-Power-Fenster stammen
+    (dur_from_ha/end_time_from_ha), hatten kein Startzeit-Flag — die GUI
+    zeigte deshalb keinen Herkunftspunkt bei der Startzeit (z. B. 26.12.).
+    Manuell gesetzte Zeiten und 18:00-Platzhalter bleiben unangetastet."""
+    n = 0
+    for s in state.get("sessions", []):
+        if s.get("start_time_manual") or s.get("start_time_synced"):
+            continue
+        st = str(s.get("start_time", ""))
+        if len(st) < 19 or st[11:19] == "18:00:00":
+            continue
+        if s.get("dur_from_ha") or s.get("end_time_from_ha"):
+            s["start_time_synced"] = True
+            n += 1
+    if n:
+        log(f"Migriere Startzeit-Markierung fuer {n} Altsession(s)")
+    return n
+
+
 # --------------------------------------------------------------------------
 # Session-Abschluss bauen (gemeinsam fuer Live und History)
 # --------------------------------------------------------------------------
@@ -1685,6 +1706,11 @@ def import_sm_fuelings(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zone
                 "clientid": session_clientid(key),
             }
             state.setdefault("sessions", []).append(session)
+            if ha_starts:
+                # Echte HA-Startzeit uebernommen -> Provenienz markieren
+                # (GUI-Punkt bei der Startzeit, Auftrag 28.12.); der
+                # 18:00-Platzhalter bleibt unmarkiert bis zum Zeiten-Sync
+                session["start_time_synced"] = True
             imported += 1
             log(f"Import: Ladeeintrag {sm_id} vom {day.strftime('%d.%m.%Y')} "
                 f"uebernommen ({qty:.2f} kWh, {cost:.2f} EUR)")
@@ -1822,6 +1848,9 @@ def run_history_backfill(opts: dict, state: dict, sm: SpritmonitorClient, tz: Zo
         session["power_from_ha"] = True
         session["dur_from_ha"] = True
         session["end_time_from_ha"] = True
+        # Auch die Startzeit stammt aus dem HA-Fenster (28.12.: ohne Flag
+        # zeigte die GUI keinen Herkunftspunkt bei der Startzeit)
+        session["start_time_synced"] = True
         key = session_key(session["start_time"], session["start_soc"])
         session["clientid"] = session_clientid(key)
         session["id"] = session["clientid"][:12]  # Kurz-ID fuer GUI (wie bei Live-Sessions)
@@ -2013,6 +2042,8 @@ def process_live(opts: dict, state: dict) -> dict | None:
     session_dict["power_from_ha"] = True
     session_dict["dur_from_ha"] = True
     session_dict["end_time_from_ha"] = True
+    # Startzeit stammt aus dem Live-Polling der HA-Sensoren (28.12.)
+    session_dict["start_time_synced"] = True
     session_dict["clientid"] = session_clientid(
         session_key(session_dict["start_time"], session_dict["start_soc"]))
     session_dict["id"] = session_dict["clientid"][:12]  # Kurz-ID fuer die GUI
@@ -2655,7 +2686,8 @@ def main() -> None:
         # Quellen-Markierung fuer Altsessions nachtragen (GUI-Faerbung);
         # zuerst das falsche odo_manual alter SM-Importe korrigieren
         # (26.12.15)
-        if _migrate_odo_markers(state) or _migrate_sm_src(state):
+        if (_migrate_odo_markers(state) or _migrate_sm_src(state)
+                or _migrate_start_time_markers(state)):
             save_state(state)
 
         # Zeiten-Sync (26.12.7): Offset-Normalisierung (UTC -> lokal) und
