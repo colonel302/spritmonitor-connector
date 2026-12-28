@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import base64
 import json
+import math
 import os
 import re
 import socket
@@ -2237,10 +2238,45 @@ def collect_charge_curve(opts: dict, start: datetime, end: datetime) -> dict:
             for eid, samples in series.items()}
 
 
+def _haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    """Großkreis-Distanz zwischen zwei WGS84-Punkten in Metern (Dedupe
+    fuer GPS-Punkte der Fahrt-Aufzeichnung, Auftrag 28.12. Fahrt-Map)."""
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = p2 - p1
+    dl = math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * 6371000.0 * math.asin(math.sqrt(a))
+
+
+def _trip_gps_point(opts: dict, active: dict, now: datetime) -> None:
+    """GPS-Punkt der laufenden Fahrt vom Tracker aufzeichnen (Mercedes-Me-
+    Attribute latitude/longitude/gps_accuracy; Auftrag 28.12. Fahrt-Map).
+    Nur sinnvolle Positionen (|lat|<=90, |lon|<=180, Genauigkeit <= 100 m),
+    Dedupe (>= 20 m Abstand zum letzten Punkt), max. 400 Punkte je Fahrt."""
+    tr = _state_full(vehicle_entities(opts)["tracker"])
+    if not tr:
+        return
+    attrs = tr.get("attributes") or {}
+    lat = to_float(attrs.get("latitude"))
+    lon = to_float(attrs.get("longitude"))
+    if lat is None or lon is None or abs(lat) > 90 or abs(lon) > 180:
+        return
+    acc = to_float(attrs.get("gps_accuracy"))
+    if acc is not None and acc > 100:
+        return
+    ts = str(attrs.get("timestamp") or now.isoformat())
+    pts = active.setdefault("points", [])
+    if pts and _haversine_m(lat, lon, pts[-1][1], pts[-1][2]) < 20:
+        return
+    pts.append([ts, round(lat, 5), round(lon, 5)])
+    del pts[:-400]
+
+
 def trip_tick(opts: dict, state: dict, tz: ZoneInfo) -> int:
     """Fahrt-Logging (Alpha): Parkbremse ON = steht, OFF = faehrt. Eine Fahrt
     mit >= 0,5 km und >= 1 min wird beim Zurueckstellen der Bremse erfasst:
-    km aus Odometer, kWh aus SOC-Delta x Batteriekapazitaet; Liste max. 500."""
+    km aus Odometer, kWh aus SOC-Delta x Batteriekapazitaet; Liste max. 500.
+    Waehrend der Fahrt kommen GPS-Punkte (Tracker) dazu fuer die Fahrt-Map."""
     ents = vehicle_entities(opts)
     park = _state_full(ents["park_brake"])
     odo_st = _state_full(ents["odometer"])
@@ -2269,7 +2305,8 @@ def trip_tick(opts: dict, state: dict, tz: ZoneInfo) -> int:
                         "km": round(km, 1), "minutes": round(minutes, 1),
                         "kwh": round(kwh, 2) if kwh is not None else None,
                         "kwh100": round(kwh / km * 100.0, 1) if kwh else None,
-                        "avg_speed": round(km / minutes * 60.0, 1) if minutes else None}
+                        "avg_speed": round(km / minutes * 60.0, 1) if minutes else None,
+                        "points": active.get("points") or []}
                 trips.append(trip)
                 del trips[:-500]
                 added += 1
@@ -2278,7 +2315,10 @@ def trip_tick(opts: dict, state: dict, tz: ZoneInfo) -> int:
             state["trip_log"] = {}
     else:
         if not active.get("start"):
-            state["trip_log"] = {"start": now.isoformat(), "odo0": odo, "soc0": soc}
+            state["trip_log"] = {"start": now.isoformat(), "odo0": odo,
+                                 "soc0": soc, "points": []}
+        else:
+            _trip_gps_point(opts, active, now)
     return added
 class ConnectorAPI(BaseHTTPRequestHandler):
     """Minimale HTTP-API. Der State wird als JSON-Datei ausgetauscht:
