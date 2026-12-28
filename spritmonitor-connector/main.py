@@ -2108,6 +2108,171 @@ def upload_session(opts: dict, state: dict, sm: SpritmonitorClient, tz: ZoneInfo
 # HTTP-API fuer die Web-GUI (Sessions listen, Kosten setzen, loeschen, Sync)
 # --------------------------------------------------------------------------
 
+# --------------------------------------------------------------------------
+# Fahrzeugdaten (dev-Alpha, Auftrag 28.12.): HA-Snapshots, Historien,
+# Ladekurven und Fahrt-Logging fuer die GUI-Unterseiten /vehicle, /trips,
+# /charges. Read-only aus HA (Provenienz HA > manuell > SM unveraendert);
+# Entity-IDs ueber die Option `vehicle_entities` (dict) ueberschreibbar.
+# --------------------------------------------------------------------------
+
+_VEHICLE_ENTITY_DEFAULTS = {
+    # Fahrzeugstatus / Bordcomputer (Mercedes CLA, Kennzeichen EN-BW 33E)
+    "soc": "sensor.auto_en_bw_33e_state_of_charge",
+    "odometer": "sensor.auto_en_bw_33e_odometer",
+    "range": "sensor.auto_en_bw_33e_range_electric",
+    "range_max_soc": "sensor.auto_en_bw_33e_predicted_range_at_max_soc",
+    "charging_power": "sensor.auto_en_bw_33e_charging_power",
+    "charging_power_limit": "sensor.auto_en_bw_33e_charging_power_limit",
+    "charging_status": "sensor.auto_en_bw_33e_charging_status",
+    "charging_active": "binary_sensor.auto_en_bw_33e_charging_active",
+    "charge_flap": "sensor.auto_en_bw_33e_charge_flap",
+    "inlet_coupler": "sensor.auto_en_bw_33e_charge_inlet_coupler",
+    "inlet_lock": "sensor.auto_en_bw_33e_charge_inlet_lock",
+    "target_soc": "number.auto_en_bw_33e_target_state_of_charge",
+    "lock": "lock.auto_en_bw_33e_lock",
+    "ignition": "sensor.auto_en_bw_33e_ignition_state",
+    "park_brake": "binary_sensor.auto_en_bw_33e_park_brake_status",
+    "theft_armed": "binary_sensor.auto_en_bw_33e_theft_system_armed",
+    "windows_closed": "binary_sensor.auto_en_bw_33e_windows_closed",
+    "deck_lid": "binary_sensor.auto_en_bw_33e_deck_lid",
+    "tire_fl": "sensor.auto_en_bw_33e_tire_pressure_front_left",
+    "tire_fr": "sensor.auto_en_bw_33e_tire_pressure_front_right",
+    "tire_rl": "sensor.auto_en_bw_33e_tire_pressure_rear_left",
+    "tire_rr": "sensor.auto_en_bw_33e_tire_pressure_rear_right",
+    "tire_warning": "binary_sensor.auto_en_bw_33e_tire_warning",
+    "tracker": "device_tracker.auto_en_bw_33e_device_tracker",
+    "next_departure": "sensor.auto_en_bw_33e_next_departure_time",
+    "trip_km": "sensor.auto_en_bw_33e_distance_start",
+    "trip_speed": "sensor.auto_en_bw_33e_average_speed_start",
+    "trip_kwh100": "sensor.auto_en_bw_33e_electric_consumption_start",
+    "trip_km_reset": "sensor.auto_en_bw_33e_distance_reset",
+    "trip_speed_reset": "sensor.auto_en_bw_33e_average_speed_reset",
+    "trip_kwh100_reset": "sensor.auto_en_bw_33e_electric_consumption_reset",
+    # Spritmonitor-artige HA-Kennzahlen (CLA-Klasse-Entity-Set)
+    "kpi_make_model": "sensor.auto_mercedes_benz_cla_klasse_marke_und_modell",
+    "kpi_plate": "sensor.auto_mercedes_benz_cla_klasse_kennzeichen",
+    "kpi_total_km": "sensor.auto_mercedes_benz_cla_klasse_gesamtdistanz",
+    "kpi_battery_kwh": "sensor.auto_mercedes_benz_cla_klasse_akkukapazitat",
+    "kpi_energy_total": "sensor.auto_mercedes_benz_cla_klasse_insgesamt_geladene_energie",
+    "kpi_avg_kwh100": "sensor.auto_mercedes_benz_cla_klasse_durchschnittlicher_energieverbrauch",
+    "kpi_avg_km_kwh": "sensor.auto_mercedes_benz_cla_klasse_durchschnittliche_elektrische_effizienz",
+    "kpi_range_full": "sensor.auto_mercedes_benz_cla_klasse_geschatzte_reichweite_volle_batterie",
+    "kpi_energy_month": "sensor.auto_mercedes_benz_cla_klasse_monatlich_geladene_energie",
+    "kpi_last_charge_km": "sensor.auto_mercedes_benz_cla_klasse_kilometerstand_des_letzten_lade_tankvorgangs",
+    "kpi_last_charge_cost": "sensor.auto_mercedes_benz_cla_klasse_kosten_des_letzten_lade_tankvorgangs",
+    "kpi_last_charge_kwh": "sensor.auto_mercedes_benz_cla_klasse_energie_des_letzten_ladevorgangs",
+    "kpi_last_charge_price": "sensor.auto_mercedes_benz_cla_klasse_preis_kwh_des_letzten_ladevorgangs",
+    "kpi_rank_pos": "sensor.auto_mercedes_benz_cla_klasse_ranglistenposition",
+    "kpi_rank_total": "sensor.auto_mercedes_benz_cla_klasse_gesamt_in_rangliste",
+    "kpi_best_kwh100": "sensor.auto_mercedes_benz_cla_klasse_bester_verbrauch_in_rangliste",
+    "kpi_worst_kwh100": "sensor.auto_mercedes_benz_cla_klasse_o_verbrauch_in_rangliste",
+    "kpi_eco_index": "sensor.auto_mercedes_benz_cla_klasse_oko_fahrindex",
+    "kpi_cost_per_km": "sensor.auto_mercedes_benz_cla_klasse_kosten_pro_distanz",
+    "kpi_cost_per_100km": "sensor.auto_mercedes_benz_cla_klasse_kosten_pro_100_km_mi",
+    "kpi_trend": "sensor.auto_mercedes_benz_cla_klasse_verbrauchstrend",
+    "kpi_next_service_km": "sensor.auto_mercedes_benz_cla_klasse_kilometer_bis_zum_nachsten_service",
+    "kpi_next_service_date": "sensor.auto_mercedes_benz_cla_klasse_datum_des_nachsten_service",
+}
+
+
+def vehicle_entities(opts: dict) -> dict:
+    """Entity-IDs fuer die Fahrzeugseiten; Option vehicle_entities (dict) ueberschreibt."""
+    overrides = opts.get("vehicle_entities") or {}
+    return {k: str(overrides.get(k) or v) for k, v in _VEHICLE_ENTITY_DEFAULTS.items()}
+
+
+def _state_full(entity_id: str):
+    """Vollstaendiges State-Objekt (state + attributes) oder None."""
+    if not entity_id:
+        return None
+    data = ha_request(f"/states/{urllib.parse.quote(entity_id, safe='')}")
+    return data if isinstance(data, dict) else None
+
+
+def collect_vehicle_snapshot(opts: dict) -> dict:
+    """Momentaufnahme Status + KPI + Bordcomputer fuer /vehicle/status."""
+    snap: dict = {"status": {}, "kpi": {}, "trip": {}}
+    for key, eid in vehicle_entities(opts).items():
+        if key.startswith("kpi_"):
+            group, name = "kpi", key[4:]
+        elif key.startswith("trip_"):
+            group, name = "trip", key[5:]
+        else:
+            group, name = "status", key
+        st = _state_full(eid)
+        if not st:
+            continue
+        attrs = st.get("attributes") or {}
+        snap[group][name] = {"state": st.get("state"),
+                             "unit": attrs.get("unit_of_measurement"),
+                             "last_changed": st.get("last_changed")}
+    return snap
+
+
+def collect_vehicle_history(opts: dict, days: int, tz: ZoneInfo) -> dict:
+    """Zeitreihen SOC/Reichweite/Odometer/Ladeleistung/Verbrauch fuer Verlauf."""
+    ents = vehicle_entities(opts)
+    eids = [ents["soc"], ents["range"], ents["odometer"], ents["charging_power"],
+            ents["trip_kwh100"]]
+    end = datetime.now(tz)
+    start = end - timedelta(days=max(1, min(int(days), 90)))
+    series = ha_history([e for e in eids if e], start, end)
+    return {eid: [[dt.isoformat(), v] for dt, v in samples]
+            for eid, samples in series.items()}
+
+
+def collect_charge_curve(opts: dict, start: datetime, end: datetime) -> dict:
+    """Ladekurve (Leistung + SOC + Leistungslimit) ueber ein Session-Fenster."""
+    ents = vehicle_entities(opts)
+    eids = [ents["charging_power"], ents["soc"], ents["charging_power_limit"]]
+    series = ha_history([e for e in eids if e], start, end)
+    return {eid: [[dt.isoformat(), v] for dt, v in samples]
+            for eid, samples in series.items()}
+
+
+def trip_tick(opts: dict, state: dict, tz: ZoneInfo) -> int:
+    """Fahrt-Logging (Alpha): Parkbremse ON = steht, OFF = faehrt. Eine Fahrt
+    mit >= 0,5 km und >= 1 min wird beim Zurueckstellen der Bremse erfasst:
+    km aus Odometer, kWh aus SOC-Delta x Batteriekapazitaet; Liste max. 500."""
+    ents = vehicle_entities(opts)
+    park = _state_full(ents["park_brake"])
+    odo_st = _state_full(ents["odometer"])
+    soc_st = _state_full(ents["soc"])
+    if not park or not odo_st:
+        return 0
+    odo = to_float(odo_st.get("state"))
+    soc = to_float(soc_st.get("state")) if soc_st else None
+    if odo is None:
+        return 0
+    now = datetime.now(tz)
+    active = state.get("trip_log") or {}
+    trips = state.setdefault("trips", [])
+    added = 0
+    if park.get("state") == "on":
+        if active.get("start"):
+            km = odo - to_float(active.get("odo0")) if to_float(active.get("odo0")) is not None else 0.0
+            start_dt = parse_user_dt(active["start"], tz)
+            minutes = (now - start_dt).total_seconds() / 60.0 if start_dt else 0.0
+            soc0 = to_float(active.get("soc0"))
+            kwh = None
+            if soc0 is not None and soc is not None and soc0 >= soc:
+                kwh = (soc0 - soc) / 100.0 * battery_capacity_kwh(opts)
+            if km >= 0.5 and minutes >= 1.0:
+                trip = {"start": active["start"], "end": now.isoformat(),
+                        "km": round(km, 1), "minutes": round(minutes, 1),
+                        "kwh": round(kwh, 2) if kwh is not None else None,
+                        "kwh100": round(kwh / km * 100.0, 1) if kwh else None,
+                        "avg_speed": round(km / minutes * 60.0, 1) if minutes else None}
+                trips.append(trip)
+                del trips[:-500]
+                added += 1
+                log(f"Fahrt-Logging: {trip['km']} km / {trip['minutes']} min"
+                    + (f" / {trip['kwh100']} kWh/100km" if trip["kwh100"] else ""))
+            state["trip_log"] = {}
+    else:
+        if not active.get("start"):
+            state["trip_log"] = {"start": now.isoformat(), "odo0": odo, "soc0": soc}
+    return added
 class ConnectorAPI(BaseHTTPRequestHandler):
     """Minimale HTTP-API. Der State wird als JSON-Datei ausgetauscht:
     Die GUI schreibt Kommandos in /data/.config/api_commands.json,
@@ -2155,6 +2320,29 @@ class ConnectorAPI(BaseHTTPRequestHandler):
             self._send_json(200, vehicle_info)
         elif self.path == "/health":
             self._send_json(200, {"status": "ok"})
+        elif self.path.startswith("/vehicle/status"):
+            self._send_json(200, collect_vehicle_snapshot(getattr(self.server, "opts", {})))
+        elif self.path.startswith("/vehicle/history"):
+            opts = getattr(self.server, "opts", {})
+            tz = get_tz(str(opts.get("timezone", "UTC")))
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            days = int(qs.get("days", ["14"])[0] or 14)
+            self._send_json(200, {"days": days,
+                                  "series": collect_vehicle_history(opts, days, tz)})
+        elif self.path == "/trips":
+            st = load_state()
+            self._send_json(200, {"trips": st.get("trips", []),
+                                  "active": st.get("trip_log") or {}})
+        elif self.path.startswith("/curves"):
+            opts = getattr(self.server, "opts", {})
+            tz = get_tz(str(opts.get("timezone", "UTC")))
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            cstart = parse_user_dt(qs.get("start", [""])[0], tz)
+            cend = parse_user_dt(qs.get("end", [""])[0], tz)
+            if not cstart or not cend:
+                self._send_json(400, {"error": "start und end (ISO) erforderlich"})
+            else:
+                self._send_json(200, collect_charge_curve(opts, cstart, cend))
         elif self.path == "/command_result":
             # Ergebnis des letzten API-Kommandos (nonce-Gleichheit fuer GUI-Polling)
             try:
@@ -2810,6 +2998,7 @@ def main() -> None:
         while True:
             try:
                 completed = process_live(opts, state)
+                trip_tick(opts, state, tz)
                 save_state(state)
                 if completed:
                     # Session in die Sessions-Liste aufnehmen (fuer GUI) —
