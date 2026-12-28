@@ -2134,6 +2134,11 @@ _VEHICLE_ENTITY_DEFAULTS = {
     "park_brake": "binary_sensor.auto_en_bw_33e_park_brake_status",
     "theft_armed": "binary_sensor.auto_en_bw_33e_theft_system_armed",
     "windows_closed": "binary_sensor.auto_en_bw_33e_windows_closed",
+    # Auftrag 28.12. (Nachstieg): Fenster einzeln (covers), Hotspots je Fenster
+    "window_front_left": "cover.auto_en_bw_33e_window_front_left",
+    "window_front_right": "cover.auto_en_bw_33e_window_front_right",
+    "window_rear_left": "cover.auto_en_bw_33e_window_rear_left",
+    "window_rear_right": "cover.auto_en_bw_33e_window_rear_right",
     "deck_lid": "binary_sensor.auto_en_bw_33e_deck_lid",
     "tire_fl": "sensor.auto_en_bw_33e_tire_pressure_front_left",
     "tire_fr": "sensor.auto_en_bw_33e_tire_pressure_front_right",
