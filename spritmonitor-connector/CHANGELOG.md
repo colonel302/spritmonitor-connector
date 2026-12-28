@@ -13,3 +13,10 @@
   noch von Spritmonitor stammt, erhalten den echten SOC aus der
   HA-Historie (z. B. 20.12: 23 → 80). Der Upload-Key wird
   mitgeschrieben — keine Doppel-Uploads zu Spritmonitor
+- **Startzeit-Herkunft markiert** — Sessions, deren Zeiten aus dem
+  HA-Power-Fenster stammen (History-Backfill, Live-Session) und SM-
+  Importe mit echter HA-Startzeit trugen kein `start_time_synced`-Flag:
+  die GUI zeigte bei der Startzeit keinen cyanen Punkt (z. B. 26.12.).
+  Das Flag wird jetzt bei der Erzeugung gesetzt; eine einmalige
+  Migration trägt es für Altsessions nach (manuelle Zeiten und
+  18:00-Platzhalter bleiben unangetastet)
