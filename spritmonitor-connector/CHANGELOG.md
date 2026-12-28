@@ -1,14 +1,15 @@
 # Changelog — HA App (spritmonitor-connector)
 
-## 26.12.17 — Release (28.12.2026)
+## 26.12.18 — Release (28.12.2026)
 
-- **AC/DC-Einstufung überarbeitet**: neue Option `ac_max_kw` (Default 22)
-  als Grenze AC/DC; Sessions ohne Leistungsmessung (Peak 0, z. B.
-  Spritmonitor-Import) werden nicht mehr automatisch als AC gewertet,
-  sondern über die geschätzte Durchschnittsleistung (kWh/Dauer) eingeteilt
-- **Upload nutzt den Typ der Session**: `charge_info` bei Spritmonitor
-  übernimmt jetzt den (ggf. manuell gesetzten) Ladetyp der Session
-  statt neu aus der Leistung zu rechnen
-- **Anbieter bei Auto-Upload**: `add_charging` übernimmt `stationname`
-  aus der Session — Backfill/`import_last` sendeten bisher immer "Home"
-  an das SM-Feld „Meine Tankstelle"
+- **Endzeit folgt immer Start + Dauer**: `set_duration` und
+  `set_start_time` berechnen die Endzeit jetzt neu und setzen die
+  HA-Endzeit-Markierung (`end_time_from_ha`) zurück — die Endzeit ist ein
+  abgeleiteter Wert, keine eigenständige Messung. Eine einmalige
+  Start-Bereinigung korrigiert außerdem veraltete Endzeiten und die
+  irreführende cyan-Markierung bei manuell gepflegten Sessions
+- **SOC aus der HA-Historie nachziehen** (`sync_soc_from_ha`, Priorität
+  HA > manuell > SM): Sessions, denen der Start-SOC fehlt oder deren SOC
+  noch von Spritmonitor stammt, erhalten den echten SOC aus der
+  HA-Historie (z. B. 20.12: 23 → 80). Der Upload-Key wird
+  mitgeschrieben — keine Doppel-Uploads zu Spritmonitor
