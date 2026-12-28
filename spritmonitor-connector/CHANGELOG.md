@@ -1,4 +1,18 @@
-# Changelog — HA App (spritmonitor-connector)
+
+
+## 26.12.20-alpha — Pre-Release (28.12.2026, Branch dev)
+
+- **Fahrzeugdaten fuer die GUI-Unterseiten** — neue Endpoints:
+  `/vehicle/status` (HA-Snapshot: Fahrzeugstatus, KPI, Bordcomputer),
+  `/vehicle/history?days=N` (Zeitreihen SOC/Reichweite/Odometer/Ladeleistung/
+  Verbrauch), `/trips` (Fahrt-Liste), `/curves?start&end` (Ladekurve je
+  Session-Fenster: Leistung + SOC + Limit); Entity-IDs ueber die Option
+  `vehicle_entities` ueberschreibbar (Defaults: Mercedes-CLA-Entities)
+- **Fahrt-Logging** — Parkbremse + Odometer erfassen Fahrten (>= 0,5 km und
+  >= 1 min) mit km, Dauer, kWh (SOC-Delta x Batteriekapazitaet), kWh/100km
+  und Durchschnittsgeschwindigkeit; Liste max. 500 Eintraege im State
+- **Ladekurven-Quelle** — `ha_history` fuer charging_power/state_of_charge
+  ueber das Session-Fenster der Spritmonitor-Sessions
 
 ## 26.12.19 — Release (28.12.2026)
 
