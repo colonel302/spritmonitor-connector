@@ -2140,6 +2140,8 @@ _VEHICLE_ENTITY_DEFAULTS = {
     "tire_rl": "sensor.auto_en_bw_33e_tire_pressure_rear_left",
     "tire_rr": "sensor.auto_en_bw_33e_tire_pressure_rear_right",
     "tire_warning": "binary_sensor.auto_en_bw_33e_tire_warning",
+    # Auftrag 28.12.: Wischwasser-Warnung als Fahrzeug-Hotspot
+    "wash_water": "binary_sensor.auto_en_bw_33e_low_wash_water_warning",
     "tracker": "device_tracker.auto_en_bw_33e_device_tracker",
     "next_departure": "sensor.auto_en_bw_33e_next_departure_time",
     "trip_km": "sensor.auto_en_bw_33e_distance_start",
