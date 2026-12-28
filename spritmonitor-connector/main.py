@@ -1151,6 +1151,43 @@ def soc_series_any(opts: dict, day, tz: ZoneInfo) -> list[tuple[datetime, float]
     return _ha_day_stats_series(opts, day, tz)
 
 
+def _recalc_end_time(s: dict) -> None:
+    """Endzeit = Startzeit + Dauer nachziehen (26.12.18). Die Endzeit ist
+    ein abgeleiteter Wert (es gibt kein eigenstaendiges Endzeit-Feld);
+    nach einer Korrektur von Start oder Dauer muss sie mitziehen, sonst
+    bleibt sie veraltet stehen."""
+    try:
+        st = datetime.fromisoformat(str(s.get("start_time", "")))
+    except (ValueError, TypeError):
+        return
+    dur = to_float(s.get("duration_minutes")) or 0.0
+    if dur > 0:
+        s["end_time"] = (st + timedelta(minutes=dur)).isoformat(timespec="seconds")
+
+
+def _fix_end_time_consistency(state: dict) -> int:
+    """Einmalige Bereinigung (26.12.18): veraltete Endzeiten nachziehen
+    und irrefuehrende end_time_from_ha-Markierungen zuruecksetzen. Die
+    Endzeit ist abgeleitet (Start + Dauer); ist Start- oder Dauer manuell
+    korrigiert worden, ist sie berechnet und darf nicht mehr als
+    'aus der HA-Historie' markiert sein. Gibt die Anzahl geaenderter
+    Sessions zurueck."""
+    n = 0
+    for s in state.get("sessions", []):
+        changed = False
+        old_end = s.get("end_time")
+        _recalc_end_time(s)
+        if s.get("end_time") != old_end:
+            changed = True
+        if (s.get("start_time_manual") or s.get("duration_manual")) \
+                and s.get("end_time_from_ha"):
+            s["end_time_from_ha"] = False
+            changed = True
+        if changed:
+            n += 1
+    return n
+
+
 def _rewrite_session_start(state: dict, s: dict, new_dt: datetime,
                            new_soc=None) -> None:
     """Setzt die Startzeit einer Session um und schreibt den Upload-Key
@@ -1241,6 +1278,61 @@ def sync_ha_times(opts: dict, state: dict, tz: ZoneInfo) -> int:
             + ")")
     if n:
         save_state(state)
+    return n
+
+
+def sync_soc_from_ha(opts: dict, state: dict, tz: ZoneInfo) -> int:
+    """Start-/End-SOC vorhandener Sessions aus der HA-Historie nachziehen
+    (26.12.18; Prioritaet HA > manuell > SM). Beruecksichtigt nur Sessions,
+    denen der Start-SOC fehlt oder deren SOC noch von Spritmonitor
+    stammt (sm_src.soc) — bestehende HA-/manuelle SOC-Werte bleiben
+    unangetastet. Der Upload-Key wird mitgeschrieben, damit hochgeladene
+    Sessions nach der SOC-Nachtragung nicht erneut zu Spritmonitor gehen.
+    Gibt die Anzahl geaenderter Sessions zurueck."""
+    n = 0
+    for s in state.get("sessions", []):
+        if s.get("soc_manual") or s.get("soc_from_ha"):
+            continue  # manuell gesetzt oder bereits HA-SOC — ueberspringen
+        sm_src = s.get("sm_src") or {}
+        if s.get("start_soc") is not None and not sm_src.get("soc"):
+            continue  # echter SOC vorhanden, keine SM-SOC-Quelle — ok
+        try:
+            st_dt = datetime.fromisoformat(str(s.get("start_time", "")))
+            et_dt = datetime.fromisoformat(str(s.get("end_time", "")))
+        except (ValueError, TypeError):
+            continue
+        try:
+            socs = soc_series_any(opts, st_dt.date(), tz)
+        except Exception as err:  # Best-Effort: ein Fehler soll den Start nicht killen
+            log(f"SOC-Sync: HA-Abfrage fuer {str(s.get('start_time'))[:10]} "
+                f"fehlgeschlagen ({err}) — Werte bleiben wie sie sind")
+            continue
+        ss, se = socs_at_charge_window(socs, st_dt, et_dt)
+        if ss is None and se is None:
+            continue
+        old_key = session_key(str(s.get("start_time", "")), s.get("start_soc"))
+        changed = False
+        if ss is not None and s.get("start_soc") is None:
+            s["start_soc"] = ss
+            changed = True
+        if se is not None and sm_src.get("soc"):
+            s["end_soc"] = se
+            sm_src.pop("soc", None)
+            changed = True
+        if not changed:
+            continue
+        s["soc_from_ha"] = True
+        new_key = session_key(str(s.get("start_time", "")), s.get("start_soc"))
+        if old_key != new_key:
+            up = state.get("uploaded", [])
+            if old_key in up:
+                up = [new_key if k == old_key else k for k in up]
+                if new_key not in up:
+                    up.append(new_key)
+                state["uploaded"] = up
+        n += 1
+        log(f"SOC-Sync: {str(s.get('start_time'))[:10]} -> "
+            f"{s.get('start_soc')}->{s.get('end_soc')} (HA-Historie)")
     return n
 
 
@@ -2281,6 +2373,12 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
                     # Ø-Leistung aus der neuen Dauer neu berechnen
                     if s.get("kwh") and dur_val > 0:
                         s["avg_power_kw"] = round(s["kwh"] / (dur_val / 60.0), 1)
+                    # Endzeit = Start + neue Dauer nachziehen (26.12.18):
+                    # die Endzeit ist abgeleitet, keine eigenstaendige
+                    # Messung — nach manueller Dauer darf sie nicht mehr
+                    # als HA-Wert markiert sein
+                    _recalc_end_time(s)
+                    s["end_time_from_ha"] = False
                     result = {"status": "ok", "session_status": s.get("status")}
                     save_state(state)
                     break
@@ -2326,6 +2424,9 @@ def process_api_commands(state: dict, sm: SpritmonitorClient | None, opts: dict,
                     _rewrite_session_start(state, s, new_dt)
                     s["start_time_manual"] = True
                     s["start_time_synced"] = False  # manual verdraengt HA-Flag
+                    # Endzeit folgt der manuellen Startzeit — keine
+                    # unabhaengige HA-Messung mehr (26.12.18)
+                    s["end_time_from_ha"] = False
                     result = {"status": "ok", "session_status": s.get("status")}
                     save_state(state)
                     break
@@ -2562,6 +2663,20 @@ def main() -> None:
         synced = sync_ha_times(opts, state, tz)
         if synced:
             log(f"Zeiten-Sync: {synced} Session(s) nachgezogen/normalisiert")
+
+        # Endzeit-Konsistenz (26.12.18): Endzeit = Start + Dauer; nach
+        # manuellen Zeit-/Dauer-Korrekturen ist sie berechnet und darf
+        # nicht mehr als eigenstaendige HA-Messung markiert sein
+        if _fix_end_time_consistency(state):
+            save_state(state)
+            log("Endzeit-Konsistenz: veraltete Endzeiten nachgezogen")
+
+        # SOC aus der HA-Historie nachziehen (26.12.18, HA > SM): nur
+        # Sessions, denen der Start-SOC fehlt oder deren SOC von SM ist
+        soc_synced = sync_soc_from_ha(opts, state, tz)
+        if soc_synced:
+            save_state(state)
+            log(f"SOC-Sync: {soc_synced} Session(s) auf HA-SOC gezogen")
 
         # Einmalige Bereinigung vorhandener zeitlicher Duplikate (z. B.
         # aus dem GUI-Sync vom 27.12.); hochgeladene Eintraege gewinnen.
