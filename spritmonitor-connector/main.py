@@ -81,6 +81,9 @@ DEFAULTS = {
     "auto_upload": False,
 }
 
+# mbapi2020 v0.48.0 (#556): Coupler-/Lock-Werte enthalten keine Leerzeichen
+# mehr, sondern Unterstriche ("vehicle_not_plugged"); der Vergleich normalisiert
+# beide Formen, damit Alt- und Neubuchstaben laufen (Auftrag 29.12.).
 PLUGGED_OUT_STATES = {"vehicle not plugged", "unplugged", "not plugged", "disconnected", "open"}
 
 # Weckt den Hauptloop sofort auf, sobald ein API-Kommando eingeht
@@ -2032,7 +2035,8 @@ def process_live(opts: dict, state: dict) -> dict | None:
     else:
         session["low_power_since"] = None
 
-    if coupler is not None and str(coupler).strip().lower() in PLUGGED_OUT_STATES:
+    if (coupler is not None
+            and str(coupler).strip().lower().replace("_", " ") in PLUGGED_OUT_STATES):
         ended = True
 
     if not ended:
