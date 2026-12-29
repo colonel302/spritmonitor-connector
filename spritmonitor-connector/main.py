@@ -2324,6 +2324,136 @@ def trip_tick(opts: dict, state: dict, tz: ZoneInfo) -> int:
         else:
             _trip_gps_point(opts, active, now)
     return added
+
+
+def _history_positions(entity_id: str, start: datetime,
+                       end: datetime) -> list[tuple[datetime, float, float]]:
+    """Tracker-Positionen (lat/lon) aus der Recorder-Historie. ha_history
+    warelt nur Float-States; fuer die Fahrt-Punkte brauchen wir die
+    Attribute latitude/longitude (Auftrag 29.12. Fahrt-Backfill)."""
+    if not entity_id:
+        return []
+    params = urllib.parse.urlencode({
+        "filter_entity_id": entity_id,
+        "end_time": end.astimezone(timezone.utc).isoformat(),
+        "significant_changes_only": 0,
+    })
+    start_iso = start.astimezone(timezone.utc).isoformat()
+    data = ha_request(f"/history/period/{start_iso}?{params}")
+    out: list[tuple[datetime, float, float]] = []
+    if not isinstance(data, list):
+        return out
+    for block in data:
+        if not isinstance(block, list):
+            continue
+        for st in block:
+            attrs = st.get("attributes") or {}
+            lat = to_float(attrs.get("latitude"))
+            lon = to_float(attrs.get("longitude"))
+            if lat is None or lon is None or abs(lat) > 90 or abs(lon) > 180:
+                continue
+            try:
+                ts = datetime.fromisoformat(
+                    st.get("last_updated", "")).astimezone(timezone.utc)
+            except ValueError:
+                continue
+            out.append((ts, lat, lon))
+    out.sort(key=lambda item: item[0])
+    return out
+
+
+def backfill_trips_from_history(opts: dict, state: dict, tz: ZoneInfo) -> int:
+    """Rekonstruiert vergangene Fahrten aus der Recorder-Historie (Auftrag
+    29.12.): Odometer-Spruenge = Fahrten (Luecken unter 30 Min gehoeren
+    zusammen), km aus Odometer-Delta, kWh aus SOC-Delta x Kapazitaet,
+    GPS-Punkte aus dem Tracker. Idempotent ueber den Start-Zeitstempel;
+    gesteuert ueber trip_backfill_days (0 = aus)."""
+    days = int(opts.get("trip_backfill_days") or 0)
+    if days <= 0:
+        return 0
+    ents = vehicle_entities(opts)
+    now = datetime.now(tz)
+    start = now - timedelta(days=days)
+    odo_series = ha_history([ents["odometer"]], start, now).get(
+        ents["odometer"], [])
+    if len(odo_series) < 2:
+        return 0
+    soc_series = (ha_history([ents["soc"]], start, now).get(ents["soc"], [])
+                  if ents.get("soc") else [])
+    positions = _history_positions(ents.get("tracker", ""), start, now)
+
+    # Odometer-Spruenge zu Fahrten gruppieren (Luecke > 30 Min = neue Fahrt)
+    segments: list[dict] = []
+    cur = None
+    prev_v = None
+    for ts, v in odo_series:
+        if v is None:
+            continue
+        if prev_v is not None and v - prev_v >= 0.5:
+            if cur is None or (ts - cur["end_ts"]).total_seconds() > 1800:
+                if cur:
+                    segments.append(cur)
+                cur = {"start_ts": ts, "end_ts": ts, "km": v - prev_v}
+            else:
+                cur["end_ts"] = ts
+                cur["km"] += v - prev_v
+        prev_v = v
+    if cur:
+        segments.append(cur)
+
+    def _soc_at(target: datetime) -> float | None:
+        val = None
+        for ts, v in soc_series:
+            if ts <= target and v is not None:
+                val = v
+        return val
+
+    trips = state.setdefault("trips", [])
+    known_starts = {t.get("start") for t in trips}
+    added = 0
+    for seg in segments:
+        km = seg["km"]
+        minutes = (seg["end_ts"] - seg["start_ts"]).total_seconds() / 60.0
+        if km < 0.5 or minutes < 1.0:
+            continue
+        start_local = seg["start_ts"].astimezone(tz)
+        end_local = seg["end_ts"].astimezone(tz)
+        start_iso = start_local.isoformat()
+        if start_iso in known_starts:
+            continue
+        soc0 = _soc_at(seg["start_ts"])
+        soc1 = _soc_at(seg["end_ts"])
+        kwh = None
+        if soc0 is not None and soc1 is not None and soc0 >= soc1:
+            kwh = (soc0 - soc1) / 100.0 * battery_capacity_kwh(opts)
+        points = []
+        for ts, lat, lon in positions:
+            if not (seg["start_ts"] <= ts <= seg["end_ts"]):
+                continue
+            if points and _haversine_m(lat, lon, points[-1][1],
+                                       points[-1][2]) < 20:
+                continue
+            points.append([ts.astimezone(tz).isoformat(),
+                           round(lat, 5), round(lon, 5)])
+            if len(points) >= 400:
+                break
+        trip = {"start": start_iso, "end": end_local.isoformat(),
+                "km": round(km, 1), "minutes": round(minutes, 1),
+                "kwh": round(kwh, 2) if kwh is not None else None,
+                "kwh100": round(kwh / km * 100.0, 1) if kwh else None,
+                "avg_speed": round(km / minutes * 60.0, 1) if minutes else None,
+                "points": points, "backfilled": True}
+        trips.append(trip)
+        known_starts.add(start_iso)
+        added += 1
+    trips.sort(key=lambda t: t.get("start") or "")
+    del trips[:-500]
+    if added:
+        log(f"Fahrt-Backfill: {added} vergangene Fahrten aus der "
+            f"Recorder-Historie rekonstruiert ({days} Tage)")
+    return added
+
+
 class ConnectorAPI(BaseHTTPRequestHandler):
     """Minimale HTTP-API. Der State wird als JSON-Datei ausgetauscht:
     Die GUI schreibt Kommandos in /data/.config/api_commands.json,
@@ -3045,6 +3175,14 @@ def main() -> None:
 
         log(f"Spritmonitor Connector laeuft. Poll={opts['poll_interval']}s, "
             f"Batterie={battery_capacity_kwh(opts)} kWh, Fahrzeug={opts['_sm_vehicle']}")
+
+        # Fahrt-Backfill aus der Recorder-Historie (Auftrag 29.12.):
+        # vergangene Fahrten rekonstruieren, idempotent ueber Start-Zeit.
+        try:
+            if backfill_trips_from_history(opts, state, tz):
+                save_state(state)
+        except Exception as err:  # noqa: BLE001
+            log(f"WARNING: Fahrt-Backfill fehlgeschlagen: {err}")
 
         while True:
             try:
