@@ -6,7 +6,7 @@ description: >-
   historischer Sessions fuer einen frei waehlbaren Zeitraum.
 url: "https://github.com/colonel302/spritmonitor-connector"
 slug: spritmonitor-connector
-version: "26.12.22-alpha"
+version: "26.12.23-alpha"
 stage: experimental
 docker: python:3.12-alpine
 arch:
@@ -51,6 +51,10 @@ options:
   end_power_kw: 0.5
   end_grace_minutes: 10
   min_session_kwh: 0.5
+  # --- Fahrt-Backfill (Auftrag 29.12.) ---
+  # Vergangene Fahrten aus der Recorder-Historie rekonstruieren
+  # (0 = aus); idempotent ueber den Start-Zeitstempel.
+  trip_backfill_days: 30
   # --- Fahrzeug/Profil ---
   timezone: Europe/Berlin
   tire_type: auto
@@ -92,6 +96,7 @@ schema:
   end_power_kw: float(0.1,5)
   end_grace_minutes: int(2,60)
   min_session_kwh: float(0.1,10)
+  trip_backfill_days: int(0,365)
   timezone: str
   tire_type: str
   driving_style: str
