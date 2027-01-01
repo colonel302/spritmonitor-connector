@@ -2160,6 +2160,15 @@ _VEHICLE_ENTITY_DEFAULTS = {
     "trip_km_reset": "sensor.auto_en_bw_33e_distance_reset",
     "trip_speed_reset": "sensor.auto_en_bw_33e_average_speed_reset",
     "trip_kwh100_reset": "sensor.auto_en_bw_33e_electric_consumption_reset",
+    # mbapi2020 0.49 (30.12.2026): nur vorhanden, wenn das Auto die Werte
+    # sendet (collect_vehicle_snapshot ueberspringt fehlende Entities)
+    "theft_alarm_active": "binary_sensor.auto_en_bw_33e_theft_alarm_active",
+    "exterior_monitoring_status": "sensor.auto_en_bw_33e_exterior_monitoring_status",
+    "interior_monitoring_status": "sensor.auto_en_bw_33e_interior_monitoring_status",
+    "sunroof_blind_status_front": "sensor.auto_en_bw_33e_sunroof_blind_status_front",
+    "sunroof_blind_status_rear": "sensor.auto_en_bw_33e_sunroof_blind_status_rear",
+    "window_blind_status_rear": "sensor.auto_en_bw_33e_window_blind_status_rear",
+    "battery_preconditioning_request": "sensor.auto_en_bw_33e_battery_preconditioning_request",
     # Spritmonitor-artige HA-Kennzahlen (CLA-Klasse-Entity-Set)
     "kpi_make_model": "sensor.auto_mercedes_benz_cla_klasse_marke_und_modell",
     "kpi_plate": "sensor.auto_mercedes_benz_cla_klasse_kennzeichen",
